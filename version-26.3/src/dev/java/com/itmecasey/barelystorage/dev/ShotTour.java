@@ -699,7 +699,7 @@ public final class ShotTour {
             ry.setAccessible(true);
             int x = (Integer) rx.invoke(first) + 6;
             int yy = (Integer) ry.invoke(first) + 6;
-            var event = new net.minecraft.client.input.MouseButtonEvent(x, yy, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+            var event = new net.minecraft.client.input.MouseButtonEvent(x, yy, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
             Object consumed = Class.forName("com.itmecasey.bei.client.RecipePopup").getMethod("mouseClicked", net.minecraft.client.input.MouseButtonEvent.class).invoke(null, event);
             LOGGER.info("BARELYSTORAGE-SHOTS bei click at {},{} consumed={}", x, yy, consumed);
         } catch (ReflectiveOperationException e) {
@@ -816,7 +816,7 @@ public final class ShotTour {
         }
         double x = (screen.width - 184) / 2.0 + dx;
         double y = (screen.height - 222) / 2.0 + dy;
-        net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+        net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
         screen.mouseClicked(event, false);
         screen.mouseReleased(event);
     }
