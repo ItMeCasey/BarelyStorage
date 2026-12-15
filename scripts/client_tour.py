@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLACE = r"C:\Users\casey\.claude\tools\place-window.ps1"
+PLACE = (__import__("os").path.expanduser("~") + '\\.claude\\tools\\place-window.ps1')
 TIMEOUT = 600
 OPTIONS = (
     "soundCategory_master:0.0\nmusic:0.0\npauseOnLostFocus:false\nonboardAccessibility:false\n"

@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLACE = r"C:\Users\casey\.claude\tools\place-window.ps1"
+PLACE = (__import__("os").path.expanduser("~") + '\\.claude\\tools\\place-window.ps1')
 OPTIONS = ("pauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\n"
            "tutorialStep:none\nfullscreen:false\nlang:en_us\n")
 
