@@ -1,0 +1,52 @@
+folder: BarelyStorage
+name: Barely Storage
+discord: https://discord.gg/Gub5SmgXhp
+wiki: https://itmecasey.com/wiki/barelystorage/
+summary: 'A server room for your items: racks, drives, terminals and pattern crafting.'
+intro: The network has a power bill, and crafting is limited by the threads and RAM your racks offer, so a bigger factory needs bigger
+  hardware.
+sections:
+- header: blocks
+  title: The hardware
+  text: '- **Server Rack:** takes power and holds up to 8 drives and 4 blades.
+
+    - **Drive cartridges:** five tiers. Items stay inside the drive, so you can carry a full one.
+
+    - **CPU and RAM blades:** set how many jobs run at once and how deep a crafting chain can go.
+
+    - **Upgrade cards:** Speed, Capacity, Efficiency and Filter.'
+- header: features
+  title: Terminals and automation
+  text: '- **Storage Terminal:** a searchable list of everything on the network.
+
+    - **Crafting Terminal:** a 3x3 grid that draws from the network first.
+
+    - **Pattern Terminal and Assembler:** encode recipes and have them crafted for you.
+
+    - **Queue Terminal:** watch and cancel running jobs.
+
+    - **Nodes and Storage Bus:** feed machines, move items in and out, and connect chests and tanks.'
+- header: config
+  title: Settings
+  text: Power use, drive sizes, hardware and speeds are all in `config/barelystorage-common.toml`.
+- header: compat
+  title: Compatibility
+  text: '- Any cable mod that carries Forge Energy
+
+    - BEI, JEI and REI: recipe transfer and search sync
+
+    - Show Me What This Is and Jade
+
+    - ModJS scripting'
+faq:
+- - Does it need to be on the server?
+  - Yes, on the server and on every client.
+- - Does it need another mod?
+  - No. Everything listed under Compatibility is optional.
+- - Can I use it in my modpack?
+  - Yes.
+series: Barely
+related:
+- BarelyPipes
+- BarelyPowered
+- BarelyCrafting
