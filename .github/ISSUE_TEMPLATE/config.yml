@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: No GitHub account? Report on Discord
+    url: https://discord.gg/Gub5SmgXhp
+    about: Post it in the mod's Discord channels instead.
   - name: How BarelyStorage works and what it covers
     url: https://itmecasey.com/wiki/barelystorage/
     about: Every block, the crafting rules, the config file and how storage is worked out. Read this first.

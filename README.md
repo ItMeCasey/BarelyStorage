@@ -1,5 +1,7 @@
 # BarelyStorage
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/Gub5SmgXhp) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/barelystorage/)
+
 A server room for your items, for Minecraft on Forge and NeoForge (26.1.2, 26.2, 26.3). Server Racks take Forge Energy and hold drive cartridges and CPU or RAM blades. Bus cables link them to the Storage, Crafting, Pattern and Queue Terminals, the Interface, Import and Export Nodes, Storage Buses and Assemblers. Crafting runs from patterns and is limited by the threads and RAM your racks offer.
 
 Docs: https://itmecasey.com/wiki/barelystorage/. Listing text: [`curseforge/DESCRIPTION.md`](curseforge/DESCRIPTION.md).
