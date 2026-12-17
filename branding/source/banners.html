@@ -192,12 +192,7 @@ const ASSETS = {
     r.append(iconImg(104));
     r.append(el("div", {style: "display:flex;flex-direction:column;align-items:flex-start;gap:11px;flex:1"},
       half(pixelText("BarelyStorage", 8)),
-      el("div", {class: "tag", style: "font-size:16px"}, "A server room for your items. ", el("b", {}, "Power it, plug it in, craft from it.")),
-      el("div", {class: "meta", style: "gap:6px"},
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "Forge"),
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "NeoForge"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "Forge Energy"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "Patterns and crafting"))));
+      el("div", {class: "tag", style: "font-size:21px"}, "A server room for your items. ", el("b", {}, "Power it, plug it in, craft from it."))));
     const row = el("div", {style: "display:flex;gap:8px"});
     for (const g of [BLOCKS[0], BLOCKS[1], BLOCKS[5]]) row.append(art(g[0], 54));
     r.append(row);
@@ -206,7 +201,7 @@ const ASSETS = {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center";
     r.append(iconImg(220));
     r.append(pixelText("BarelyStorage", 9));
-    r.append(el("div", {class: "tag"}, "Racks, drives, terminals and crafting for Forge and NeoForge."));
+    r.append(el("div", {class: "tag"}, "Racks, drives, terminals and crafting."));
   }],
   features: [1920, 1080, (r) => {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 70px;gap:40px";
@@ -217,9 +212,7 @@ const ASSETS = {
     for (const g of BLOCKS) grid.append(card(g, 120, 1.1));
     r.append(grid);
     r.append(el("div", {class: "meta"},
-      el("span", {class: "pill on"}, "Forge"), el("span", {class: "pill on"}, "NeoForge"),
-      el("span", {class: "pill"}, "JEI, REI and BEI plus buttons"), el("span", {class: "pill"}, "Every number in the config"),
-      el("span", {class: "pill"}, "MIT license")));
+      el("span", {class: "pill"}, "JEI, REI and BEI plus buttons"), el("span", {class: "pill"}, "Every number in the config")));
   }],
   network: [1920, 1080, (r) => {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:60px;gap:30px";
