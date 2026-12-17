@@ -1,5 +1,7 @@
 ![BarelyStorage](https://raw.githubusercontent.com/ItMeCasey/BarelyStorage/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/Gub5SmgXhp)
+
 **A server room for your items: racks, drives, terminals and pattern crafting for Forge and NeoForge.**
 
 BarelyStorage is a physical storage network. A Server Rack takes Forge Energy and holds drive cartridges and CPU or RAM blades. Bus cables link it to terminals, nodes and assemblers. The network has a power bill, and crafting is limited by how many threads and how much RAM your racks offer, so a bigger factory means bigger hardware.
