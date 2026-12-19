@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-11-14
+Updated: 2026-12-12
 Summary: Server-room storage network (racks, drives, bus cables, nodes with upgrades and filters, terminals, patterns, CPU/RAM-limited crafting) on Forge and NeoForge 26.1.2, 26.2 and 26.3; code, headless self test and unit tests pass on all six layers, client frames checked on NeoForge and Forge 26.2; ModJS scripting added in 2026.11.4, release still to do.
 Spend: none
 
@@ -56,3 +56,6 @@ Spend: none
 - [ ] Release 2026.11.5 (config files and migration; PM tags it) (w:1)
 - [x] Release v2026.11.3: search sync priority fix, tagged and released (w:1)
 - [x] Release v2026.11.2: GitHub pre-release (see-through block fix, Efficiency cards, JEI fix, BEI/REI/Jade, new icons and fonts, BEI storage source) (w:2)
+
+## Gallery
+- [x] CurseForge gallery sheets: four 1600x900 sheets in gallery/ (server room and terminals, server rack and bus cables, terminal and rack screens, pattern terminal and nodes), built from a clean NeoForge 26.3 tour and uploaded to the CurseForge Media tab (w:2)
