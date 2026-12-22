@@ -2,26 +2,32 @@ package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelystorage.block.AssemblerBlock;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
-import com.itmecasey.barelystorage.block.CableBlock;
-import com.itmecasey.barelystorage.block.ExportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.ImportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.InterfaceNodeBlockEntity;
 import com.itmecasey.barelystorage.block.NodeBlock;
+import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlock;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
-import com.itmecasey.barelystorage.block.StorageBusBlockEntity;
 import com.itmecasey.barelystorage.block.TerminalBlock;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.item.UpgradeItem;
+import com.itmecasey.barelystorage.machine.MachineKind;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.QueueMenu;
 import com.itmecasey.barelystorage.menu.RackMenu;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
+import com.itmecasey.barelystorage.pipe.MachinePart;
+import com.itmecasey.barelystorage.pipe.StoragePipeBlock;
+import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
+import com.itmecasey.barelystorage.pipe.TerminalPart;
+import com.itmecasey.barelycore.api.pipe.NetworkPipe;
+import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelycore.api.pipe.SidePartItem;
+import com.itmecasey.barelycore.api.pipe.SidePartType;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -50,22 +56,24 @@ import net.minecraft.world.level.material.MapColor;
 public final class ModContent {
     public static final String MODID = BarelyStorage.MODID;
 
+    /** The Storage Pipe, under the id its cable had. */
+    public static final String PIPE = "rack_bus_cable";
+
     private static final Map<String, Supplier<Block>> BLOCKS = new LinkedHashMap<>();
     private static final Map<String, Supplier<Item>> ITEMS = new LinkedHashMap<>();
+    private static final Map<String, SidePartType> PARTS = new LinkedHashMap<>();
     private static final Map<String, Supplier<MenuType<TerminalMenu>>> TERMINAL_MENUS = new LinkedHashMap<>();
 
     static {
         block("server_rack", id -> new RackBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL)
                 .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(RackBlock.ONLINE) ? 6 : 0).noOcclusion()));
-        block("rack_bus_cable", id -> new CableBlock(props(id).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion()));
-        node("storage_bus", NodeBlock.Kind.BUS);
-        node("interface_node", NodeBlock.Kind.INTERFACE);
-        node("import_node", NodeBlock.Kind.IMPORT);
-        node("export_node", NodeBlock.Kind.EXPORT);
-        terminal("storage_terminal", TerminalBlock.Kind.STORAGE);
-        terminal("crafting_terminal", TerminalBlock.Kind.CRAFTING);
-        terminal("queue_terminal", TerminalBlock.Kind.QUEUE);
-        terminal("pattern_terminal", TerminalBlock.Kind.PATTERN);
+        block(PIPE, id -> new StoragePipeBlock(props(id).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion()));
+        for (MachineKind kind : MachineKind.values()) {
+            node(kind);
+        }
+        for (TerminalBlock.Kind kind : TerminalBlock.Kind.values()) {
+            terminal(kind);
+        }
         block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
         for (Tier t : Tier.values()) {
             item("cartridge_" + t.id(), p -> new CartridgeItem(t, p));
@@ -90,10 +98,15 @@ public final class ModContent {
     }
 
     public static final Supplier<BlockEntityType<RackBlockEntity>> RACK = blockEntity("server_rack", RackBlockEntity::new);
-    public static final Supplier<BlockEntityType<StorageBusBlockEntity>> BUS = blockEntity("storage_bus", StorageBusBlockEntity::new);
-    public static final Supplier<BlockEntityType<InterfaceNodeBlockEntity>> INTERFACE = blockEntity("interface_node", InterfaceNodeBlockEntity::new);
-    public static final Supplier<BlockEntityType<ImportNodeBlockEntity>> IMPORT = blockEntity("import_node", ImportNodeBlockEntity::new);
-    public static final Supplier<BlockEntityType<ExportNodeBlockEntity>> EXPORT = blockEntity("export_node", ExportNodeBlockEntity::new);
+    public static final Supplier<BlockEntityType<StoragePipeBlockEntity>> STORAGE_PIPE = blockEntity(PIPE, StoragePipeBlockEntity::new);
+    private static final Map<MachineKind, Supplier<BlockEntityType<NodeBlockEntity>>> OLD_NODES = new EnumMap<>(MachineKind.class);
+
+    static {
+        for (MachineKind kind : MachineKind.values()) {
+            OLD_NODES.put(kind, blockEntity(kind.id(), (pos, state) -> new NodeBlockEntity(kind, pos, state)));
+        }
+    }
+
     public static final Supplier<BlockEntityType<AssemblerBlockEntity>> ASSEMBLER = blockEntity("assembler", AssemblerBlockEntity::new);
     public static final Supplier<MenuType<RackMenu>> RACK_MENU = menu("server_rack", RackMenu::new);
     public static final Supplier<MenuType<QueueMenu>> QUEUE_MENU = menu("queue_terminal", QueueMenu::new);
@@ -115,13 +128,24 @@ public final class ModContent {
         return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id));
     }
 
-    private static void node(String name, NodeBlock.Kind kind) {
-        block(name, id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(SoundType.METAL).noOcclusion()));
+    /** A bus or Interface: the pipe part and its item, and the block it was in older versions. */
+    private static void node(MachineKind kind) {
+        BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
+                id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(SoundType.METAL).noOcclusion())));
+        part(kind.id(), () -> new MachinePart(kind));
     }
 
-    private static void terminal(String name, TerminalBlock.Kind kind) {
-        block(name, id -> new TerminalBlock(kind, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
-                .requiresCorrectToolForDrops().lightLevel(s -> 8).noOcclusion()));
+    /** A terminal: the pipe part and its item, and the block it was in older versions. */
+    private static void terminal(TerminalBlock.Kind kind) {
+        BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
+                id -> new TerminalBlock(kind, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                        .requiresCorrectToolForDrops().lightLevel(s -> 8).noOcclusion())));
+        part(kind.id(), () -> new TerminalPart(kind));
+    }
+
+    private static void part(String name, Supplier<SidePart> factory) {
+        item(name, p -> new SidePartItem(() -> PARTS.get(name), p.useBlockDescriptionPrefix()));
+        PARTS.put(name, SidePartType.register(id(name), NetworkPipe.STORAGE, ITEMS.get(name), factory));
     }
 
     private static void block(String name, Function<Identifier, Block> factory) {
@@ -150,6 +174,16 @@ public final class ModContent {
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MODID, path);
+    }
+
+    /** The block entity type of a bus or Interface that is still a block. */
+    public static BlockEntityType<NodeBlockEntity> oldNode(MachineKind kind) {
+        return OLD_NODES.get(kind).get();
+    }
+
+    /** A pipe part by the name of its item. */
+    public static SidePartType part(String name) {
+        return PARTS.get(name);
     }
 
     public static Item item(String name) {

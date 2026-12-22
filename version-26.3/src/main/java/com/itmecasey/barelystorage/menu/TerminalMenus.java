@@ -1,5 +1,6 @@
 package com.itmecasey.barelystorage.menu;
 
+import com.itmecasey.barelystorage.block.TerminalBlock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +29,15 @@ public final class TerminalMenus {
             case PATTERN -> "block.barelystorage.pattern_terminal";
         };
         player.openMenu(new SimpleMenuProvider((id, inv, p) -> new TerminalMenu(kind, rows, id, inv, level, pos), Component.translatable(name)));
+    }
+
+    public static void open(ServerPlayer player, Level level, BlockPos pos, TerminalBlock.Kind kind) {
+        switch (kind) {
+            case STORAGE -> open(player, level, pos, TerminalMenu.Kind.STORAGE);
+            case CRAFTING -> open(player, level, pos, TerminalMenu.Kind.CRAFTING);
+            case PATTERN -> open(player, level, pos, TerminalMenu.Kind.PATTERN);
+            case QUEUE -> openQueue(player, level, pos);
+        }
     }
 
     public static void openQueue(ServerPlayer player, Level level, BlockPos pos) {

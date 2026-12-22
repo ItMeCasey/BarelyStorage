@@ -331,7 +331,7 @@ def models():
     for i in range(3): out[f"mnemite_{i+1}"] = crystals(i)
     for t in TIERS: out[f"rack/dock_{t}"] = dock_drive(t)
     for t in TAB: out[f"part/terminal_{t}"] = panel(7, f"screen:{t}")
-    out["part/item_display"] = panel(5, "count")
+    out["part/item_display"], out["part/mount"] = panel(5, "count"), [B([5.6, 1.3, 5.6], [10.4, 5.4, 10.4], "gun")]
     for n, r, face, c in (("import_bus", 5.5, "arrows:in:blue", "blue"), ("export_bus", 5.5, "arrows:out:orange", "orange"), ("storage_bus", 6.8, "ring:green", "green"), ("interface", 6.8, "marks:slots:white", "white"), ("stock_sensor", 5.5, "marks:bar:red", "red")): out[f"part/{n}"] = wafer(r, face, c)
     out["part/placer"] = plane("plus", "teal"); out["part/breaker"] = plane("x", "pink"); return out
 def on_side(name, els, side):

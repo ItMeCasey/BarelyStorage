@@ -4,6 +4,9 @@ import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.barelystorage.BarelyStorage;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.StorageConfig;
+import com.itmecasey.barelystorage.pipe.PartModels;
+import com.itmecasey.barelycore.api.pipe.PipeSkin;
+import java.util.List;
 
 /** Client-only setup, through Barely Core. Never loaded on a dedicated server. */
 public final class StorageClient {
@@ -14,6 +17,9 @@ public final class StorageClient {
     public static void init() {
         StorageConfig.clientLoaded = v -> ClientSettings.apply(v[0], v[1], v[2], v[3], v[4]);
         ClientSettings.sink = StorageConfig::storeClient;
+        BarelyCoreClient.pipeLook(() -> ModContent.blocks().get(ModContent.PIPE), PipeSkin.STORAGE_TEXTURES.withSuffix("_plug"),
+                PipeSkin.textures(PipeSkin.STORAGE_TEXTURES), List.of());
+        BarelyCoreClient.sidePartLook(List.of(), PartModels.all());
         BarelyCoreClient.configScreen(BarelyStorage.MODID);
         BarelyCoreClient.screen(ModContent.RACK_MENU, RackScreen::new);
         ModContent.terminalMenus().forEach(type -> BarelyCoreClient.screen(type, TerminalScreen::new));

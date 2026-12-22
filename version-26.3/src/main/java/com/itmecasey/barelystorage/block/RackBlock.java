@@ -50,7 +50,7 @@ public class RackBlock extends BaseEntityBlock implements NetNode {
     }
 
     @Override
-    public boolean connects(BlockState state, Direction side) {
+    public boolean connects(Level level, BlockPos pos, BlockState state, Direction side) {
         return true;
     }
 

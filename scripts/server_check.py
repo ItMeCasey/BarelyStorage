@@ -6,6 +6,7 @@ Usage: python scripts/server_check.py <layer> [<layer> ...]      e.g. neoforge-1
 Starts `gradlew runServer` with BARELYSTORAGE_SELFTEST set (so the mod's own generator self test runs once the server is up) in the layer with eula accepted and the layer's registered test port (8980-8985), waits for the
 server's "Done" line, checks that the log names the mod and has no mod-loading errors, then stops the server. Prints
 `SERVER PASS <layer>` or `SERVER FAIL <layer>: why`. Needs no display.
+BARELYSTORAGE_GRADLE_ARGS adds arguments to the Gradle command, for example an init script that adds an unreleased Barely Core.
 """
 import os
 import re
@@ -47,7 +48,7 @@ def check(layer):
         mods.mkdir(exist_ok=True)
         shutil.copy(modjs, mods / Path(modjs).name)
     slot = str(Path.home() / ".claude" / "tools" / "gradle-slot.sh").replace("\\", "/")
-    proc = subprocess.Popen([BASH, slot, "./gradlew", "runServer", "--no-daemon", "-q", "-PdevTools"], cwd=folder, env=env,
+    proc = subprocess.Popen([BASH, slot, "./gradlew", "runServer", "--no-daemon", "-q", "-PdevTools", *os.environ.get("BARELYSTORAGE_GRADLE_ARGS", "").split()], cwd=folder, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
 
     def pump():

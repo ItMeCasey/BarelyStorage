@@ -81,6 +81,7 @@ Two facts from the code shape this:
 
 Plan:
 - Move the pipe shape, textures and model code into Barely Core. Both mods draw from it, so they cannot drift apart. This is a Core release, then a Barely Pipes release.
+- **No node on a straight pipe (Casey, 2026-12-22).** It runs through at one thickness. The node shows at a corner, a split, a dead end and on a lone pipe. It is in the shared shape, so Barely Pipes gets it too.
 - Without Barely Pipes: Barely Storage has its own Storage Pipe with that look (pipe, junction, connector).
 - With Barely Pipes: ours has no recipe and is not in the creative tab or recipe viewers. It stays registered, so existing worlds load and placed pipes keep working and join the Barely Pipes one.
 - **Parts on every side of one pipe (Casey, 2026-12-22).** One pipe block takes one part per side, any mix, the same kind more than once: five parts and one side for the network. Picture: `art/models/five_parts_one_pipe.png`.
@@ -304,7 +305,7 @@ A world from any released version (2026.11.1 to 2026.11.5) opens in the rebuild 
 1. **No id disappears.** Every released block, item and block entity id stays registered. Where the job is the same, the new thing takes over the old id. Retired ids are hidden from the creative tab and recipe viewers.
 2. **Convert in place, when the chunk loads,** and only when the neighbors it needs are loaded too. A half-loaded network waits.
 3. **Read, write, check, then remove.** The new block is written and compared with the old data before the old data goes. If they do not match, the old block stays as it is, keeps working and is written to the log.
-4. **Nothing is thrown on the ground or deleted.** What has no place in the new block goes to its Returned slots, which only let items out.
+4. **Nothing is deleted.** A card that no longer fits waits in the part until the network has power and then goes into its storage. Only when that is full does it drop at the block.
 5. **Versioned saves.** Each saved block and network carries a format number, so later changes use the same path.
 6. **A report** in `barelystorage/migration.log` in the world folder: what was converted, where, and anything left alone.
 
@@ -319,7 +320,7 @@ A world from any released version (2026.11.1 to 2026.11.5) opens in the rebuild 
 | Interface Node | A Storage Pipe with an Interface on that side | Patterns, waiting ingredients, cards |
 | Storage, Crafting, Pattern and Queue Terminal | A Storage Pipe with a terminal on the screen side; the last three bring their module | Position; they save nothing today |
 | Assembler beside a cable | Same id; the pipe gets an Interface on the side touching it | Patterns and Capacity cards go to that Interface; Speed and Efficiency cards and the running job stay |
-| Assembler joined some other way (rack, node or terminal) | Same id, keeps its old way of working until it touches an Interface | Everything |
+| Assembler joined only through a rack, or one that joins two halves of a network | Same id, keeps its old way of working until it touches an Interface (an old node or terminal beside it becomes a pipe, so it counts as a cable) | Everything |
 | Cards, blades, patterns | Same ids | Everything |
 
 **Easy to miss**

@@ -6,7 +6,8 @@ For each world it builds a small helper mod from WorldMaker.java in a scratch fo
 starts the server without a window, and packs the saved world with its config into testworlds/<name>.zip next to this file. A zip that
 exists is never overwritten: these worlds are only worth something as long as the released version made them. Needs `gh`.
 
-python scripts/testworlds/make_worlds.py --check [name ...]     opens the zips with the jars in <layer>/build/libs instead
+python scripts/testworlds/make_worlds.py --check [name ...]     opens the zips with the jars in <layer>/build/libs instead, twice, with WorldChecker.java
+BARELYCORE_JARS=<folder>     takes Barely Core for --check from this folder instead of the Maven, to test an unreleased one
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, zipfile
 from pathlib import Path
@@ -24,7 +25,7 @@ neoForge {
     runs { server { server(); gameDirectory = layout.projectDirectory.dir('run'); programArgument '--nogui' } }
     mods { bsworldmaker { sourceSet(sourceSets.main) } }
 }
-dependencies { compileOnly files('run/mods/barelystorage.jar') }
+dependencies { compileOnly fileTree('run/mods') }
 """
 FORGE = """plugins { id 'java-library'; id 'net.minecraftforge.gradle' version '7.0.42' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -32,7 +33,7 @@ minecraft { runs { register('server') { workingDir = layout.projectDirectory.dir
 repositories { minecraft.mavenizer(it); maven fg.forgeMaven; maven fg.minecraftLibsMaven; mavenCentral() }
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
-    compileOnly files('run/mods/barelystorage.jar')
+    compileOnly fileTree('run/mods')
 }
 """
 NEO_MAIN = """package com.itmecasey.bsworldmaker;
@@ -80,9 +81,9 @@ def serve(work, log, **env):
     slot = (Path.home()/".claude/tools/gradle-slot.sh").as_posix()
     with open(log, "w", encoding="utf-8") as f:
         proc = subprocess.Popen([BASH, slot, "./gradlew", "runServer", "--no-daemon"], cwd=work, env=dict(os.environ, BSWM_SETTINGS=",".join(SETTINGS), **env), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
-        try: proc.wait(timeout=540)
-        except subprocess.TimeoutExpired: subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True); return f"no end after 540 s, see {log}"
-def project(layer, work, jar):
+        try: proc.wait(timeout=280)
+        except subprocess.TimeoutExpired: subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True); return f"no end after 280 s, see {log}"
+def project(layer, work, jar, source="WorldMaker"):
     """The helper mod's project in the scratch folder, with a clean server folder that has the given BarelyStorage jar."""
     loader = layer.split("-")[0]; run = work/"run"
     if run.exists(): shutil.rmtree(run)
@@ -90,11 +91,12 @@ def project(layer, work, jar):
     for f in ("gradlew", "gradlew.bat", "settings.gradle", "gradle.properties"): shutil.copy(ROOT/layer/f, work/f)
     shutil.copytree(ROOT/layer/"gradle", work/"gradle", dirs_exist_ok=True); (run/"mods").mkdir(parents=True); shutil.copy(jar, run/"mods/barelystorage.jar")
     neo = loader == "neoforge"; src = work/"src/main"; write(work/"build.gradle", NEO if neo else FORGE)
-    write(src/"java/com/itmecasey/bsworldmaker/Main.java", NEO_MAIN if neo else FORGE_MAIN); shutil.copy(HERE/"WorldMaker.java", src/"java/com/itmecasey/bsworldmaker/WorldMaker.java")
+    write(src/"java/com/itmecasey/bsworldmaker/Main.java", (NEO_MAIN if neo else FORGE_MAIN).replace("WorldMaker", source)); shutil.copy(HERE/f"{source}.java", src/f"java/com/itmecasey/bsworldmaker/{source}.java")
+    [p.unlink() for p in (src/"java/com/itmecasey/bsworldmaker").glob("World*.java") if p.stem != source]
     write(src/"resources/META-INF"/("neoforge.mods.toml" if neo else "mods.toml"), META % ('type="required"' if neo else "mandatory=true"))
     if not neo: write(src/"resources/pack.mcmeta", '{"pack": {"description": "World Maker", "min_format": 1, "max_format": 999}}\n')
     write(run/"eula.txt", "eula=true\n")
-    write(run/"server.properties", f"server-ip=127.0.0.1\nserver-port={PORTS[layer]}\nonline-mode=false\nlevel-type=minecraft\\:flat\nlevel-seed=1\ngenerate-structures=false\nspawn-monsters=false\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\n")
+    write(run/"server.properties", f"server-ip=127.0.0.1\nserver-port={PORTS[layer]}\nonline-mode=false\nlevel-type=minecraft\\:flat\nlevel-seed=1\ngenerate-structures=false\nspawn-monsters=false\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\npause-when-empty-seconds=0\n")
     return run
 def make(name):
     layer, release = WORLDS[name]; target = OUT/f"{name}.zip"
@@ -122,20 +124,22 @@ def make(name):
     if fail or "WORLDMAKER VERIFIED" not in check.read_text(encoding="utf-8", errors="replace"): target.rename(target.with_suffix(".bad")); return f"FAIL {name}: the saved world does not read back the same, see {check} {fail or ''}"
     return f"MADE AND VERIFIED {name}: {len(m['blocks'])} blocks, {len(m['totals'])} kinds of item, {target.stat().st_size//1024} KB, {int(time.time()-start)} s"
 def check(name):
-    """Opens a released world with this repository's own build: every block, stack, total and setting must still be there."""
+    """Opens a released world with this repository's own build: every item and setting is still there once the old blocks are converted,
+    after the saved crafts finish, and when the world is opened again."""
     layer, release = WORLDS[name]; loader, mc = layer.split("-"); work = SCRATCH/"check"/name; start = time.time()
     props = dict(l.split("=", 1) for l in (ROOT/layer/"gradle.properties").read_text(encoding="utf-8").splitlines() if "=" in l and not l.startswith("#"))
     jar = ROOT/layer/"build/libs"/f"barelystorage-{loader}-mc{mc}-{props['mod_version']}.jar"
     if not jar.exists(): return f"FAIL {name}: {jar} is not built"
-    run = project(layer, work, jar)
+    run = project(layer, work, jar, "WorldChecker")
     if "barelycore_version" in props:
-        v = f"{mc}-{loader}-{props['barelycore_version']}"; core = SCRATCH/"jars"/f"barelycore-{v}.jar"; core.parent.mkdir(parents=True, exist_ok=True)
+        v = f"{mc}-{loader}-{props['barelycore_version']}"; local = os.environ.get("BARELYCORE_JARS"); core = Path(local)/f"barelycore-{v}.jar" if local else SCRATCH/"jars"/f"barelycore-{v}.jar"; core.parent.mkdir(parents=True, exist_ok=True)
         if not core.exists(): subprocess.run(["curl", "-fsS", "-o", str(core), f"https://itmecasey.com/maven/com/itmecasey/barelycore/{v}/barelycore-{v}.jar"], check=True)
         shutil.copy(core, run/"mods/barelycore.jar")
     with zipfile.ZipFile(OUT/f"{name}.zip") as z: z.extractall(run)
-    log = work/"check.log"; fail = serve(work, log, BSWM_VERIFY="1"); text = log.read_text(encoding="utf-8", errors="replace")
-    if fail or "WORLDMAKER VERIFIED" not in text:
-        bad = [l for l in text.splitlines() if "WORLDMAKER" in l or "error:" in l or "Exception" in l]; return f"FAIL {name}: {fail or bad[:4]} see {log}"
+    for log in (work/"check.log", work/"check2.log"):
+        fail = serve(work, log); text = log.read_text(encoding="utf-8", errors="replace")
+        if fail or "WORLDMAKER VERIFIED" not in text:
+            bad = [l for l in text.splitlines() if "WORLDMAKER" in l or "error:" in l]; return f"FAIL {name}: {fail or bad[:6]} see {log}"
     client = (run/"config/barelystorage-common.toml").read_text(encoding="utf-8"); tables, head = {}, ""
     for l in client.splitlines():
         l = l.strip()
@@ -143,7 +147,7 @@ def check(name):
         elif "=" in l and not l.startswith("#"): k, v = l.split("=", 1); tables[f"{head}.{k.strip()}"] = v.strip()
     wrong = {k: tables.get(k) for k, v in SETTINGS.items() if tables.get(k) != str(v)}
     if wrong: return f"FAIL {name}: settings lost: {wrong}"
-    return f"OPENED AND MATCHED {name}: settings kept, {int(time.time()-start)} s"
+    return f"OPENED, CONVERTED AND MATCHED {name}: settings kept, {int(time.time()-start)} s"
 if __name__ == "__main__":
     checking = "--check" in sys.argv; names = [a for a in sys.argv[1:] if a != "--check"] or list(WORLDS); results = []; gate = threading.Semaphore(2)
     def one(n):

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "barelystorage:block/queue_terminal"
+    "model": "barelystorage:item/queue_terminal"
   }
 }

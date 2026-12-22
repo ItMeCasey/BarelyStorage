@@ -26,6 +26,7 @@ public final class StorageMod {
             BarelyCoreItemStorage items = BarelyCoreTransfers.items(level, pos, face);
             return items == null ? null : new StorageView(items);
         };
+        Conversion.init();
         ScriptBridge.install();
         Dev.call("com.itmecasey.barelystorage.dev.DevHooks", "install");
     }

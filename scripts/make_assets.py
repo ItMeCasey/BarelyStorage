@@ -5,6 +5,7 @@ Shared files go to common/src/main/resources; the per-version data (item definit
 """
 import json
 import os
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -17,6 +18,8 @@ COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
 ASSETS = os.path.join(COMMON, "assets", MOD)
 VERSIONS = {"26.1.2": "old", "26.2": "old", "26.3": "new"}
 KEEP_MODELS = "--no-models" in sys.argv
+if set(sys.argv[1:]) - {"--no-models"}:
+    sys.exit(__doc__)
 
 
 def write(path, data):
@@ -32,6 +35,11 @@ def write(path, data):
 BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
          "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern"]
+# Each pipe part: its item, model, the turn that shows its face in a slot, and its size there.
+PARTS = {"storage_bus": ("storage_bus", [90, 0, 0], 1.1), "interface_node": ("interface", [90, 0, 0], 1.1), "import_node": ("import_bus", [90, 0, 0], 1.3),
+         "export_node": ("export_bus", [90, 0, 0], 1.3), "storage_terminal": ("terminal_items", [0, 180, 0], 1.08), "crafting_terminal": ("terminal_craft", [0, 180, 0], 1.08),
+         "queue_terminal": ("terminal_queue", [0, 180, 0], 1.08), "pattern_terminal": ("terminal_pattern", [0, 180, 0], 1.08)}
+PIPE_DISPLAY = {"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}, "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]}, "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]}, "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]}, "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]}}
 FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
@@ -74,10 +82,8 @@ def blockstates():
         for d, r in rot.items():
             parts.append({"when": {d: "true"}, "apply": dict({"model": model_ref("rack_bus_cable_arm")}, **r)})
         write(os.path.join(bs, block + ".json"), {"multipart": parts})
-    parts = [{"apply": {"model": model_ref("rack_bus_cable_core")}}]
-    for d, r in {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}.items():
-        parts.append({"when": {d: "true"}, "apply": dict({"model": model_ref("rack_bus_cable_arm")}, **r)})
-    write(os.path.join(bs, "rack_bus_cable.json"), {"multipart": parts})
+    # The pipe draws itself (StoragePipeBlockEntity.look); its file only names the break particles.
+    write(os.path.join(bs, "rack_bus_cable.json"), {"variants": {"": {"model": model_ref("storage_pipe")}}})
 
 
 def box(frm, to, tex, faces=None):
@@ -108,13 +114,32 @@ def models():
         {"from": [6, 6, 0], "to": [10, 10, 5], "faces": {s: {"uv": [6, 0, 10, 5] if s in ("east", "west", "up", "down") else [6, 6, 10, 10], "texture": "#0"}
                                                     for s in ("north", "south", "east", "west", "up", "down")}},
         {"from": [5, 5, 3], "to": [11, 11, 4], "faces": {s: {"uv": [5, 5, 11, 11], "texture": "#0"} for s in ("north", "south", "east", "west", "up", "down")}}]})
-    write(os.path.join(mi, "rack_bus_cable.json"), {"textures": {"0": tex, "particle": tex}, "elements": [
-        {"from": [0, 6, 5], "to": [16, 10, 11], "faces": {s: {"uv": [0, 5, 16, 11], "texture": "#0"} for s in ("north", "south", "east", "west", "up", "down")}}]})
     for node in ("storage_bus", "interface_node", "import_node"):
         t = f"{MOD}:block/{node}"
         write(os.path.join(mb, node + ".json"), {"textures": {"0": t, "particle": t}, "elements": [
             {"from": [2, 2, 0], "to": [14, 14, 3], "faces": {s: {"uv": [2, 2, 14, 14] if s in ("north", "south") else [2, 0, 14, 3], "texture": "#0"} for s in ("north", "south", "east", "west", "up", "down")}},
             {"from": [5, 5, 3], "to": [11, 11, 5], "faces": {s: {"uv": [5, 5, 11, 11], "texture": "#0"} for s in ("north", "south", "east", "west", "up", "down")}}]})
+
+
+def pipe_and_parts():
+    mb = os.path.join(ASSETS, "models", "block")
+    mi = os.path.join(ASSETS, "models", "item")
+    pipe = "barelycore:block/pipe/storage_plug"
+    write(os.path.join(mb, "storage_pipe.json"), {"textures": {"particle": pipe}})
+    write(os.path.join(mi, "rack_bus_cable.json"), {"gui_light": "side", "textures": {"0": pipe, "particle": pipe}, "elements": [
+        {"from": [2, 2, 2], "to": [14, 14, 14], "faces": {s: {"uv": [0, 0, 16, 16], "texture": "#0"} for s in ("north", "south", "east", "west", "up", "down")}}],
+        "display": PIPE_DISPLAY})
+    # The approved part models and their texture, and an item for each that shows its face.
+    art = os.path.join(ROOT, "art", "models", "out", "assets", MOD)
+    for name in sorted({"mount", *(p[0] for p in PARTS.values())}):
+        write(os.path.join(mb, "part", name + ".json"), open(os.path.join(art, "models", "block", "part", name + ".json"), encoding="utf-8").read())
+    shutil.copyfile(os.path.join(art, "textures", "block", "monolith.png"), os.path.join(ASSETS, "textures", "block", "monolith.png"))
+    for item, (name, turn, scale) in PARTS.items():
+        write(os.path.join(mi, item + ".json"), {"parent": f"{MOD}:block/part/{name}", "gui_light": "front", "display": {
+            "gui": {"rotation": turn, "scale": [scale] * 3}, "fixed": {"rotation": [turn[0], turn[1] + (180 if turn[1] else 0), 0], "scale": [.6] * 3},
+            "ground": {"rotation": turn, "translation": [0, 2, 0], "scale": [.4] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3},
+            "firstperson_righthand": {"rotation": turn, "translation": [1, 3, 0], "scale": [.4] * 3}}})
 
 
 def item_defs(version):
@@ -125,8 +150,8 @@ def item_defs(version):
             model = f"{MOD}:block/server_rack_off"
         elif b == "assembler":
             model = f"{MOD}:block/assembler_idle"
-        elif b == "rack_bus_cable":
-            model = f"{MOD}:item/rack_bus_cable"
+        elif b == "rack_bus_cable" or b in PARTS:
+            model = f"{MOD}:item/{b}"
         write(os.path.join(base, b + ".json"), {"model": {"type": "minecraft:model", "model": model}})
     for i in ITEMS:
         write(os.path.join(base, i + ".json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:item/{i}"}})
@@ -156,7 +181,7 @@ def recipes():
     cable = f"{MOD}:rack_bus_cable"
     return {
         "server_rack": shaped(["IHI", "IRI", "IHI"], {"I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone_block")}, "server_rack"),
-        "rack_bus_cable": shaped(["RIR"], {"R": m("redstone"), "I": m("iron_ingot")}, "rack_bus_cable", 4),
+        "rack_bus_cable": shaped(["III", "EEE", "III"], {"I": m("iron_ingot"), "E": m("emerald")}, "rack_bus_cable", 6),
         "storage_bus": shaped([" C ", "IHI", " R "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone")}, "storage_bus"),
         "interface_node": shaped([" C ", "IDI", " R "], {"C": cable, "I": m("iron_ingot"), "D": m("dropper"), "R": m("redstone")}, "interface_node"),
         "import_node": shaped([" C ", "IHI", " Q "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "Q": m("quartz")}, "import_node"),
@@ -208,11 +233,11 @@ def tags():
 LANG = {
     "itemGroup.barelystorage": "BarelyStorage",
     "block.barelystorage.server_rack": "Server Rack",
-    "block.barelystorage.rack_bus_cable": "Rack Bus Cable",
+    "block.barelystorage.rack_bus_cable": "Storage Pipe",
     "block.barelystorage.storage_bus": "Storage Bus",
-    "block.barelystorage.interface_node": "Interface Node",
-    "block.barelystorage.import_node": "Import Node",
-    "block.barelystorage.export_node": "Export Node",
+    "block.barelystorage.interface_node": "Interface",
+    "block.barelystorage.import_node": "Import Bus",
+    "block.barelystorage.export_node": "Export Bus",
     "block.barelystorage.storage_terminal": "Storage Terminal",
     "block.barelystorage.pattern_terminal": "Pattern Terminal",
     "block.barelystorage.crafting_terminal": "Crafting Terminal",
@@ -246,8 +271,8 @@ LANG = {
     "tooltip.barelystorage.pattern_in": "In: %s x %s",
     "tooltip.barelystorage.pattern_out": "Out: %s x %s",
     "message.barelystorage.priority": "Storage Bus priority: %s",
-    "message.barelystorage.node_online": "Import Node: network online",
-    "message.barelystorage.node_offline": "Import Node: network offline",
+    "message.barelystorage.node_online": "Import Bus: network online",
+    "message.barelystorage.node_offline": "Import Bus: network offline",
     "message.barelystorage.craft_started": "Crafting %s x %s queued (%s steps)",
     "message.barelystorage.craft_failed": "Cannot craft: %s",
     "gui.barelystorage.power": "Power %s / %s FE   -%s/t",
@@ -336,6 +361,7 @@ def main():
         models()
     blockstates()
     item_models()
+    pipe_and_parts()
     write(os.path.join(ASSETS, "lang", "en_us.json"), LANG)
     tags()
     for v, style in VERSIONS.items():

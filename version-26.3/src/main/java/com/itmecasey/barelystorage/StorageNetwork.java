@@ -1,12 +1,17 @@
 package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
-import com.itmecasey.barelystorage.block.ExportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.ImportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.InterfaceNodeBlockEntity;
+import com.itmecasey.barelystorage.machine.ExportMachine;
+import com.itmecasey.barelystorage.machine.ImportMachine;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
+import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelycore.api.pipe.SidePartHost;
+import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
-import com.itmecasey.barelystorage.block.StorageBusBlockEntity;
+import com.itmecasey.barelystorage.machine.BusMachine;
 import com.itmecasey.barelystorage.item.PatternItem;
+import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.pipe.MachinePart;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +25,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -30,7 +34,7 @@ import org.slf4j.Logger;
  */
 public final class StorageNetwork implements CraftScheduler.Host {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int LIMIT = 4096;
+    static final int LIMIT = 4096;
     private static int topology;
     private record Snapshot(int topology, Set<Long> members) {
     }
@@ -44,11 +48,14 @@ public final class StorageNetwork implements CraftScheduler.Host {
 
     public final Level level;
     public final List<RackBlockEntity> racks = new ArrayList<>();
-    public final List<StorageBusBlockEntity> buses = new ArrayList<>();
-    public final List<InterfaceNodeBlockEntity> interfaces = new ArrayList<>();
-    public final List<ImportNodeBlockEntity> imports = new ArrayList<>();
-    public final List<ExportNodeBlockEntity> exports = new ArrayList<>();
+    public final List<BusMachine> buses = new ArrayList<>();
+    public final List<InterfaceMachine> interfaces = new ArrayList<>();
+    public final List<ImportMachine> imports = new ArrayList<>();
+    public final List<ExportMachine> exports = new ArrayList<>();
+    /** Assemblers that work the old way: on the network themselves, with their own patterns. */
     public final List<AssemblerBlockEntity> assemblers = new ArrayList<>();
+    /** Assemblers that work for an Interface of this network. */
+    public final List<AssemblerBlockEntity> fed = new ArrayList<>();
     private StoragePool pool;
     private List<Pattern> patterns;
 
@@ -70,17 +77,18 @@ public final class StorageNetwork implements CraftScheduler.Host {
         }
         StorageNetwork net = new StorageNetwork(level);
         for (long m : snap.members) {
-            BlockEntity be = level.getBlockEntity(BlockPos.of(m));
+            BlockPos at = BlockPos.of(m);
+            BlockEntity be = level.isLoaded(at) ? level.getBlockEntity(at) : null;
             if (be instanceof RackBlockEntity r) {
                 net.racks.add(r);
-            } else if (be instanceof StorageBusBlockEntity b) {
-                net.buses.add(b);
-            } else if (be instanceof InterfaceNodeBlockEntity i) {
-                net.interfaces.add(i);
-            } else if (be instanceof ImportNodeBlockEntity i) {
-                net.imports.add(i);
-            } else if (be instanceof ExportNodeBlockEntity x) {
-                net.exports.add(x);
+            } else if (be instanceof NodeBlockEntity node) {
+                net.add(node.machine());
+            } else if (be instanceof SidePartHost pipe) {
+                for (SidePart part : pipe.parts().all()) {
+                    if (part instanceof MachinePart machine) {
+                        net.add(machine.machine());
+                    }
+                }
             } else if (be instanceof AssemblerBlockEntity a) {
                 net.assemblers.add(a);
             }
@@ -88,23 +96,36 @@ public final class StorageNetwork implements CraftScheduler.Host {
         return net;
     }
 
-    private static long[] neighbors(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof NetNode node)) {
-            return new long[0];
+    private void add(Machine machine) {
+        switch (machine) {
+            case BusMachine bus -> buses.add(bus);
+            case InterfaceMachine feeder -> {
+                interfaces.add(feeder);
+                AssemblerBlockEntity assembler = feeder.assembler();
+                if (assembler != null && !assembler.standalone() && !fed.contains(assembler)) {
+                    fed.add(assembler);
+                }
+            }
+            case ImportMachine bus -> imports.add(bus);
+            case ExportMachine bus -> exports.add(bus);
+            default -> {
+            }
         }
+    }
+
+    /** The positions the block at {@code pos} is joined to, of those that are loaded. */
+    static long[] neighbors(Level level, BlockPos pos) {
         long[] out = new long[6];
         int n = 0;
         for (Direction d : Direction.values()) {
-            if (!node.connects(state, d)) {
+            if (!NetLink.joins(level, pos, d)) {
                 continue;
             }
             BlockPos np = pos.relative(d);
             if (!level.isLoaded(np)) {
                 continue;
             }
-            BlockState ns = level.getBlockState(np);
-            if (ns.getBlock() instanceof NetNode other && other.connects(ns, d.getOpposite())) {
+            if (NetLink.joins(level, np, d.getOpposite())) {
                 out[n++] = np.asLong();
             }
         }
@@ -127,7 +148,10 @@ public final class StorageNetwork implements CraftScheduler.Host {
             n += b.efficiencyCards();
         }
         for (var b : assemblers) {
-            n += b.efficiencyCards();
+            n += b.machine().efficiencyCards();
+        }
+        for (var b : fed) {
+            n += b.machine().efficiencyCards();
         }
         return n;
     }
@@ -180,7 +204,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
                         }
                     }
                 }
-                for (StorageBusBlockEntity b : buses) {
+                for (BusMachine b : buses) {
                     pool.add(new BusProvider(b, registries()));
                 }
             }
@@ -192,17 +216,19 @@ public final class StorageNetwork implements CraftScheduler.Host {
         if (patterns == null) {
             patterns = new ArrayList<>();
             if (online()) {
-                for (InterfaceNodeBlockEntity node : interfaces) {
+                for (InterfaceMachine node : interfaces) {
+                    AssemblerBlockEntity assembler = node.assembler();
+                    boolean crafts = assembler != null && !assembler.standalone();
                     for (int i = 0; i < node.patternRows() * 9; i++) {
                         Pattern p = PatternItem.read(node.patterns.getItem(i));
-                        if (p != null) {
+                        if (p != null && (crafts || p.kind() != Pattern.Kind.CRAFTING)) {
                             patterns.add(p);
                         }
                     }
                 }
                 for (AssemblerBlockEntity a : assemblers) {
-                    for (int i = 0; i < a.patternRows() * 9; i++) {
-                        Pattern p = PatternItem.read(a.patterns.getItem(i));
+                    for (int i = 0; i < a.machine().patternRows() * 9; i++) {
+                        Pattern p = PatternItem.read(a.machine().patterns.getItem(i));
                         if (p != null) {
                             patterns.add(p);
                         }
@@ -258,7 +284,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
         return got <= 0 ? ItemStack.EMPTY : Keys.stack(key, (int) got, registries());
     }
 
-    /** Items from an Import Node: stored, and counted toward crafting steps that wait for them. */
+    /** Items from an Import Bus: stored, and counted toward crafting steps that wait for them. */
     public ItemStack importStack(ItemStack stack) {
         ItemKey key = Keys.of(stack, registries());
         ItemStack rest = insert(stack);
@@ -297,17 +323,26 @@ public final class StorageNetwork implements CraftScheduler.Host {
             return 0;
         }
         if (pattern.kind() == Pattern.Kind.CRAFTING) {
+            for (InterfaceMachine feeder : interfaces) {
+                AssemblerBlockEntity a = feeder.holds(pattern) ? feeder.assembler() : null;
+                if (a != null && !a.standalone() && !a.busy()) {
+                    int r = (int) fit;
+                    takeInputs(pattern, r);
+                    a.begin(pattern, r, feeder.site().facing().getOpposite());
+                    return r;
+                }
+            }
             for (AssemblerBlockEntity a : assemblers) {
                 if (!a.busy()) {
                     int r = (int) fit;
                     takeInputs(pattern, r);
-                    a.begin(pattern, r);
+                    a.begin(pattern, r, null);
                     return r;
                 }
             }
             return 0;
         }
-        for (InterfaceNodeBlockEntity node : interfaces) {
+        for (InterfaceMachine node : interfaces) {
             if (!node.holds(pattern)) {
                 continue;
             }
@@ -390,11 +425,11 @@ public final class StorageNetwork implements CraftScheduler.Host {
 
     /** An inventory behind a Storage Bus, mapped into the network in place. */
     private static final class BusProvider implements StorageProvider {
-        private final StorageBusBlockEntity bus;
+        private final BusMachine bus;
         private final HolderLookup.Provider reg;
         private final java.util.Set<ItemKey> allowed;
 
-        BusProvider(StorageBusBlockEntity bus, HolderLookup.Provider reg) {
+        BusProvider(BusMachine bus, HolderLookup.Provider reg) {
             this.bus = bus;
             this.reg = reg;
             this.allowed = bus.filterKeys(reg);

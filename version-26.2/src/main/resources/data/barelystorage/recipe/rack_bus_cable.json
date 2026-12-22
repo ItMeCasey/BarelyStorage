@@ -2,14 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "RIR"
+    "III",
+    "EEE",
+    "III"
   ],
   "key": {
-    "R": "minecraft:redstone",
-    "I": "minecraft:iron_ingot"
+    "I": "minecraft:iron_ingot",
+    "E": "minecraft:emerald"
   },
   "result": {
     "id": "barelystorage:rack_bus_cable",
-    "count": 4
+    "count": 6
   }
 }

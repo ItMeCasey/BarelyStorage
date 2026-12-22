@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "barelystorage:block/pattern_terminal"
+    "model": "barelystorage:item/pattern_terminal"
   }
 }

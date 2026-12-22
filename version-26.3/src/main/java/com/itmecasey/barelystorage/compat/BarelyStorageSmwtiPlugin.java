@@ -1,12 +1,18 @@
 package com.itmecasey.barelystorage.compat;
 
+import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelycore.api.pipe.SidePartHost;
+import com.itmecasey.barelystorage.block.NodeBlockEntity;
+import com.itmecasey.barelystorage.machine.BusMachine;
+import com.itmecasey.barelystorage.machine.ImportMachine;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
+import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.pipe.MachinePart;
+import java.util.function.Consumer;
 import com.itmecasey.barelystorage.Hardware;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
-import com.itmecasey.barelystorage.block.ImportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.InterfaceNodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
-import com.itmecasey.barelystorage.block.StorageBusBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.smwti.api.CommonRegistration;
 import com.itmecasey.smwti.api.ISmwtiPlugin;
@@ -40,23 +46,21 @@ public class BarelyStorageSmwtiPlugin implements ISmwtiPlugin {
                 if (net.leader() == rack && !rack.scheduler().lastError().isEmpty()) {
                     tooltip.add(Component.translatable("smwti.barelystorage.rack_error", rack.scheduler().lastError()));
                 }
-            } else if (entity instanceof StorageBusBlockEntity bus) {
-                tooltip.add(Component.translatable("smwti.barelystorage.priority", bus.priority().label()));
-            } else if (entity instanceof InterfaceNodeBlockEntity node) {
-                int items = 0;
-                for (int i = 0; i < node.buffer.getContainerSize(); i++) {
-                    items += node.buffer.getItem(i).getCount();
+            } else if (entity instanceof NodeBlockEntity node) {
+                machine(tooltip::add, node.machine());
+            } else if (entity instanceof SidePartHost pipe) {
+                for (SidePart part : pipe.parts().all()) {
+                    if (part instanceof MachinePart machine) {
+                        machine(tooltip::add, machine.machine());
+                    }
                 }
-                tooltip.add(Component.translatable("smwti.barelystorage.buffer", items));
-            } else if (entity instanceof ImportNodeBlockEntity) {
-                tooltip.add(Component.translatable(StorageNetwork.find(level, pos).online() ? "message.barelystorage.node_online" : "message.barelystorage.node_offline"));
             } else if (entity instanceof AssemblerBlockEntity asm) {
                 if (asm.busy()) {
                     tooltip.add(Component.translatable("smwti.barelystorage.assembler_busy", asm.ticksLeft()));
                 } else {
                     int patterns = 0;
-                    for (int i = 0; i < asm.patterns.getContainerSize(); i++) {
-                        if (!asm.patterns.getItem(i).isEmpty()) {
+                    for (int i = 0; i < asm.machine().patterns.getContainerSize(); i++) {
+                        if (!asm.machine().patterns.getItem(i).isEmpty()) {
                             patterns++;
                         }
                     }
@@ -64,5 +68,16 @@ public class BarelyStorageSmwtiPlugin implements ISmwtiPlugin {
                 }
             }
         });
+    }
+
+    private static void machine(Consumer<Component> tooltip, Machine machine) {
+        if (machine instanceof BusMachine bus) {
+            tooltip.accept(Component.translatable("smwti.barelystorage.priority", bus.priority().label()));
+        } else if (machine instanceof InterfaceMachine feeder) {
+            tooltip.accept(Component.translatable("smwti.barelystorage.buffer", feeder.waiting()));
+        } else if (machine instanceof ImportMachine bus) {
+            tooltip.accept(Component.translatable(StorageNetwork.find(bus.site().level(), bus.site().pos()).online()
+                    ? "message.barelystorage.node_online" : "message.barelystorage.node_offline"));
+        }
     }
 }

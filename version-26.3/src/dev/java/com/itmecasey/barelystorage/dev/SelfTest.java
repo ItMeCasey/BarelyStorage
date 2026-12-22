@@ -8,17 +8,22 @@ import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelystorage.Conversion;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
-import com.itmecasey.barelystorage.block.ExportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.ImportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.InterfaceNodeBlockEntity;
-import com.itmecasey.barelystorage.block.NodeBlock;
+import com.itmecasey.barelystorage.machine.BusMachine;
+import com.itmecasey.barelystorage.machine.ExportMachine;
+import com.itmecasey.barelystorage.machine.ImportMachine;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
+import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.pipe.MachinePart;
+import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlock;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
-import com.itmecasey.barelystorage.block.StorageBusBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.PatternItem;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -71,6 +76,9 @@ public final class SelfTest {
             terminalClicks(new BlockPos(x, y + 18, z));
             efficiency(new BlockPos(x, y + 24, z));
             occlusion();
+            fiveParts(new BlockPos(x, y + 36, z));
+            fedAssembler(new BlockPos(x, y + 42, z));
+            bridge(new BlockPos(x, y + 48, z));
             scriptApi(new BlockPos(x, y + 30, z));
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST error", e);
@@ -87,7 +95,24 @@ public final class SelfTest {
     }
 
     private static void placeNode(BlockPos pos, String block, Direction facing) {
-        level.setBlock(pos, ModContent.blocks().get(block).defaultBlockState().setValue(NodeBlock.FACING, facing), 3);
+        if (!(level.getBlockEntity(pos) instanceof StoragePipeBlockEntity)) {
+            place(pos, ModContent.PIPE);
+        }
+        ((StoragePipeBlockEntity) level.getBlockEntity(pos)).parts().add(facing, ModContent.part(block).create());
+    }
+
+    /** The machine on one side of a pipe. */
+    @SuppressWarnings("unchecked")
+    private static <M extends Machine> M machine(BlockPos pos, Direction side) {
+        return (M) ((MachinePart) ((StoragePipeBlockEntity) level.getBlockEntity(pos)).parts().get(side)).machine();
+    }
+
+    /** An Assembler that works the way it did before Interfaces fed it. */
+    private static AssemblerBlockEntity oldAssembler(BlockPos pos) {
+        place(pos, "assembler");
+        AssemblerBlockEntity assembler = (AssemblerBlockEntity) level.getBlockEntity(pos);
+        assembler.setStandalone(true);
+        return assembler;
     }
 
     private static RackBlockEntity rack(BlockPos pos) {
@@ -197,7 +222,7 @@ public final class SelfTest {
         level.setBlock(p.east(3), Blocks.CHEST.defaultBlockState(), 3);
         ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(p.east(3));
         chest.setItem(0, new ItemStack(Items.DIAMOND, 10));
-        StorageBusBlockEntity bus = (StorageBusBlockEntity) level.getBlockEntity(p.east(2));
+        BusMachine bus = machine(p.east(2), Direction.EAST);
         long seen = net(p).pool().count(key(Items.DIAMOND));
         verdict("storage_bus_maps_chest_contents", seen == 10, "diamonds=" + seen);
         ItemStack took = net(p).extract(key(Items.DIAMOND), 3);
@@ -237,11 +262,11 @@ public final class SelfTest {
         placeNode(p.east(2).above(), "interface_node", Direction.DOWN);
         placeNode(p.east(2).below(), "import_node", Direction.UP);
         place(p.east().south(), "assembler");
-        AssemblerBlockEntity asm = (AssemblerBlockEntity) level.getBlockEntity(p.east().south());
+        AssemblerBlockEntity asm = oldAssembler(p.east().south());
         FurnaceBlockEntity furnace = (FurnaceBlockEntity) level.getBlockEntity(p.east(2));
         furnace.setItem(1, new ItemStack(Items.COAL, 1));
-        InterfaceNodeBlockEntity iface = (InterfaceNodeBlockEntity) level.getBlockEntity(p.east(2).above());
-        ImportNodeBlockEntity imp = (ImportNodeBlockEntity) level.getBlockEntity(p.east(2).below());
+        InterfaceMachine iface = machine(p.east(2).above(), Direction.DOWN);
+        ImportMachine imp = machine(p.east(2).below(), Direction.UP);
         iface.patterns.setItem(0, encoded(pattern(Pattern.Kind.PROCESSING, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.RAW_IRON))));
         tick(r);
         net(p).insert(new ItemStack(Items.RAW_IRON, 3));
@@ -249,8 +274,8 @@ public final class SelfTest {
         verdict("processing_job_is_planned", plan.ok(), plan.message);
         for (int i = 0; i < 1500 && !r.scheduler().jobs().isEmpty(); i++) {
             tick(r);
-            InterfaceNodeBlockEntity.serverTick(level, iface.getBlockPos(), level.getBlockState(iface.getBlockPos()), iface);
-            ImportNodeBlockEntity.serverTick(level, imp.getBlockPos(), level.getBlockState(imp.getBlockPos()), imp);
+            iface.tick();
+            imp.tick();
             AssemblerBlockEntity.serverTick(level, asm.getBlockPos(), level.getBlockState(asm.getBlockPos()), asm);
             AbstractFurnaceBlockEntity.serverTick(level, furnace.getBlockPos(), level.getBlockState(furnace.getBlockPos()), furnace);
         }
@@ -389,9 +414,9 @@ public final class SelfTest {
         tick(r);
         r.refreshEfficiency();
         int before = r.upkeep();
-        AssemblerBlockEntity asm = (AssemblerBlockEntity) level.getBlockEntity(p.east(2));
-        asm.upgrades.setItem(0, new ItemStack(ModContent.item("upgrade_efficiency")));
-        asm.upgrades.setItem(1, new ItemStack(ModContent.item("upgrade_efficiency")));
+        AssemblerBlockEntity asm = oldAssembler(p.east(2));
+        asm.machine().upgrades.setItem(0, new ItemStack(ModContent.item("upgrade_efficiency")));
+        asm.machine().upgrades.setItem(1, new ItemStack(ModContent.item("upgrade_efficiency")));
         r.refreshEfficiency();
         int after = r.upkeep();
         verdict("two_efficiency_cards_lower_the_rack_upkeep_by_a_fifth", after == before - before * 20 / 100 && after < before, "upkeep " + before + " -> " + after);
@@ -411,30 +436,30 @@ public final class SelfTest {
         ChestBlockEntity source = (ChestBlockEntity) level.getBlockEntity(p.east().north(2));
         source.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
         source.setItem(1, new ItemStack(Items.GOLD_INGOT, 5));
-        ImportNodeBlockEntity importer = (ImportNodeBlockEntity) level.getBlockEntity(p.east().north());
+        ImportMachine importer = machine(p.east().north(), Direction.NORTH);
         importer.filter.setItem(0, new ItemStack(Items.IRON_INGOT));
         tick(r);
         net(p).insert(new ItemStack(Items.DIAMOND, 20));
         net(p).insert(new ItemStack(Items.EMERALD, 20));
-        ExportNodeBlockEntity export = (ExportNodeBlockEntity) level.getBlockEntity(p.east(2));
+        ExportMachine export = machine(p.east(2), Direction.EAST);
         ChestBlockEntity out = (ChestBlockEntity) level.getBlockEntity(p.east(3));
         for (int i = 0; i < 40; i++) {
-            ExportNodeBlockEntity.serverTick(level, export.getBlockPos(), level.getBlockState(export.getBlockPos()), export);
+            export.tick();
         }
         verdict("export_node_with_empty_filter_pushes_nothing", out.isEmpty(), "chest=" + out.countItem(Items.DIAMOND));
         export.filter.setItem(0, new ItemStack(Items.DIAMOND));
         for (int i = 0; i < 40; i++) {
-            ExportNodeBlockEntity.serverTick(level, export.getBlockPos(), level.getBlockState(export.getBlockPos()), export);
+            export.tick();
         }
         verdict("export_node_pushes_only_filtered_items", out.countItem(Items.DIAMOND) == 20 && out.countItem(Items.EMERALD) == 0, "diamonds=" + out.countItem(Items.DIAMOND));
         for (int i = 0; i < 40; i++) {
-            ImportNodeBlockEntity.serverTick(level, importer.getBlockPos(), level.getBlockState(importer.getBlockPos()), importer);
+            importer.tick();
         }
         verdict("import_node_filter_takes_only_listed_items", source.countItem(Items.IRON_INGOT) == 0 && source.countItem(Items.GOLD_INGOT) == 5
                 && net(p).pool().count(key(Items.IRON_INGOT)) == 5, "iron left=" + source.countItem(Items.IRON_INGOT) + " gold left=" + source.countItem(Items.GOLD_INGOT));
         importer.filter.setItem(0, ItemStack.EMPTY);
         for (int i = 0; i < 40; i++) {
-            ImportNodeBlockEntity.serverTick(level, importer.getBlockPos(), level.getBlockState(importer.getBlockPos()), importer);
+            importer.tick();
         }
         verdict("import_node_with_empty_filter_takes_everything", source.isEmpty(), "gold left=" + source.countItem(Items.GOLD_INGOT));
         long before = export.speed();
@@ -454,9 +479,9 @@ public final class SelfTest {
         r.drives.setItem(0, cart("cartridge_iron"));
         r.setEnergy(r.maxEnergy());
         place(p.east(), "assembler");
-        AssemblerBlockEntity asm = (AssemblerBlockEntity) level.getBlockEntity(p.east());
-        asm.patterns.setItem(0, encoded(pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_PLANKS, 4), new ItemStack(Items.OAK_LOG))));
-        asm.patterns.setItem(1, encoded(pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2))));
+        AssemblerBlockEntity asm = oldAssembler(p.east());
+        asm.machine().patterns.setItem(0, encoded(pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_PLANKS, 4), new ItemStack(Items.OAK_LOG))));
+        asm.machine().patterns.setItem(1, encoded(pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2))));
         tick(r);
         net(p).insert(new ItemStack(Items.OAK_LOG, 1));
         var plan = net(p).requestCraft(key(Items.STICK), 4);
@@ -488,5 +513,112 @@ public final class SelfTest {
         r.scheduler().setHardware(net(p).hardware(), net(p));
         verdict("restoring_ram_clears_the_halt", !r.scheduler().halted(), r.scheduler().lastError());
         clear(p.offset(-1, -1, -1), p.offset(3, 1, 2));
+    }
+
+    /** One pipe with all five kinds of part: each works by itself, survives a save, and the whole pipe breaks with nothing lost. */
+    private static void fiveParts(BlockPos p) {
+        clear(p.offset(-2, -2, -2), p.offset(3, 2, 2));
+        RackBlockEntity r = rack(p.west());
+        r.drives.setItem(0, cart("cartridge_gold"));
+        r.setEnergy(r.maxEnergy());
+        for (Direction side : new Direction[] {Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.UP}) {
+            level.setBlock(p.relative(side), Blocks.BARREL.defaultBlockState(), 3);
+        }
+        placeNode(p, "import_node", Direction.EAST);
+        placeNode(p, "export_node", Direction.NORTH);
+        placeNode(p, "storage_bus", Direction.SOUTH);
+        placeNode(p, "interface_node", Direction.UP);
+        placeNode(p, "crafting_terminal", Direction.DOWN);
+        tick(r);
+        net.minecraft.world.Container in = (net.minecraft.world.Container) level.getBlockEntity(p.east());
+        net.minecraft.world.Container out = (net.minecraft.world.Container) level.getBlockEntity(p.north());
+        net.minecraft.world.Container mapped = (net.minecraft.world.Container) level.getBlockEntity(p.south());
+        net.minecraft.world.Container fed = (net.minecraft.world.Container) level.getBlockEntity(p.above());
+        in.setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+        mapped.setItem(0, new ItemStack(Items.DIAMOND, 7));
+        ExportMachine export = machine(p, Direction.NORTH);
+        export.filter.setItem(5, new ItemStack(Items.IRON_INGOT));
+        export.upgrades.setItem(1, new ItemStack(ModContent.item("upgrade_speed")));
+        export.upgrades.setItem(3, new ItemStack(ModContent.item("upgrade_speed")));
+        InterfaceMachine iface = machine(p, Direction.UP);
+        iface.patterns.setItem(4, encoded(pattern(Pattern.Kind.PROCESSING, new ItemStack(Items.GLASS), new ItemStack(Items.SAND))));
+        iface.buffer.setItem(8, new ItemStack(Items.SAND, 3));
+        StoragePipeBlockEntity pipe = (StoragePipeBlockEntity) level.getBlockEntity(p);
+        for (int i = 0; i < 60; i++) {
+            for (SidePart part : pipe.parts().all()) {
+                part.tick(level);
+            }
+        }
+        verdict("five_parts_on_one_pipe_all_work", in.isEmpty() && out.countItem(Items.IRON_INGOT) == 20 && net(p).pool().count(key(Items.DIAMOND)) == 7
+                        && fed.countItem(Items.SAND) == 3, "in=" + in.countItem(Items.IRON_INGOT) + " out=" + out.countItem(Items.IRON_INGOT)
+                        + " mapped=" + net(p).pool().count(key(Items.DIAMOND)) + " fed=" + fed.countItem(Items.SAND));
+        CompoundTag saved = pipe.saveWithoutMetadata(level.registryAccess());
+        StoragePipeBlockEntity copy = new StoragePipeBlockEntity(p, level.getBlockState(p));
+        copy.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        ExportMachine again = (ExportMachine) ((MachinePart) copy.parts().get(Direction.NORTH)).machine();
+        InterfaceMachine feeder = (InterfaceMachine) ((MachinePart) copy.parts().get(Direction.UP)).machine();
+        verdict("parts_keep_cards_filters_and_patterns_in_their_slots", copy.parts().all().size() == 5 && again.speed() == 3 && !again.upgrades.getItem(3).isEmpty()
+                        && again.filter.getItem(5).is(Items.IRON_INGOT) && !feeder.patterns.getItem(4).isEmpty()
+                        && copy.saveWithoutMetadata(level.registryAccess()).equals(saved), "parts=" + copy.parts().all().size() + " speed=" + again.speed());
+        verdict("a_side_with_a_part_joins_nothing", !pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.EAST)
+                && pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.WEST), "east taken, west open");
+        level.destroyBlock(p, true);
+        var box = new net.minecraft.world.phys.AABB(p).inflate(4);
+        Map<String, Integer> dropped = new java.util.TreeMap<>();
+        for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            dropped.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem().getItem()).getPath(), item.getItem().getCount(), Integer::sum);
+            item.discard();
+        }
+        Map<String, Integer> wanted = new java.util.TreeMap<>(Map.of("rack_bus_cable", 1, "import_node", 1, "export_node", 1, "storage_bus", 1, "interface_node", 1,
+                "crafting_terminal", 1, "upgrade_speed", 2, "processing_pattern", 1));
+        verdict("breaking_the_pipe_drops_every_part_and_card_once", dropped.equals(wanted), dropped.toString());
+        clear(p.offset(-2, -2, -2), p.offset(3, 2, 2));
+    }
+
+    /** An Assembler without an Interface does nothing; with one it crafts the patterns of that Interface. */
+    private static void fedAssembler(BlockPos p) {
+        clear(p.offset(-1, -1, -1), p.offset(4, 1, 1));
+        RackBlockEntity r = rack(p);
+        r.blades.setItem(0, new ItemStack(ModContent.item("quantum_core")));
+        r.drives.setItem(0, cart("cartridge_gold"));
+        r.setEnergy(r.maxEnergy());
+        placeNode(p.east(), "interface_node", Direction.EAST);
+        place(p.east(2), "assembler");
+        AssemblerBlockEntity asm = (AssemblerBlockEntity) level.getBlockEntity(p.east(2));
+        InterfaceMachine iface = machine(p.east(), Direction.EAST);
+        iface.patterns.setItem(0, encoded(pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_PLANKS, 4), new ItemStack(Items.OAK_LOG))));
+        tick(r);
+        net(p).insert(new ItemStack(Items.OAK_LOG, 3));
+        verdict("a_new_assembler_is_not_on_the_network_itself", net(p.east(2)).racks.isEmpty() && net(p).assemblers.isEmpty() && net(p).fed.size() == 1, "fed=" + net(p).fed.size());
+        var plan = net(p).requestCraft(key(Items.OAK_PLANKS), 12);
+        for (int i = 0; i < 400 && !r.scheduler().jobs().isEmpty(); i++) {
+            tick(r);
+            AssemblerBlockEntity.serverTick(level, asm.getBlockPos(), level.getBlockState(asm.getBlockPos()), asm);
+        }
+        verdict("interface_runs_crafting_patterns_in_its_assembler", net(p).pool().count(key(Items.OAK_PLANKS)) == 12 && r.scheduler().jobs().isEmpty(),
+                "planks=" + net(p).pool().count(key(Items.OAK_PLANKS)) + " " + plan.message);
+        clear(p.offset(-1, -1, -1), p.offset(4, 1, 1));
+    }
+
+    /** An old Assembler that joins two pipes stays as it is; beside one pipe it gets an Interface. */
+    private static void bridge(BlockPos p) {
+        clear(p.offset(-1, -1, -1), p.offset(5, 1, 1));
+        rack(p);
+        place(p.east(), ModContent.PIPE);
+        AssemblerBlockEntity asm = oldAssembler(p.east(2));
+        place(p.east(3), ModContent.PIPE);
+        rack(p.east(4));
+        asm.machine().patterns.setItem(30, encoded(pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2))));
+        asm.machine().upgrades.setItem(0, new ItemStack(ModContent.item("upgrade_capacity")));
+        asm.machine().upgrades.setItem(1, new ItemStack(ModContent.item("upgrade_filter")));
+        asm.machine().upgrades.setItem(2, new ItemStack(ModContent.item("upgrade_speed")));
+        Conversion.assembler(level, asm);
+        verdict("old_assembler_that_holds_a_network_together_stays", asm.standalone() && net(p).racks.size() == 2, "racks=" + net(p).racks.size());
+        level.setBlock(p.east(3), Blocks.AIR.defaultBlockState(), 3);
+        Conversion.assembler(level, asm);
+        InterfaceMachine iface = machine(p.east(), Direction.EAST);
+        verdict("old_assembler_beside_a_pipe_hands_its_patterns_to_an_interface", !asm.standalone() && !iface.patterns.getItem(0).isEmpty() && iface.patternRows() == 2
+                && asm.machine().speed() == 2 && asm.machine().returned().size() == 1 && asm.machine().patterns.isEmpty(), "returned=" + asm.machine().returned());
+        clear(p.offset(-1, -1, -1), p.offset(5, 1, 1));
     }
 }

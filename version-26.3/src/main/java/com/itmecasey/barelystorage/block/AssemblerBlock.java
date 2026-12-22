@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -24,7 +23,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-/** The Assembler: holds patterns and executes crafting steps for the network. */
+/** The Assembler: runs the crafting patterns of the Interface it touches. */
 public class AssemblerBlock extends BaseEntityBlock implements NetNode {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
@@ -40,8 +39,8 @@ public class AssemblerBlock extends BaseEntityBlock implements NetNode {
     }
 
     @Override
-    public boolean connects(BlockState state, Direction side) {
-        return true;
+    public boolean connects(Level level, BlockPos pos, BlockState state, Direction side) {
+        return level.getBlockEntity(pos) instanceof AssemblerBlockEntity assembler && assembler.standalone();
     }
 
     @Override
@@ -76,8 +75,7 @@ public class AssemblerBlock extends BaseEntityBlock implements NetNode {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof AssemblerBlockEntity be) {
-            player.openMenu(new SimpleMenuProvider((id, inv, p) -> NodeMenu.server(NodeMenu.Layout.ASSEMBLER, id, inv, be),
-                    Component.translatable("block.barelystorage.assembler")));
+            NodeMenu.open(player, NodeMenu.Layout.ASSEMBLER, be.machine(), Component.translatable("block.barelystorage.assembler"));
         }
         return InteractionResult.SUCCESS;
     }

@@ -4,7 +4,11 @@ import com.itmecasey.barelystorage.Dev;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelycore.api.pipe.SidePartHost;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
+import com.itmecasey.barelystorage.pipe.MachinePart;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
@@ -219,14 +223,16 @@ public final class ShotTour {
                 i++;
             }
             AssemblerBlockEntity a = (AssemblerBlockEntity) level.getBlockEntity(new BlockPos(6, y, 0));
-            a.patterns.setItem(0, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_PLANKS, 4), new ItemStack(Items.OAK_LOG)));
-            a.patterns.setItem(1, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2)));
-            a.patterns.setItem(2, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_INGOT, 3), new ItemStack(Items.STICK, 2)));
-            if (level.getBlockEntity(new BlockPos(9, y + 2, 0)) instanceof com.itmecasey.barelystorage.block.InterfaceNodeBlockEntity node) {
+            a.setStandalone(true);
+            a.machine().patterns.setItem(0, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_PLANKS, 4), new ItemStack(Items.OAK_LOG)));
+            a.machine().patterns.setItem(1, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2)));
+            a.machine().patterns.setItem(2, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_INGOT, 3), new ItemStack(Items.STICK, 2)));
+            if (level.getBlockEntity(new BlockPos(9, y + 2, 0)) instanceof SidePartHost pipe && pipe.parts().get(Direction.DOWN) instanceof MachinePart part
+                    && part.machine() instanceof InterfaceMachine node) {
                 node.patterns.setItem(0, encoded(Pattern.Kind.PROCESSING, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.RAW_IRON)));
             }
-            a.patterns.setItem(4, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_SLAB, 6), new ItemStack(Items.OAK_PLANKS, 3)));
-            a.patterns.setItem(5, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.BARREL), new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.OAK_SLAB, 2)));
+            a.machine().patterns.setItem(4, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.OAK_SLAB, 6), new ItemStack(Items.OAK_PLANKS, 3)));
+            a.machine().patterns.setItem(5, encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.BARREL), new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.OAK_SLAB, 2)));
             LOGGER.info("BARELYSTORAGE-SHOTS stocked: {} items types", net.pool().view().size());
         }));
         if (BSOURCE) {
@@ -299,6 +305,27 @@ public final class ShotTour {
         shoot("nodes_with_furnace", 20);
         then(2, () -> moveTo(new Vec3(2.5, y + 2.4, -3.2), new Vec3(2.5, y + 1.0, 0.5)));
         shoot("bus_and_cables", 20);
+        // One pipe with five parts, from both sides, and pipes that run straight, turn, split and end.
+        then(2, () -> onServer(server -> {
+            ServerLevel level = server.overworld();
+            level.setBlock(new BlockPos(-6, y + 2, 0), ModContent.blocks().get(ModContent.PIPE).defaultBlockState(), 3);
+            if (level.getBlockEntity(new BlockPos(-6, y + 2, 0)) instanceof SidePartHost pipe) {
+                pipe.parts().add(Direction.NORTH, ModContent.part("crafting_terminal").create());
+                pipe.parts().add(Direction.EAST, ModContent.part("interface_node").create());
+                pipe.parts().add(Direction.UP, ModContent.part("import_node").create());
+                pipe.parts().add(Direction.WEST, ModContent.part("export_node").create());
+                pipe.parts().add(Direction.SOUTH, ModContent.part("storage_bus").create());
+            }
+            for (int[] at : new int[][] {{-12, 1, 0}, {-11, 1, 0}, {-10, 1, 0}, {-9, 1, 0}, {-9, 2, 0}, {-9, 3, 0}, {-10, 3, 0}, {-11, 2, 0}}) {
+                level.setBlock(new BlockPos(at[0], y + at[1], at[2]), ModContent.blocks().get(ModContent.PIPE).defaultBlockState(), 3);
+            }
+        }));
+        then(2, () -> moveTo(new Vec3(-7.0, y + 3.6, -1.8), new Vec3(-5.5, y + 2.5, 0.5)));
+        shoot("five_parts_front", 20);
+        then(2, () -> moveTo(new Vec3(-3.6, y + 1.8, 2.4), new Vec3(-5.5, y + 2.5, 0.5)));
+        shoot("five_parts_back", 20);
+        then(2, () -> moveTo(new Vec3(-9.5, y + 2.6, -3.2), new Vec3(-10.0, y + 2.3, 0.5)));
+        shoot("pipes_straight_corner_split", 20);
 
         // Screens.
         then(2, () -> moveTo(new Vec3(0.5, y + 1.0, -2.0), new Vec3(0.5, y + 0.5, 0.5)));
@@ -795,7 +822,13 @@ public final class ShotTour {
         onServer(server -> {
             ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             ServerLevel level = server.overworld();
-            var result = level.getBlockState(pos).useWithoutItem(level, p, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+            // A click on the part that sits on the pipe there, or on the block itself.
+            Vec3 point = Vec3.atCenterOf(pos);
+            if (level.getBlockEntity(pos) instanceof SidePartHost pipe && !pipe.parts().isEmpty()) {
+                SidePart part = pipe.parts().all().getFirst();
+                point = point.add(Vec3.atLowerCornerOf(part.side().getUnitVec3i()).scale(0.4));
+            }
+            var result = level.getBlockState(pos).useWithoutItem(level, p, new BlockHitResult(point, Direction.NORTH, pos, false));
             LOGGER.info("BARELYSTORAGE-SHOTS open {} block={} result={} menu={}", pos, level.getBlockState(pos).getBlock().getDescriptionId(), result, p.containerMenu.getClass().getSimpleName());
         });
     }

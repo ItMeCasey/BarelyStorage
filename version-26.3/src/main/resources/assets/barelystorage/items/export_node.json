@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "barelystorage:block/export_node"
+    "model": "barelystorage:item/export_node"
   }
 }

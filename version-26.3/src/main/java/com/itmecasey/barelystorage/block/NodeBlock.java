@@ -1,15 +1,16 @@
 package com.itmecasey.barelystorage.block;
 
-import com.itmecasey.barelystorage.ModContent;
+import com.itmecasey.barelystorage.Conversion;
+import com.itmecasey.barelystorage.NetLink;
 import com.itmecasey.barelystorage.NetNode;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.machine.MachineKind;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -23,30 +24,40 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** A node that snaps onto an inventory or machine face: Storage Bus, Interface Node or Import Node. */
+/** A bus or Interface as a block of its own, as it was before pipe parts. Old worlds have them until {@link Conversion} turns them into parts. */
 public class NodeBlock extends BaseEntityBlock implements NetNode {
-    public enum Kind { BUS, INTERFACE, IMPORT, EXPORT }
-
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
-    private final Kind kind;
+    private final MachineKind kind;
 
-    public NodeBlock(Kind kind, Properties properties) {
+    public NodeBlock(MachineKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
         BlockState state = stateDefinition.any().setValue(FACING, Direction.NORTH);
         for (Direction d : Direction.values()) {
-            state = state.setValue(CableBlock.property(d), false);
+            state = state.setValue(side(d), false);
         }
         registerDefaultState(state);
     }
 
-    public Kind kind() {
+    private static BooleanProperty side(Direction d) {
+        return switch (d) {
+            case DOWN -> BlockStateProperties.DOWN;
+            case UP -> BlockStateProperties.UP;
+            case NORTH -> BlockStateProperties.NORTH;
+            case SOUTH -> BlockStateProperties.SOUTH;
+            case WEST -> BlockStateProperties.WEST;
+            case EAST -> BlockStateProperties.EAST;
+        };
+    }
+
+    public MachineKind kind() {
         return kind;
     }
 
@@ -55,7 +66,7 @@ public class NodeBlock extends BaseEntityBlock implements NetNode {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
         for (Direction d : Direction.values()) {
-            builder.add(CableBlock.property(d));
+            builder.add(side(d));
         }
     }
 
@@ -63,9 +74,8 @@ public class NodeBlock extends BaseEntityBlock implements NetNode {
     private BlockState withConnections(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         for (Direction d : Direction.values()) {
-            BlockState n = level.getBlockState(pos.relative(d));
-            boolean joined = d != facing && n.getBlock() instanceof NetNode node && node.connects(n, d.getOpposite());
-            state = state.setValue(CableBlock.property(d), joined);
+            boolean joined = d != facing && level instanceof Level real && NetLink.joins(real, pos.relative(d), d.getOpposite());
+            state = state.setValue(side(d), joined);
         }
         return state;
     }
@@ -90,7 +100,7 @@ public class NodeBlock extends BaseEntityBlock implements NetNode {
     }
 
     @Override
-    public boolean connects(BlockState state, Direction side) {
+    public boolean connects(Level level, BlockPos pos, BlockState state, Direction side) {
         return side != state.getValue(FACING);
     }
 
@@ -114,26 +124,17 @@ public class NodeBlock extends BaseEntityBlock implements NetNode {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return switch (kind) {
-            case BUS -> new StorageBusBlockEntity(pos, state);
-            case INTERFACE -> new InterfaceNodeBlockEntity(pos, state);
-            case IMPORT -> new ImportNodeBlockEntity(pos, state);
-            case EXPORT -> new ExportNodeBlockEntity(pos, state);
-        };
+        return new NodeBlockEntity(kind, pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide()) {
-            return null;
-        }
-        return switch (kind) {
-            case BUS -> null;
-            case INTERFACE -> createTickerHelper(type, ModContent.INTERFACE.get(), InterfaceNodeBlockEntity::serverTick);
-            case IMPORT -> createTickerHelper(type, ModContent.IMPORT.get(), ImportNodeBlockEntity::serverTick);
-            case EXPORT -> createTickerHelper(type, ModContent.EXPORT.get(), ExportNodeBlockEntity::serverTick);
+        return level.isClientSide() ? null : (at, pos, now, entity) -> {
+            if (entity instanceof NodeBlockEntity node) {
+                Conversion.queue((ServerLevel) at, pos);
+                node.machine().tick();
+            }
         };
     }
 
@@ -154,16 +155,8 @@ public class NodeBlock extends BaseEntityBlock implements NetNode {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof UpgradeableBlockEntity machine) {
-            NodeMenu.Layout layout = switch (kind) {
-                case BUS -> NodeMenu.Layout.BUS;
-                case INTERFACE -> NodeMenu.Layout.INTERFACE;
-                case IMPORT -> NodeMenu.Layout.IMPORT;
-                case EXPORT -> NodeMenu.Layout.EXPORT;
-            };
-            player.openMenu(new SimpleMenuProvider((id, inv, p) -> NodeMenu.server(layout, id, inv, machine),
-                    Component.translatable(getDescriptionId())));
+        if (level.getBlockEntity(pos) instanceof NodeBlockEntity node) {
+            NodeMenu.open(player, kind.layout(), node.machine(), Component.translatable(getDescriptionId()));
         }
         return InteractionResult.SUCCESS;
     }
