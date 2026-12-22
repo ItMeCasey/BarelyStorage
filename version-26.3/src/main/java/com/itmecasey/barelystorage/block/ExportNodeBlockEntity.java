@@ -20,7 +20,7 @@ public class ExportNodeBlockEntity extends UpgradeableBlockEntity {
     private int age;
 
     public ExportNodeBlockEntity(BlockPos pos, BlockState state) {
-        super(ModContent.EXPORT, pos, state);
+        super(ModContent.EXPORT.get(), pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ExportNodeBlockEntity be) {

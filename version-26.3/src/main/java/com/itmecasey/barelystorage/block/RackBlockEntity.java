@@ -54,7 +54,7 @@ public class RackBlockEntity extends BlockEntity {
     private int age;
 
     public RackBlockEntity(BlockPos pos, BlockState state) {
-        super(ModContent.RACK, pos, state);
+        super(ModContent.RACK.get(), pos, state);
     }
 
     public static int driveBays() {

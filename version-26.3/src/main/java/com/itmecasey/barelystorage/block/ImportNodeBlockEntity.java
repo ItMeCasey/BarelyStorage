@@ -21,7 +21,7 @@ public class ImportNodeBlockEntity extends UpgradeableBlockEntity {
     private int age;
 
     public ImportNodeBlockEntity(BlockPos pos, BlockState state) {
-        super(ModContent.IMPORT, pos, state);
+        super(ModContent.IMPORT.get(), pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ImportNodeBlockEntity be) {

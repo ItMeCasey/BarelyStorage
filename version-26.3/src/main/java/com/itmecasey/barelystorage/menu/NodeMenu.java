@@ -146,22 +146,22 @@ public class NodeMenu extends StorageMenu {
 
     public static NodeMenu server(Layout layout, int id, Inventory inv, UpgradeableBlockEntity be) {
         return switch (layout) {
-            case ASSEMBLER -> new NodeMenu(ModContent.ASSEMBLER_MENU, layout, id, inv, be, be.upgrades, ((AssemblerBlockEntity) be).patterns, null, be.menuData());
-            case INTERFACE -> new NodeMenu(ModContent.INTERFACE_MENU, layout, id, inv, be, be.upgrades, ((InterfaceNodeBlockEntity) be).patterns,
+            case ASSEMBLER -> new NodeMenu(ModContent.ASSEMBLER_MENU.get(), layout, id, inv, be, be.upgrades, ((AssemblerBlockEntity) be).patterns, null, be.menuData());
+            case INTERFACE -> new NodeMenu(ModContent.INTERFACE_MENU.get(), layout, id, inv, be, be.upgrades, ((InterfaceNodeBlockEntity) be).patterns,
                     ((InterfaceNodeBlockEntity) be).buffer, be.menuData());
-            case BUS -> new NodeMenu(ModContent.BUS_MENU, layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
-            case IMPORT -> new NodeMenu(ModContent.IMPORT_MENU, layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
-            case EXPORT -> new NodeMenu(ModContent.EXPORT_MENU, layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
+            case BUS -> new NodeMenu(ModContent.BUS_MENU.get(), layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
+            case IMPORT -> new NodeMenu(ModContent.IMPORT_MENU.get(), layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
+            case EXPORT -> new NodeMenu(ModContent.EXPORT_MENU.get(), layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
         };
     }
 
     public static NodeMenu client(Layout layout, int id, Inventory inv) {
         MenuType<?> type = switch (layout) {
-            case ASSEMBLER -> ModContent.ASSEMBLER_MENU;
-            case INTERFACE -> ModContent.INTERFACE_MENU;
-            case BUS -> ModContent.BUS_MENU;
-            case IMPORT -> ModContent.IMPORT_MENU;
-            case EXPORT -> ModContent.EXPORT_MENU;
+            case ASSEMBLER -> ModContent.ASSEMBLER_MENU.get();
+            case INTERFACE -> ModContent.INTERFACE_MENU.get();
+            case BUS -> ModContent.BUS_MENU.get();
+            case IMPORT -> ModContent.IMPORT_MENU.get();
+            case EXPORT -> ModContent.EXPORT_MENU.get();
         };
         return new NodeMenu(type, layout, id, inv, null, new SimpleContainer(UPGRADES), new SimpleContainer(UpgradeableBlockEntity.MAX_ROWS * 9),
                 layout == Layout.INTERFACE ? new SimpleContainer(9) : null, new SimpleContainerData(3));

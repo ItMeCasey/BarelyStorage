@@ -16,7 +16,7 @@ public class StorageBusBlockEntity extends UpgradeableBlockEntity {
     private Priority priority = Priority.NORMAL;
 
     public StorageBusBlockEntity(BlockPos pos, BlockState state) {
-        super(ModContent.BUS, pos, state);
+        super(ModContent.BUS.get(), pos, state);
     }
 
     public Priority priority() {

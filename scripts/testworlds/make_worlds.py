@@ -5,6 +5,8 @@ python scripts/testworlds/make_worlds.py [name ...]     no name makes every worl
 For each world it builds a small helper mod from WorldMaker.java in a scratch folder, puts the released jar in the server's mods folder,
 starts the server without a window, and packs the saved world with its config into testworlds/<name>.zip next to this file. A zip that
 exists is never overwritten: these worlds are only worth something as long as the released version made them. Needs `gh`.
+
+python scripts/testworlds/make_worlds.py --check [name ...]     opens the zips with the jars in <layer>/build/libs instead
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, zipfile
 from pathlib import Path
@@ -80,11 +82,9 @@ def serve(work, log, **env):
         proc = subprocess.Popen([BASH, slot, "./gradlew", "runServer", "--no-daemon"], cwd=work, env=dict(os.environ, BSWM_SETTINGS=",".join(SETTINGS), **env), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
         try: proc.wait(timeout=540)
         except subprocess.TimeoutExpired: subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True); return f"no end after 540 s, see {log}"
-def make(name):
-    layer, release = WORLDS[name]; target = OUT/f"{name}.zip"
-    if target.exists(): return f"KEPT {name}: {target.name} is already there"
-    loader, mc = layer.split("-"); work = SCRATCH/"work"/name; run = work/"run"; jars = SCRATCH/"jars"; jar = jars/f"barelystorage-mc{mc}-{release}.jar"
-    if not jar.exists(): jars.mkdir(parents=True, exist_ok=True); subprocess.run(["gh", "release", "download", f"v{release}", "-R", "ItMeCasey/BarelyStorage", "-p", jar.name, "-D", str(jars)], check=True)
+def project(layer, work, jar):
+    """The helper mod's project in the scratch folder, with a clean server folder that has the given BarelyStorage jar."""
+    loader = layer.split("-")[0]; run = work/"run"
     if run.exists(): shutil.rmtree(run)
     work.mkdir(parents=True, exist_ok=True)
     for f in ("gradlew", "gradlew.bat", "settings.gradle", "gradle.properties"): shutil.copy(ROOT/layer/f, work/f)
@@ -93,8 +93,15 @@ def make(name):
     write(src/"java/com/itmecasey/bsworldmaker/Main.java", NEO_MAIN if neo else FORGE_MAIN); shutil.copy(HERE/"WorldMaker.java", src/"java/com/itmecasey/bsworldmaker/WorldMaker.java")
     write(src/"resources/META-INF"/("neoforge.mods.toml" if neo else "mods.toml"), META % ('type="required"' if neo else "mandatory=true"))
     if not neo: write(src/"resources/pack.mcmeta", '{"pack": {"description": "World Maker", "min_format": 1, "max_format": 999}}\n')
-    write(run/"eula.txt", "eula=true\n"); config(run, release)
+    write(run/"eula.txt", "eula=true\n")
     write(run/"server.properties", f"server-ip=127.0.0.1\nserver-port={PORTS[layer]}\nonline-mode=false\nlevel-type=minecraft\\:flat\nlevel-seed=1\ngenerate-structures=false\nspawn-monsters=false\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\n")
+    return run
+def make(name):
+    layer, release = WORLDS[name]; target = OUT/f"{name}.zip"
+    if target.exists(): return f"KEPT {name}: {target.name} is already there"
+    mc = layer.split("-")[1]; work = SCRATCH/"work"/name; jars = SCRATCH/"jars"; jar = jars/f"barelystorage-mc{mc}-{release}.jar"
+    if not jar.exists(): jars.mkdir(parents=True, exist_ok=True); subprocess.run(["gh", "release", "download", f"v{release}", "-R", "ItMeCasey/BarelyStorage", "-p", jar.name, "-D", str(jars)], check=True)
+    run = project(layer, work, jar); config(run, release)
     start = time.time(); log = work/"server.log"; fail = serve(work, log)
     if fail: return f"FAIL {name}: {fail}"
     text = log.read_text(encoding="utf-8", errors="replace"); world = run/"world"; manifest = world/"migration_manifest.json"
@@ -114,11 +121,34 @@ def make(name):
     check = work/"verify.log"; fail = serve(work, check, BSWM_VERIFY="1")
     if fail or "WORLDMAKER VERIFIED" not in check.read_text(encoding="utf-8", errors="replace"): target.rename(target.with_suffix(".bad")); return f"FAIL {name}: the saved world does not read back the same, see {check} {fail or ''}"
     return f"MADE AND VERIFIED {name}: {len(m['blocks'])} blocks, {len(m['totals'])} kinds of item, {target.stat().st_size//1024} KB, {int(time.time()-start)} s"
+def check(name):
+    """Opens a released world with this repository's own build: every block, stack, total and setting must still be there."""
+    layer, release = WORLDS[name]; loader, mc = layer.split("-"); work = SCRATCH/"check"/name; start = time.time()
+    props = dict(l.split("=", 1) for l in (ROOT/layer/"gradle.properties").read_text(encoding="utf-8").splitlines() if "=" in l and not l.startswith("#"))
+    jar = ROOT/layer/"build/libs"/f"barelystorage-{loader}-mc{mc}-{props['mod_version']}.jar"
+    if not jar.exists(): return f"FAIL {name}: {jar} is not built"
+    run = project(layer, work, jar)
+    if "barelycore_version" in props:
+        v = f"{mc}-{loader}-{props['barelycore_version']}"; core = SCRATCH/"jars"/f"barelycore-{v}.jar"; core.parent.mkdir(parents=True, exist_ok=True)
+        if not core.exists(): subprocess.run(["curl", "-fsS", "-o", str(core), f"https://itmecasey.com/maven/com/itmecasey/barelycore/{v}/barelycore-{v}.jar"], check=True)
+        shutil.copy(core, run/"mods/barelycore.jar")
+    with zipfile.ZipFile(OUT/f"{name}.zip") as z: z.extractall(run)
+    log = work/"check.log"; fail = serve(work, log, BSWM_VERIFY="1"); text = log.read_text(encoding="utf-8", errors="replace")
+    if fail or "WORLDMAKER VERIFIED" not in text:
+        bad = [l for l in text.splitlines() if "WORLDMAKER" in l or "error:" in l or "Exception" in l]; return f"FAIL {name}: {fail or bad[:4]} see {log}"
+    client = (run/"config/barelystorage-common.toml").read_text(encoding="utf-8"); tables, head = {}, ""
+    for l in client.splitlines():
+        l = l.strip()
+        if l.startswith("["): head = l.strip("[]")
+        elif "=" in l and not l.startswith("#"): k, v = l.split("=", 1); tables[f"{head}.{k.strip()}"] = v.strip()
+    wrong = {k: tables.get(k) for k, v in SETTINGS.items() if tables.get(k) != str(v)}
+    if wrong: return f"FAIL {name}: settings lost: {wrong}"
+    return f"OPENED AND MATCHED {name}: settings kept, {int(time.time()-start)} s"
 if __name__ == "__main__":
-    names = sys.argv[1:] or list(WORLDS); results = []; gate = threading.Semaphore(2)
+    checking = "--check" in sys.argv; names = [a for a in sys.argv[1:] if a != "--check"] or list(WORLDS); results = []; gate = threading.Semaphore(2)
     def one(n):
         with gate:
-            try: r = make(n)
+            try: r = (check if checking else make)(n)
             except Exception as e: r = f"FAIL {n}: {e!r}"
         results.append(r); print(r, flush=True)
     threads = [threading.Thread(target=one, args=(n,)) for n in names]; [t.start() for t in threads]; [t.join() for t in threads]

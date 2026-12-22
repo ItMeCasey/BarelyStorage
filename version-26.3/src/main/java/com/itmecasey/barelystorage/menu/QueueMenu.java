@@ -44,7 +44,7 @@ public class QueueMenu extends StorageMenu {
     }
 
     public QueueMenu(int id, Inventory inventory, @Nullable Level level, @Nullable BlockPos pos) {
-        super(ModContent.QUEUE_MENU, id);
+        super(ModContent.QUEUE_MENU.get(), id);
         this.level = level;
         this.pos = pos;
         for (int i = 0; i < JOBS; i++) {

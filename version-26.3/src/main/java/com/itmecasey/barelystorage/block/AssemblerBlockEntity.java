@@ -40,7 +40,7 @@ public class AssemblerBlockEntity extends UpgradeableBlockEntity {
     private List<Pattern.Stack> pending = new ArrayList<>();
 
     public AssemblerBlockEntity(BlockPos pos, BlockState state) {
-        super(ModContent.ASSEMBLER, pos, state);
+        super(ModContent.ASSEMBLER.get(), pos, state);
     }
 
     public boolean busy() {

@@ -48,7 +48,7 @@ public class InterfaceNodeBlockEntity extends UpgradeableBlockEntity {
     private int age;
 
     public InterfaceNodeBlockEntity(BlockPos pos, BlockState state) {
-        super(ModContent.INTERFACE, pos, state);
+        super(ModContent.INTERFACE.get(), pos, state);
     }
 
     @Nullable

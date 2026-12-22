@@ -37,7 +37,7 @@ public class RackMenu extends StorageMenu {
     }
 
     private RackMenu(int id, Inventory inventory, @Nullable RackBlockEntity rack, Container drives, Container blades, ContainerData data) {
-        super(ModContent.RACK_MENU, id);
+        super(ModContent.RACK_MENU.get(), id);
         this.rack = rack;
         this.drives = drives;
         this.blades = blades;

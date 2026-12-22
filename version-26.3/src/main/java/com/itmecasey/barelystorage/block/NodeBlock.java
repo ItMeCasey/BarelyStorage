@@ -131,9 +131,9 @@ public class NodeBlock extends BaseEntityBlock implements NetNode {
         }
         return switch (kind) {
             case BUS -> null;
-            case INTERFACE -> createTickerHelper(type, ModContent.INTERFACE, InterfaceNodeBlockEntity::serverTick);
-            case IMPORT -> createTickerHelper(type, ModContent.IMPORT, ImportNodeBlockEntity::serverTick);
-            case EXPORT -> createTickerHelper(type, ModContent.EXPORT, ExportNodeBlockEntity::serverTick);
+            case INTERFACE -> createTickerHelper(type, ModContent.INTERFACE.get(), InterfaceNodeBlockEntity::serverTick);
+            case IMPORT -> createTickerHelper(type, ModContent.IMPORT.get(), ImportNodeBlockEntity::serverTick);
+            case EXPORT -> createTickerHelper(type, ModContent.EXPORT.get(), ExportNodeBlockEntity::serverTick);
         };
     }
 

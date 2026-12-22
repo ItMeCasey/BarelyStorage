@@ -1,0 +1,28 @@
+package com.itmecasey.barelystorage.client;
+
+import com.itmecasey.barelycore.api.client.BarelyCoreClient;
+import com.itmecasey.barelystorage.BarelyStorage;
+import com.itmecasey.barelystorage.ModContent;
+import com.itmecasey.barelystorage.StorageConfig;
+
+/** Client-only setup, through Barely Core. Never loaded on a dedicated server. */
+public final class StorageClient {
+    private StorageClient() {
+    }
+
+    /** Called while the mod is being constructed, after the shared setup. */
+    public static void init() {
+        StorageConfig.clientLoaded = v -> ClientSettings.apply(v[0], v[1], v[2], v[3], v[4]);
+        ClientSettings.sink = StorageConfig::storeClient;
+        BarelyCoreClient.configScreen(BarelyStorage.MODID);
+        BarelyCoreClient.screen(ModContent.RACK_MENU, RackScreen::new);
+        ModContent.terminalMenus().forEach(type -> BarelyCoreClient.screen(type, TerminalScreen::new));
+        BarelyCoreClient.screen(ModContent.QUEUE_MENU, QueueScreen::new);
+        BarelyCoreClient.screen(ModContent.INTERFACE_MENU, NodeScreen::new);
+        BarelyCoreClient.screen(ModContent.ASSEMBLER_MENU, NodeScreen::new);
+        BarelyCoreClient.screen(ModContent.BUS_MENU, NodeScreen::new);
+        BarelyCoreClient.screen(ModContent.IMPORT_MENU, NodeScreen::new);
+        BarelyCoreClient.screen(ModContent.EXPORT_MENU, NodeScreen::new);
+        com.itmecasey.barelystorage.Dev.call("com.itmecasey.barelystorage.dev.DevClientHooks", "install");
+    }
+}
