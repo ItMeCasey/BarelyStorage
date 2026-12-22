@@ -97,6 +97,6 @@ Spend: none
 - [ ] Stage 2 features (w:5)
 - [ ] Item finder outlines, hotbar restock, pinned and recent items (stage 2) (w:4)
 - [ ] Stage 3 features (w:4)
-- [ ] Test worlds saved with the released versions, made before any code changes (w:2)
+- [x] Test worlds saved with the released versions, made before any code changes: 7 worlds in scripts/testworlds/worlds, each reopened and matched (w:2)
 - [ ] Migration: every released block, item, drive, pattern, card, craft and setting converts in place with nothing lost (w:5)
 - [ ] Migration test counts every item before and after, on every version and loader, with and without Barely Pipes (w:4)

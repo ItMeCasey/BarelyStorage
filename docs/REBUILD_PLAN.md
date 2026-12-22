@@ -335,6 +335,14 @@ A world from any released version (2026.11.1 to 2026.11.5) opens in the rebuild 
 
 **Proof before release:** test worlds made with the released versions on every supported Minecraft version and loader, holding full drives, enchanted and named items, every block facing every way, networks across chunk borders and a craft in progress. A headless test counts every item before and after, opens the world a second time, and runs with and without Barely Pipes. The test fails if one item is missing or doubled.
 
+The worlds are in `scripts/testworlds/worlds`, made by `make_worlds.py` there: one per Minecraft version and loader with 2026.11.5, and one with 2026.11.1 for its old config file. Blocks and items were saved the same way in all five releases. Each zip holds the world, the config files with changed settings, and `migration_manifest.json` with every block, its saved data and the total of every item, a drive's contents included. Each world was reopened with the same released jar and matched its manifest.
+
+What making them showed, which the conversion has to handle:
+
+- Two equal cards in separate slots come back as one stack after a reload in the old mod, so real worlds hold card slots with 2 to 4 cards in them. All of them count, and none may be lost.
+- An Assembler at work has already used its ingredients: only the pattern and the number of runs are saved. Results that did not fit in the network wait in `pending`. The conversion finishes the runs and stores both.
+- The jobs of a network are saved in its leading rack only.
+
 ## 5. Order
 
 1. Theme choice, then every block and item in it, rendered for approval.
