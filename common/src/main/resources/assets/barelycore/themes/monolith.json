@@ -1,0 +1,17 @@
+{
+  "id": "monolith",
+  "name": "Monolith",
+  "base": "dark",
+  "colors": {
+    "panel": "#2A2C31",
+    "border": "#5A5F69",
+    "button": "#3A3D44",
+    "slot": "#16171A",
+    "slot_border": "#3C4048",
+    "text": "#EEF2F4",
+    "text_muted": "#9CA3AD",
+    "hover": "#22FFFFFF",
+    "accent": "#60D692",
+    "track": "#3C4048"
+  }
+}

@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-12
+Updated: 2026-12-22
 Summary: Server-room storage network (racks, drives, bus cables, nodes with upgrades and filters, terminals, patterns, CPU/RAM-limited crafting) on Forge and NeoForge 26.1.2, 26.2 and 26.3; code, headless self test and unit tests pass on all six layers, client frames checked on NeoForge and Forge 26.2; ModJS scripting added in 2026.11.4, release still to do.
 Spend: none
 
@@ -59,3 +59,44 @@ Spend: none
 
 ## Gallery
 - [x] CurseForge gallery sheets: four 1600x900 sheets in gallery/ (server room and terminals, server rack and bus cables, terminal and rack screens, pattern terminal and nodes), built from a clean NeoForge 26.3 tour and uploaded to the CurseForge Media tab (w:2)
+
+## Rebuild (plan in docs/REBUILD_PLAN.md)
+- [x] Theme chosen by Casey: Monolith (art/concepts) (w:2)
+- [x] Import, export and storage bus shape chosen by Casey: Wafer (w:1)
+- [~] AE2 checklist covers every AE2 device with our answer and stage; waiting for Casey on the not-planned list (w:2)
+- [ ] Infinity Drive: always holds max int of one item, added only through the API, ModJS or KubeJS; needs 64-bit network counts (w:3)
+- [ ] Drives and storage cores named by size (8K, 64K, 256K, 4M, 128M), built from the capacity setting (w:1)
+- [~] Every block and item drawn in the chosen theme (monolith_set.png approved; monolith_set_2.png with the AE2 gaps and the 41 flat item icons in art/icons waiting for Casey) (w:4)
+- [~] Game-ready block and part models made by art/models/block_models.py (0 fighting faces, checked in renders, not yet in game), waiting for Casey's approval (w:4)
+- [x] Wireless Antenna and Link Gate shapes chosen by Casey from Nano Banana concept art (antenna 5, link 1) and modeled in block_models.py (w:1)
+- [ ] Barely Core overlays: a model element with a world offset and block light, used for the antenna's bobbing cluster (w:2)
+- [ ] One Interface that does patterns and stock, as a pipe part and as an Interface Block that serves a machine on every side (w:3)
+- [ ] Assembler works only through an Interface it touches: patterns move to the Interface, old Assembler patterns are kept (w:3)
+- [x] Terminal designed and approved by Casey (2026-12-22): layout A, row sizes kept plus Full, drawn in every color mode (art/screens) (w:2)
+- [~] Monolith theme for Barely Core written, not yet seen in game (w:1)
+- [x] Interface and Server Rack screens designed and approved by Casey (2026-12-22, art/screens) (w:2)
+- [ ] Patterns show what they make while sneak is held, everywhere items are drawn (w:2)
+- [ ] One pipe takes a part on every side, each with its own settings and full speed (w:4)
+- [x] Bus, Stock Sensor, Assembler, Crafting Core and Drive Dock screens and the card list designed and approved by Casey (2026-12-22, art/screens) (w:2)
+- [x] Recipe table for all 55 recipes, checked and approved by Casey (2026-12-22, art/recipes) (w:2)
+- [x] Mnemite, Monoliths, Etcher and chips designed and approved by Casey (2026-12-22): models, icons, screen (w:3)
+- [ ] Monoliths in the world, Mnemite growth, Etcher and its recipe type with recipe viewers, ModJS and KubeJS (w:5)
+- [ ] Mnemite without exploring: Prima Materia sifting, Skyblock Resources generator, wandering trader (w:2)
+- [ ] Barely Core integration (w:5)
+- [ ] Pipe model shared through Barely Core; Storage Pipe carries the network and holds buses and terminals on its sides; own pipe off when Barely Pipes is installed (w:5)
+- [ ] Engine: keys for fluids, one live network, packet sync (w:5)
+- [ ] New models and Barely Core screens in the game (w:5)
+- [ ] Sounds: drive in and out, rack hum, craft finished, link on and off; picked by Casey (w:2)
+- [ ] Stage 1 features (w:5)
+- [ ] Patterns with substitutes and fluids (stage 1) (w:3)
+- [ ] Anvil patterns: combine, enchant, repair at any damage and rename in the Assembler, paid with power (stage 1) (w:3)
+- [ ] Anvil glyph added to Barely Core's atlas (w:1)
+- [ ] Barely Core: side settings window with only the six sides, and a window over a window (craft preview) that can be dragged and has close and color mode buttons (w:2)
+- [ ] Barely Core: upgrade strip level with the top of its window and 2 px from it, and a slot tooltip that lists the cards that fit (w:1)
+- [ ] Stalled crafts say why (stage 1) (w:2)
+- [ ] Stage 2 features (w:5)
+- [ ] Item finder outlines, hotbar restock, pinned and recent items (stage 2) (w:4)
+- [ ] Stage 3 features (w:4)
+- [ ] Test worlds saved with the released versions, made before any code changes (w:2)
+- [ ] Migration: every released block, item, drive, pattern, card, craft and setting converts in place with nothing lost (w:5)
+- [ ] Migration test counts every item before and after, on every version and loader, with and without Barely Pipes (w:4)
