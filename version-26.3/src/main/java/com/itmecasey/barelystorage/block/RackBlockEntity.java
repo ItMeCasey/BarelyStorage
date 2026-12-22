@@ -1,5 +1,7 @@
 package com.itmecasey.barelystorage.block;
 
+import com.itmecasey.barelycore.api.look.BlockLook;
+import com.itmecasey.barelycore.api.look.LookBlockEntity;
 import com.itmecasey.barelystorage.Cartridge;
 import com.itmecasey.barelystorage.CraftScheduler;
 import com.itmecasey.barelystorage.Hardware;
@@ -16,19 +18,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 /** The Server Rack: drive bays, blade slots, an FE buffer, and the crafting queue when it leads its network. */
-public class RackBlockEntity extends BlockEntity {
+public class RackBlockEntity extends LookBlockEntity {
     public static final int DRIVES = 10;
     public static final int BLADES = 4;
     private static final int FORMAT = 2;
@@ -51,6 +53,8 @@ public class RackBlockEntity extends BlockEntity {
     private int energy;
     private boolean online;
     private int age;
+    /** What the block shows, see {@link RackLook}. */
+    private int[] shown = new int[RackLook.SIZE];
 
     public RackBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.RACK.get(), pos, state);
@@ -232,6 +236,9 @@ public class RackBlockEntity extends BlockEntity {
                 addLog("Power lost: rack offline");
             }
         }
+        if (age % 5 == 0) {
+            refreshLook();
+        }
         String error = scheduler.lastError();
         if (!error.equals(announcedError)) {
             announcedError = error;
@@ -247,6 +254,43 @@ public class RackBlockEntity extends BlockEntity {
                 scheduler.tick(net);
             }
         }
+    }
+
+    // ---- Look ----
+
+    /** Shows what is in the rack now, if that changed. */
+    public void refreshLook() {
+        int[] now = new int[RackLook.SIZE];
+        now[0] = online ? 1 : 0;
+        for (int i = 0; i < driveBays(); i++) {
+            Cartridge drive = cart(i);
+            if (drive != null) {
+                now[1 + i] = RackLook.drive(drive.tier(), drive.used() >= drive.capacity() ? 2 : drive.types() >= drive.tier().maxTypes() ? 1 : 0);
+            }
+        }
+        for (int i = 0; i < BLADES; i++) {
+            now[1 + DRIVES + i] = blades.getItem(i).getItem() instanceof BladeItem blade ? RackLook.blade(blade.kind()) : 0;
+        }
+        if (!Arrays.equals(now, shown)) {
+            shown = now;
+            lookChanged();
+        }
+    }
+
+    @Override
+    public BlockLook look() {
+        return RackLook.of(shown, getBlockState().getValue(RackBlock.FACING));
+    }
+
+    /** Every model a rack can show. */
+    public static List<Identifier> models() {
+        return RackLook.models();
+    }
+
+    /** Only the look: what the rack holds is for those who open it. */
+    @Override
+    protected void saveForClients(ValueOutput output) {
+        output.putIntArray("shown", shown);
     }
 
     // ---- Saving ----
@@ -267,6 +311,16 @@ public class RackBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        int[] sent = input.getIntArray("shown").orElse(null);
+        if (sent != null) {
+            if (sent.length == shown.length) {
+                shown = sent;
+            }
+            if (level != null && level.isClientSide()) {
+                lookChanged();
+            }
+            return;
+        }
         if (input.getIntOr("format", 1) < FORMAT) {
             // Older versions saved lists without slots, and put equal blades together in one slot, where only one of them worked.
             drives.fromItemList(input.listOrEmpty("drives", ItemStack.OPTIONAL_CODEC));

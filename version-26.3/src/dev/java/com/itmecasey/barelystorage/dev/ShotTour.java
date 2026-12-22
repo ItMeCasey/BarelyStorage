@@ -334,6 +334,11 @@ public final class ShotTour {
         shoot("five_parts_back", 20);
         then(2, () -> moveTo(new Vec3(-9.5, y + 2.6, -3.2), new Vec3(-10.0, y + 2.3, 0.5)));
         shoot("pipes_straight_corner_split", 20);
+        then(2, () -> onServer(server -> machines(server.overworld(), new BlockPos(20, y, 0))));
+        then(40, () -> moveTo(new Vec3(21.4, y + 1.6, -2.2), new Vec3(21.2, y + 0.9, 0.5)));
+        shoot("machines_front", 30);
+        then(2, () -> moveTo(new Vec3(23.0, y + 1.7, 2.6), new Vec3(21.2, y + 0.8, 0.5)));
+        shoot("machines_back", 20);
 
         // Screens.
         then(2, () -> moveTo(new Vec3(0.5, y + 1.0, -2.0), new Vec3(0.5, y + 0.5, 0.5)));
@@ -849,6 +854,43 @@ public final class ShotTour {
                 menu.broadcastChanges();
             }
         });
+    }
+
+    /** Racks with every kind of drive, light and blade facing each way, and an Interface with Assemblers at work. */
+    private static void machines(net.minecraft.server.level.ServerLevel level, BlockPos at) {
+        String[] tiers = {"iron", "steel", "gold", "obsidian", "quantum"};
+        net.minecraft.core.Direction[] ways = {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST};
+        for (int i = 0; i < 4; i++) {
+            BlockPos pos = at.offset(i % 2 - 1, i / 2, 0);
+            level.setBlock(pos, ModContent.blocks().get("server_rack").defaultBlockState().setValue(com.itmecasey.barelystorage.block.RackBlock.FACING, i < 2 ? ways[0] : ways[i]), 3);
+            RackBlockEntity rack = (RackBlockEntity) level.getBlockEntity(pos);
+            rack.setEnergy(i == 1 ? 0 : rack.maxEnergy());
+            for (int k = 0; k < 10; k++) {
+                if (k != 7) {
+                    ItemStack drive = new ItemStack(ModContent.item("cartridge_" + tiers[k % 5]));
+                    if (k == 5) {
+                        com.itmecasey.barelystorage.Cartridge full = new com.itmecasey.barelystorage.Cartridge(com.itmecasey.barelystorage.Tier.IRON);
+                        full.insert(com.itmecasey.barelystorage.Keys.of(new ItemStack(Items.DIRT), level.registryAccess()), full.capacity(), false);
+                        com.itmecasey.barelystorage.item.CartridgeItem.write(drive, full);
+                    }
+                    rack.drives.setItem(k, drive);
+                }
+            }
+            rack.blades.setItem(0, new ItemStack(ModContent.item("basic_core")));
+            rack.blades.setItem(1, new ItemStack(ModContent.item("ram_blade")));
+            rack.blades.setItem(2, new ItemStack(ModContent.item("quantum_core")));
+        }
+        BlockPos pipe = at.offset(1, 0, 0);
+        level.setBlock(pipe, ModContent.blocks().get(ModContent.PIPE).defaultBlockState(), 3);
+        for (net.minecraft.core.Direction side : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.UP}) {
+            ((SidePartHost) level.getBlockEntity(pipe)).parts().add(side, ModContent.part("interface_node").create());
+            level.setBlock(pipe.relative(side), ModContent.blocks().get("assembler").defaultBlockState(), 3);
+            AssemblerBlockEntity assembler = (AssemblerBlockEntity) level.getBlockEntity(pipe.relative(side));
+            assembler.setStandalone(false);
+            assembler.begin(PatternItem.read(encoded(Pattern.Kind.CRAFTING, side == net.minecraft.core.Direction.UP ? new ItemStack(Items.IRON_PICKAXE) : new ItemStack(Items.PISTON), new ItemStack(Items.STICK))), 64, side.getOpposite());
+        }
+        level.setBlock(at.offset(3, 1, 0), ModContent.blocks().get("assembler").defaultBlockState(), 3);
+        ((AssemblerBlockEntity) level.getBlockEntity(at.offset(3, 1, 0))).setStandalone(false);
     }
 
     private static void rack(java.util.function.Consumer<com.itmecasey.barelystorage.client.RackScreen> with) {

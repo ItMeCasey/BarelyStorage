@@ -101,6 +101,9 @@ final class SettingsTest {
         SelfTest.verdict("a_rack_keeps_slots_and_drive_settings", copy.driveSettings(9).priority() == 5 && copy.driveSettings(9).denies() && copy.driveSettings(9).filter().get(4) != null
                 && copy.drives.getItem(9).is(ModContent.item("cartridge_steel")) && copy.drives.getItem(1).isEmpty() && !copy.blades.getItem(3).isEmpty()
                 && copy.blades.getItem(0).isEmpty(), copy.driveSettings(9).toString());
+        rack.refreshLook();
+        CompoundTag sent = rack.getUpdateTag(level.registryAccess());
+        SelfTest.verdict("players_get_the_look_of_a_rack_and_not_its_contents", !sent.contains("drives") && rack.look().pieces().size() == 6, sent.toString());
         menu.set(new TerminalPackets.Drive(1, 40, TerminalPackets.Drive.PRIORITY, 5, ItemStack.EMPTY));
         menu.set(new TerminalPackets.Drive(1, 9, 77, 5, ItemStack.EMPTY));
         rack.drives.setItem(9, ItemStack.EMPTY);
@@ -185,6 +188,13 @@ final class SettingsTest {
     private void feeder() {
         BlockPos pipe = at.east();
         SelfTest.placeNode(pipe, "interface_node", Direction.UP);
+        SelfTest.place(pipe.above(), "assembler");
+        AssemblerBlockEntity fed = (AssemblerBlockEntity) level.getBlockEntity(pipe.above());
+        fed.setStandalone(false);
+        fed.refreshLook();
+        int pieces = fed.look().pieces().size();
+        SelfTest.verdict("an_assembler_shows_a_port_to_its_interface", pieces == 2, "pieces=" + pieces);
+        SelfTest.clear(pipe.above(), pipe.above());
         InterfaceMachine feeder = SelfTest.machine(pipe, Direction.UP);
         NodeMenu menu = menu(NodeMenu.Layout.INTERFACE, feeder);
         Pattern glass = SelfTest.pattern(Pattern.Kind.PROCESSING, new ItemStack(Items.GLASS), new ItemStack(Items.SAND));

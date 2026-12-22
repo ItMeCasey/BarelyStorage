@@ -1,5 +1,7 @@
 package com.itmecasey.barelystorage.block;
 
+import com.itmecasey.barelycore.api.look.BlockLook;
+import com.itmecasey.barelycore.api.look.LookBlockEntity;
 import com.itmecasey.barelystorage.Conversion;
 import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.ModContent;
@@ -14,13 +16,15 @@ import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.pipe.MachinePart;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -30,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * An Assembler: runs the crafting patterns of an Interface it touches, and hands the results back through one. An Assembler from an
  * older version works by itself, on the network and with its own patterns, until it touches an Interface.
  */
-public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
+public class AssemblerBlockEntity extends LookBlockEntity implements Machine.Site {
     private final AssemblerMachine machine = new AssemblerMachine();
     @Nullable
     private Pattern current;
@@ -42,6 +46,13 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
     @Nullable
     private Direction from;
     private List<Pattern.Stack> pending = new ArrayList<>();
+    /** What it shows: whether it runs, one bit per side with an Interface, and the item in its middle. */
+    private boolean lit;
+    private int ports;
+    private String item = "";
+    /** Set by the client: told when an Assembler shows another item, or is gone. */
+    public static Consumer<AssemblerBlockEntity> onItem = assembler -> {
+    };
 
     public AssemblerBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.ASSEMBLER.get(), pos, state);
@@ -230,7 +241,10 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
     }
 
     private void tick(Level level, BlockPos pos, BlockState state) {
-        if (machine.standalone && age++ % 20 == 0) {
+        if (age % 5 == 0) {
+            refreshLook();
+        }
+        if (age++ % 20 == 0 && machine.standalone) {
             Conversion.assembler((ServerLevel) level, this);
         }
         if (!machine.returned().isEmpty()) {
@@ -291,6 +305,70 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         setChanged();
     }
 
+    /** Shows how it is now, if that changed. */
+    public void refreshLook() {
+        int ports = 0;
+        for (Direction side : Direction.values()) {
+            ports |= feeder(side) != null ? 1 << side.get3DDataValue() : 0;
+        }
+        StorageNetwork net = home();
+        boolean lit = net != null && net.online();
+        String item = current == null || current.outputs().isEmpty() ? ""
+                : BuiltInRegistries.ITEM.getKey(Keys.stack(current.outputs().getFirst().key(), 1, level.registryAccess()).getItem()).toString();
+        if (ports != this.ports || lit != this.lit || !item.equals(this.item)) {
+            this.ports = ports;
+            this.lit = lit;
+            this.item = item;
+            lookChanged();
+        }
+    }
+
+    /** The item in its middle, or null. */
+    @Nullable
+    public Identifier shownItem() {
+        return item.isEmpty() ? null : Identifier.tryParse(item);
+    }
+
+    @Override
+    public BlockLook look() {
+        List<BlockLook.Piece> pieces = new ArrayList<>();
+        pieces.add(BlockLook.Model.fromNorth(ModContent.id(lit ? "block/assembler_on" : "block/assembler_off"), Direction.NORTH));
+        for (Direction side : Direction.values()) {
+            if ((ports >> side.get3DDataValue() & 1) != 0) {
+                pieces.add(BlockLook.Model.fromNorth(ModContent.id("block/assembler/port"), side));
+            }
+        }
+        return new BlockLook(pieces);
+    }
+
+    /** Every model an Assembler can show. */
+    public static List<Identifier> models() {
+        return List.of(ModContent.id("block/assembler_on"), ModContent.id("block/assembler_off"), ModContent.id("block/assembler/port"));
+    }
+
+    @Override
+    protected void saveForClients(ValueOutput output) {
+        output.putBoolean("lit", lit);
+        output.putInt("ports", ports);
+        output.putString("item", item);
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (level.isClientSide()) {
+            onItem.accept(this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide()) {
+            onItem.accept(this);
+        }
+    }
+
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
@@ -310,6 +388,16 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        if (input.getInt("ports").isPresent()) {
+            lit = input.getBooleanOr("lit", false);
+            ports = input.getIntOr("ports", 0);
+            item = input.getStringOr("item", "");
+            if (level != null && level.isClientSide()) {
+                lookChanged();
+                onItem.accept(this);
+            }
+            return;
+        }
         machine.load(input);
         // Older versions did not save this, and every Assembler worked by itself then.
         machine.standalone = input.getBooleanOr("standalone", true);

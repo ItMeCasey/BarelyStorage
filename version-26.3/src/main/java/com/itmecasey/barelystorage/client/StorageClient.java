@@ -4,9 +4,12 @@ import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.barelystorage.BarelyStorage;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.StorageConfig;
+import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.pipe.PartModels;
 import com.itmecasey.barelycore.api.pipe.PipeSkin;
 import java.util.List;
+import net.minecraft.resources.Identifier;
 
 /** Client-only setup, through Barely Core. Never loaded on a dedicated server. */
 public final class StorageClient {
@@ -21,6 +24,10 @@ public final class StorageClient {
         BarelyCoreClient.pipeLook(() -> ModContent.blocks().get(ModContent.PIPE), PipeSkin.STORAGE_TEXTURES.withSuffix("_plug"),
                 PipeSkin.textures(PipeSkin.STORAGE_TEXTURES), List.of());
         BarelyCoreClient.sidePartLook(List.of(), PartModels.all());
+        Identifier particle = ModContent.id("block/monolith");
+        BarelyCoreClient.blockLook(() -> ModContent.blocks().get("server_rack"), particle, List.of(), RackBlockEntity.models());
+        BarelyCoreClient.blockLook(() -> ModContent.blocks().get("assembler"), particle, List.of(), AssemblerBlockEntity.models());
+        AssemblerBlockEntity.onItem = AssemblerItem::changed;
         BarelyCoreClient.configScreen(BarelyStorage.MODID);
         BarelyCoreClient.screen(ModContent.RACK_MENU, RackScreen::new);
         BarelyCoreClient.screen(ModContent.TERMINAL_MENU, TerminalScreen::new);
