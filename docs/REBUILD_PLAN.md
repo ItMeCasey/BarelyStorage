@@ -356,6 +356,14 @@ What making them showed, which the conversion has to handle:
 
 Build NeoForge 26.3 to completion first, then carry it to the other builds.
 
+Builds (Casey, 2026-12-22), Forge and NeoForge each, in this order after NeoForge 26.3:
+
+1. Forge 26.3, then 26.2 and 26.1.2 (these have released worlds to convert).
+2. 26.4.
+3. 1.21.1, then 1.20.1. Item data and world drawing differ there, and Barely Core's `BlockOverlays.Model` is 26.x only, so the antenna's cluster and the link's core need another way to animate.
+
+26.4, 1.21.1 and 1.20.1 never had a release, so they need no world conversion. No Fabric build is planned. Shared code in `common/` stays free of 26.x-only classes.
+
 ## 6. Choices for Casey
 
 1. The second half of the set, `monolith_set_2.png`: approve it or say what to change.
