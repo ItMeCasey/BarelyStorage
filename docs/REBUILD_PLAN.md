@@ -356,13 +356,13 @@ What making them showed, which the conversion has to handle:
 
 Build NeoForge 26.3 to completion first, then carry it to the other builds.
 
-Builds (Casey, 2026-12-22), Forge and NeoForge each, in this order after NeoForge 26.3:
+Builds (Casey, 2026-12-22): Forge, NeoForge and Fabric on every version below, 18 in all, in this order after NeoForge 26.3:
 
-1. Forge 26.3, then 26.2 and 26.1.2 (these have released worlds to convert).
+1. Forge and Fabric 26.3, then all three loaders on 26.2 and 26.1.2 (the Forge and NeoForge ones have released worlds to convert).
 2. 26.4.
 3. 1.21.1, then 1.20.1. Item data and world drawing differ there, and Barely Core's `BlockOverlays.Model` is 26.x only, so the antenna's cluster and the link's core need another way to animate.
 
-26.4, 1.21.1 and 1.20.1 never had a release, so they need no world conversion. No Fabric build is planned. Shared code in `common/` stays free of 26.x-only classes.
+Fabric, 26.4, 1.21.1 and 1.20.1 never had a release, so they need no world conversion. Barely Pipes has no Fabric build, so Storage uses its own pipe there. Shared code in `common/` stays free of 26.x-only classes, and the `version-*` folders stay free of loader classes so Fabric can share them.
 
 ## 6. Choices for Casey
 
