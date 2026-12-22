@@ -20,6 +20,7 @@ import com.itmecasey.barelystorage.pipe.MachinePart;
 import com.itmecasey.barelystorage.pipe.StoragePipeBlock;
 import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
 import com.itmecasey.barelystorage.pipe.TerminalPart;
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.pipe.NetworkPipe;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelycore.api.pipe.SidePartItem;
@@ -94,7 +95,12 @@ public final class ModContent {
             }
         }
         BarelyCoreTabs.register(MODID, "main", Component.translatable("itemGroup.barelystorage"), ITEMS.get("server_rack"),
-                output -> ITEMS.values().forEach(item -> output.accept(item.get())));
+                output -> ITEMS.forEach((name, item) -> {
+                    // Barely Pipes has the same pipe, and bundles take our parts, so only one of the two is shown.
+                    if (!name.equals(PIPE) || !BarelyCoreMods.isLoaded("barelypipes")) {
+                        output.accept(item.get());
+                    }
+                }));
     }
 
     public static final Supplier<BlockEntityType<RackBlockEntity>> RACK = blockEntity("server_rack", RackBlockEntity::new);

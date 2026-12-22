@@ -560,6 +560,7 @@ public final class SelfTest {
         verdict("parts_keep_cards_filters_and_patterns_in_their_slots", copy.parts().all().size() == 5 && again.speed() == 3 && !again.upgrades.getItem(3).isEmpty()
                         && again.filter.getItem(5).is(Items.IRON_INGOT) && !feeder.patterns.getItem(4).isEmpty()
                         && copy.saveWithoutMetadata(level.registryAccess()).equals(saved), "parts=" + copy.parts().all().size() + " speed=" + again.speed());
+        verdict("our_pipe_has_its_recipe_without_barely_pipes", recipe(ModContent.PIPE) && recipe("interface_node") && !recipe("barely_pipes_storage_pipe"), "");
         verdict("a_side_with_a_part_joins_nothing", !pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.EAST)
                 && pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.WEST), "east taken, west open");
         level.destroyBlock(p, true);
@@ -620,5 +621,10 @@ public final class SelfTest {
         verdict("old_assembler_beside_a_pipe_hands_its_patterns_to_an_interface", !asm.standalone() && !iface.patterns.getItem(0).isEmpty() && iface.patternRows() == 2
                 && asm.machine().speed() == 2 && asm.machine().returned().size() == 1 && asm.machine().patterns.isEmpty(), "returned=" + asm.machine().returned());
         clear(p.offset(-1, -1, -1), p.offset(5, 1, 1));
+    }
+
+    private static boolean recipe(String name) {
+        return level.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(ModContent.MODID, name))).isPresent();
     }
 }

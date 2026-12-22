@@ -4,6 +4,8 @@ import com.itmecasey.barelycore.api.compat.BarelyCoreEnergyStorage;
 import com.itmecasey.barelycore.api.compat.BarelyCoreItemStorage;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
+import com.itmecasey.barelycore.api.pipe.NetworkPipe;
+import com.itmecasey.barelycore.api.pipe.PipeNetworks;
 import com.itmecasey.barelycore.api.storage.BarelyCoreEnergyCapabilities;
 import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
@@ -26,6 +28,7 @@ public final class StorageMod {
             BarelyCoreItemStorage items = BarelyCoreTransfers.items(level, pos, face);
             return items == null ? null : new StorageView(items);
         };
+        PipeNetworks.provide(NetworkPipe.STORAGE, new NetworkAccess());
         Conversion.init();
         ScriptBridge.install();
         Dev.call("com.itmecasey.barelystorage.dev.DevHooks", "install");

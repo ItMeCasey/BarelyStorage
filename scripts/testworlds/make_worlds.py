@@ -150,8 +150,9 @@ def check(name):
     return f"OPENED, CONVERTED AND MATCHED {name}: settings kept, {int(time.time()-start)} s"
 if __name__ == "__main__":
     checking = "--check" in sys.argv; names = [a for a in sys.argv[1:] if a != "--check"] or list(WORLDS); results = []; gate = threading.Semaphore(2)
+    ports = {layer: threading.Lock() for layer, _ in WORLDS.values()}  # worlds of one layer share its port, so they take turns
     def one(n):
-        with gate:
+        with ports[WORLDS[n][0]], gate:
             try: r = (check if checking else make)(n)
             except Exception as e: r = f"FAIL {n}: {e!r}"
         results.append(r); print(r, flush=True)

@@ -10,7 +10,7 @@
     "I": "minecraft:iron_ingot",
     "G": "minecraft:glass_pane",
     "R": "minecraft:redstone",
-    "B": "barelystorage:rack_bus_cable"
+    "B": "#barelystorage:storage_pipes"
   },
   "result": {
     "id": "barelystorage:storage_terminal",

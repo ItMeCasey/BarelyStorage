@@ -85,7 +85,7 @@ Spend: none
 - [x] Barely Core 2026.12.25 released on the Maven (w:1)
 - [~] Barely Core integration: registration, tab, config, power, item access and menus on NeoForge and Forge 26.3; packets come with the engine, screens with the new look (w:5)
 - [x] Released 26.3 worlds open in the new build with every block, item and setting kept (`make_worlds.py --check`) (w:1)
-- [~] Pipe model shared through Barely Core; Storage Pipe carries the network and holds buses and terminals on its sides (done on NeoForge and Forge 26.3); own pipe off when Barely Pipes is installed (open) (w:5)
+- [x] Pipe model shared through Barely Core; Storage Pipe carries the network and holds buses and terminals on its sides; own pipe not crafted or listed when Barely Pipes is installed, whose bundles take our parts (NeoForge and Forge 26.3) (w:5)
 - [ ] Engine: keys for fluids, one live network, packet sync (w:5)
 - [ ] New models and Barely Core screens in the game (w:5)
 - [ ] Sounds: drive in and out, rack hum, craft finished, link on and off; picked by Casey (w:2)

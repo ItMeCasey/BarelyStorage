@@ -177,11 +177,23 @@ def m(x):
     return x if ":" in x else f"minecraft:{x}"
 
 
+def when_pipes(installed, recipe):
+    """The recipe, only there with or without Barely Pipes, whose Storage Pipe takes the place of ours. Each loader reads its own key."""
+    def loader(name):
+        loaded = {"type": f"{name}:mod_loaded", "modid": "barelypipes"}
+        return loaded if installed else {"type": f"{name}:not", "value": loaded}
+    fabric = {"condition": "fabric:all_mods_loaded", "values": ["barelypipes"]}
+    return {"neoforge:conditions": [loader("neoforge")], "forge:condition": loader("forge"),
+            "fabric:load_conditions": [fabric if installed else {"condition": "fabric:not", "value": fabric}], **recipe}
+
+
 def recipes():
-    cable = f"{MOD}:rack_bus_cable"
+    cable = f"#{MOD}:storage_pipes"
     return {
         "server_rack": shaped(["IHI", "IRI", "IHI"], {"I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone_block")}, "server_rack"),
-        "rack_bus_cable": shaped(["III", "EEE", "III"], {"I": m("iron_ingot"), "E": m("emerald")}, "rack_bus_cable", 6),
+        "rack_bus_cable": when_pipes(False, shaped(["III", "EEE", "III"], {"I": m("iron_ingot"), "E": m("emerald")}, "rack_bus_cable", 6)),
+        "barely_pipes_storage_pipe": when_pipes(True, {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                       "ingredients": [f"{MOD}:rack_bus_cable"], "result": {"id": "barelypipes:storage_pipe", "count": 1}}),
         "storage_bus": shaped([" C ", "IHI", " R "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone")}, "storage_bus"),
         "interface_node": shaped([" C ", "IDI", " R "], {"C": cable, "I": m("iron_ingot"), "D": m("dropper"), "R": m("redstone")}, "interface_node"),
         "import_node": shaped([" C ", "IHI", " Q "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "Q": m("quartz")}, "import_node"),
@@ -228,6 +240,8 @@ def data(version, style):
 def tags():
     write(os.path.join(COMMON, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
           {"replace": False, "values": [f"{MOD}:{b}" for b in BLOCKS]})
+    write(os.path.join(COMMON, "data", MOD, "tags", "item", "storage_pipes.json"),
+          {"replace": False, "values": [f"{MOD}:rack_bus_cable", {"id": "barelypipes:storage_pipe", "required": False}]})
 
 
 LANG = {

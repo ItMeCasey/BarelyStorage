@@ -7,7 +7,7 @@
     " R "
   ],
   "key": {
-    "C": "barelystorage:rack_bus_cable",
+    "C": "#barelystorage:storage_pipes",
     "I": "minecraft:iron_ingot",
     "H": "minecraft:hopper",
     "R": "minecraft:redstone"
