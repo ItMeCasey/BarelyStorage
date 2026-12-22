@@ -74,13 +74,13 @@ public class RackBlock extends BaseEntityBlock implements NetNode {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, pos);
     }
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, pos);
     }
 
     @Override

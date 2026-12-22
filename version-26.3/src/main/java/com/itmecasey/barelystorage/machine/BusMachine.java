@@ -15,7 +15,7 @@ public class BusMachine extends Machine {
 
     public Priority cyclePriority() {
         priority = priority.next();
-        changed();
+        configured();
         return priority;
     }
 

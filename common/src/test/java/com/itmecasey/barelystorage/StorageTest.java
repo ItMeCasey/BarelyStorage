@@ -34,8 +34,8 @@ class StorageTest {
             return p;
         }
 
-        public void collect(Map<ItemKey, Long> out) {
-            c.view().forEach((k, v) -> out.merge(k, v, Long::sum));
+        public void collect(java.util.function.ObjLongConsumer<ItemKey> out) {
+            c.view().forEach(out::accept);
         }
 
         public long count(ItemKey key) {
@@ -154,7 +154,7 @@ class StorageTest {
     }
 
     @Test
-    void cartridgeReloadKeepsContentsAndDropsOverflow() {
+    void cartridgeReloadKeepsEverythingEvenPastLoweredLimits() {
         Cartridge c = new Cartridge(Tier.IRON);
         c.insert(IRON, 500, false);
         c.insert(GOLD, 20, false);
@@ -166,7 +166,94 @@ class StorageTest {
         Settings.set("tier.iron.capacity", 100);
         Cartridge e = new Cartridge(Tier.IRON);
         e.load(saved);
-        assertTrue(e.used() <= 100);
+        assertEquals(520, e.used());
+        assertEquals(0, e.insert(IRON, 1, false), "nothing more goes in");
+        assertEquals(500, e.extract(IRON, 999, false));
+    }
+
+    @Test
+    void poolKeepsRunningTotalsAndTellsWatchers() {
+        StoragePool pool = new StoragePool();
+        Prov a = new Prov(Tier.QUANTUM, Priority.NORMAL);
+        a.c.insert(IRON, 3, false);
+        pool.add(a);
+        Set<ItemKey> changed = new java.util.HashSet<>();
+        pool.watch(changed);
+        assertEquals(5, pool.insert(GOLD, 5, true));
+        assertTrue(changed.isEmpty(), "asking changes nothing");
+        pool.insert(GOLD, 5, false);
+        assertEquals(3, pool.extract(IRON, 9, false));
+        assertEquals(Set.of(IRON, GOLD), changed);
+        assertEquals(Map.of(GOLD, 5L), pool.view());
+        pool.unwatch(changed);
+        changed.clear();
+        pool.insert(COAL, 1, false);
+        assertTrue(changed.isEmpty());
+    }
+
+    /** Storage others can change: the pool learns of it when it looks, and never hands out what is not there. */
+    @Test
+    void poolFollowsStorageThatOthersChange() {
+        long[] real = {10};
+        long[] seen = {10};
+        StoragePool pool = new StoragePool();
+        pool.add(new StorageProvider() {
+            public Priority priority() {
+                return Priority.NORMAL;
+            }
+
+            public void collect(java.util.function.ObjLongConsumer<ItemKey> out) {
+                out.accept(IRON, seen[0]);
+            }
+
+            public long count(ItemKey key) {
+                return key.equals(IRON) ? seen[0] : 0;
+            }
+
+            public long insert(ItemKey key, long amount, boolean simulate) {
+                return 0;
+            }
+
+            public long extract(ItemKey key, long amount, boolean simulate) {
+                long n = Math.min(real[0], amount);
+                if (!simulate) {
+                    real[0] -= n;
+                    seen[0] -= n;
+                }
+                return n;
+            }
+
+            public void refresh(long now, boolean force, java.util.function.ObjLongConsumer<ItemKey> difference) {
+                difference.accept(IRON, real[0] - seen[0]);
+                seen[0] = real[0];
+            }
+        });
+        real[0] = 4;
+        assertEquals(10, pool.count(IRON));
+        assertEquals(4, pool.extract(IRON, 8, false));
+        assertEquals(6, pool.count(IRON));
+        pool.refresh(0, true);
+        assertEquals(0, pool.count(IRON));
+        assertTrue(pool.view().isEmpty());
+    }
+
+    @Test
+    void totalsPassTheIntLimit() {
+        Settings.set("tier.quantum.capacity", 9_000_000_000L);
+        StoragePool pool = new StoragePool();
+        pool.add(new Prov(Tier.QUANTUM, Priority.NORMAL));
+        pool.add(new Prov(Tier.QUANTUM, Priority.NORMAL));
+        assertEquals(12_000_000_000L, pool.insert(IRON, 12_000_000_000L, false));
+        assertEquals(12_000_000_000L, pool.count(IRON));
+    }
+
+    @Test
+    void fluidsAreNotItems() {
+        ItemKey water = ItemKey.fluid("minecraft:water", "");
+        assertEquals(water, ItemKey.decode(water.encode()));
+        assertTrue(!water.equals(ItemKey.of("minecraft:water")));
+        ItemKey potion = ItemKey.fluid("mod:potion", "{a:1}");
+        assertEquals(potion, ItemKey.decode(potion.encode()));
     }
 
     @Test

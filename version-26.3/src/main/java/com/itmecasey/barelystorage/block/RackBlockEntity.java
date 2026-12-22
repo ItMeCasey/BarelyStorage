@@ -4,6 +4,7 @@ import com.itmecasey.barelystorage.Cartridge;
 import com.itmecasey.barelystorage.CraftPlan;
 import com.itmecasey.barelystorage.CraftScheduler;
 import com.itmecasey.barelystorage.Hardware;
+import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.PowerModel;
 import com.itmecasey.barelystorage.Settings;
@@ -187,7 +188,9 @@ public class RackBlockEntity extends BlockEntity {
 
     void onDrivesChanged() {
         setChanged();
-        StorageNetwork.invalidate();
+        if (level != null) {
+            StorageNetwork.refresh(level, worldPosition);
+        }
     }
 
     // ---- Ticking ----
@@ -209,6 +212,7 @@ public class RackBlockEntity extends BlockEntity {
         }
         if (on != online) {
             online = on;
+            StorageNetwork.refresh(level, pos);
             com.itmecasey.barelystorage.ScriptEvents.fire(on ? "rack_online" : "rack_offline", "dimension", com.itmecasey.barelystorage.script.ScriptHost.dimension(level),
                     "x", pos.getX(), "y", pos.getY(), "z", pos.getZ());
             if (state.getValue(RackBlock.ONLINE) != on) {
@@ -301,6 +305,7 @@ public class RackBlockEntity extends BlockEntity {
         drives.storeAsItemList(output.list("drives", ItemStack.OPTIONAL_CODEC));
         blades.storeAsItemList(output.list("blades", ItemStack.OPTIONAL_CODEC));
         output.putInt("energy", energy);
+        output.putInt("game", Keys.gameVersion());
         output.store("jobs", Codec.STRING.listOf(), scheduler.save());
         output.store("log", Codec.STRING.listOf(), log);
     }
@@ -312,9 +317,12 @@ public class RackBlockEntity extends BlockEntity {
         drives.rebuild();
         blades.fromItemList(input.listOrEmpty("blades", ItemStack.OPTIONAL_CODEC));
         energy = input.getIntOr("energy", 0);
-        input.read("jobs", Codec.STRING.listOf()).ifPresent(scheduler::load);
+        input.read("jobs", Codec.STRING.listOf()).ifPresent(lines -> scheduler.load(lines, Keys.since(input.getIntOr("game", Keys.FIRST_VERSION))));
         log.clear();
         input.read("log", Codec.STRING.listOf()).ifPresent(log::addAll);
+        if (level != null) {
+            StorageNetwork.refresh(level, worldPosition);
+        }
     }
 
     @Override
@@ -324,7 +332,7 @@ public class RackBlockEntity extends BlockEntity {
             Containers.dropContents(level, pos, drives);
             Containers.dropContents(level, pos, blades);
         }
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, worldPosition);
     }
 
     /** The drive bays: a container whose cartridge stacks stay in step with the cartridges the network works on. */

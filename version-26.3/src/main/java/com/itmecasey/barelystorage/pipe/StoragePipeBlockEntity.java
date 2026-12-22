@@ -61,7 +61,7 @@ public class StoragePipeBlockEntity extends LookBlockEntity implements SidePartH
     public void partsChanged() {
         shape = null;
         if (level instanceof ServerLevel) {
-            StorageNetwork.invalidate();
+            StorageNetwork.changed(level, worldPosition);
             findArms();
             lookChanged();
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());

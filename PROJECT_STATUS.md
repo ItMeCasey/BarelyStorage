@@ -86,7 +86,7 @@ Spend: none
 - [~] Barely Core integration: registration, tab, config, power, item access and menus on NeoForge and Forge 26.3; packets come with the engine, screens with the new look (w:5)
 - [x] Released 26.3 worlds open in the new build with every block, item and setting kept (`make_worlds.py --check`) (w:1)
 - [x] Pipe model shared through Barely Core; Storage Pipe carries the network and holds buses and terminals on its sides; own pipe not crafted or listed when Barely Pipes is installed, whose bundles take our parts (NeoForge and Forge 26.3) (w:5)
-- [ ] Engine: keys for fluids, one live network, packet sync (w:5)
+- [~] Engine: keys for fluids, 64-bit running totals and one live network per connected set of blocks done and measured (26.3: a large network costs 0.5 ms a tick, before 14 ms); terminal packets are next (w:5)
 - [ ] New models and Barely Core screens in the game (w:5)
 - [ ] Sounds: drive in and out, rack hum, craft finished, link on and off; picked by Casey (w:2)
 - [ ] Stage 1 features (w:5)

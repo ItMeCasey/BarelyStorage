@@ -1,64 +1,123 @@
 package com.itmecasey.barelystorage;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
 
-/** The merged storage of a network: routes inserts by priority and answers what the network holds. */
+/**
+ * The merged storage of a network: routes inserts by priority and keeps a running total of everything held, so nothing has to be
+ * counted when somebody asks. Amounts are 64 bits.
+ */
 public final class StoragePool {
+    /** High priority first; inside one priority in the order they were added. */
     private final List<StorageProvider> providers = new ArrayList<>();
+    private final Map<ItemKey, Long> totals = new HashMap<>();
+    private final Map<ItemKey, Long> view = Collections.unmodifiableMap(totals);
+    private final List<Set<ItemKey>> watchers = new ArrayList<>();
 
     public void add(StorageProvider p) {
-        providers.add(p);
+        int at = providers.size();
+        while (at > 0 && providers.get(at - 1).priority().ordinal() > p.priority().ordinal()) {
+            at--;
+        }
+        providers.add(at, p);
+        p.collect(this::bump);
+    }
+
+    private void bump(ItemKey key, long by) {
+        if (by == 0) {
+            return;
+        }
+        totals.compute(key, (k, had) -> {
+            long now = (had == null ? 0 : had) + by;
+            return now <= 0 ? null : now;
+        });
+        for (Set<ItemKey> watcher : watchers) {
+            watcher.add(key);
+        }
+    }
+
+    /** From now on every kind whose total changes is added to {@code changed}. */
+    public void watch(Set<ItemKey> changed) {
+        watchers.add(changed);
+    }
+
+    public void unwatch(Set<ItemKey> changed) {
+        watchers.removeIf(watcher -> watcher == changed);
     }
 
     public int size() {
         return providers.size();
     }
 
+    /** Everything held. It follows later changes, so do not change the storage while going through it. */
     public Map<ItemKey, Long> view() {
-        Map<ItemKey, Long> out = new TreeMap<>();
-        for (StorageProvider p : providers) {
-            p.collect(out);
-        }
-        return out;
+        return view;
     }
 
     public long count(ItemKey key) {
-        long n = 0;
+        return totals.getOrDefault(key, 0L);
+    }
+
+    /** Looks again at the storage that others can change too. */
+    public void refresh(long now, boolean force) {
         for (StorageProvider p : providers) {
-            n += p.count(key);
+            p.refresh(now, force, this::bump);
         }
-        return n;
     }
 
     /** Inserts as much as fits: High before Normal before Low, and inside one priority the providers that already hold the item first. */
     public long insert(ItemKey key, long amount, boolean simulate) {
-        List<StorageProvider> order = new ArrayList<>(providers);
-        order.sort(Comparator.<StorageProvider>comparingInt(p -> p.priority().ordinal())
-                .thenComparingInt(p -> p.count(key) > 0 ? 0 : 1));
         long left = amount;
-        for (StorageProvider p : order) {
-            if (left <= 0) {
-                break;
+        for (int from = 0; from < providers.size() && left > 0; ) {
+            Priority priority = providers.get(from).priority();
+            int to = from;
+            while (to < providers.size() && providers.get(to).priority() == priority) {
+                to++;
             }
-            left -= p.insert(key, left, simulate);
+            // Asked before anything goes in, so the second pass does not meet a provider again that just took its first item.
+            boolean[] holds = new boolean[to - from];
+            for (int i = from; i < to; i++) {
+                holds[i - from] = providers.get(i).count(key) > 0;
+            }
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = from; i < to && left > 0; i++) {
+                    if (holds[i - from] == (pass == 0)) {
+                        left -= providers.get(i).insert(key, left, simulate);
+                    }
+                }
+            }
+            from = to;
+        }
+        if (!simulate) {
+            bump(key, amount - left);
         }
         return amount - left;
     }
 
     /** Extracts from Low first so the high priority storage keeps its stock longest. */
     public long extract(ItemKey key, long amount, boolean simulate) {
-        List<StorageProvider> order = new ArrayList<>(providers);
-        order.sort(Comparator.<StorageProvider>comparingInt(p -> -p.priority().ordinal()));
+        if (count(key) <= 0) {
+            return 0;
+        }
         long left = amount;
-        for (StorageProvider p : order) {
-            if (left <= 0) {
-                break;
+        for (int to = providers.size(); to > 0 && left > 0; ) {
+            int from = to;
+            while (from > 0 && providers.get(from - 1).priority() == providers.get(to - 1).priority()) {
+                from--;
             }
-            left -= p.extract(key, left, simulate);
+            for (int i = from; i < to && left > 0; i++) {
+                if (providers.get(i).count(key) > 0) {
+                    left -= providers.get(i).extract(key, left, simulate);
+                }
+            }
+            to = from;
+        }
+        if (!simulate) {
+            bump(key, left - amount);
         }
         return amount - left;
     }

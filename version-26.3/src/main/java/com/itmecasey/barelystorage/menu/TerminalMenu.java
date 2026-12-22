@@ -777,7 +777,7 @@ public class TerminalMenu extends StorageMenu {
         ItemStack carried = getCarried();
         if (input == ContainerInput.QUICK_MOVE) {
             if (key != null && !craftableAt(slot)) {
-                ItemStack out = net.extract(key, Keys.maxStack(key));
+                ItemStack out = net.extract(key, Keys.maxStack(key, net.registries()));
                 if (!out.isEmpty()) {
                     com.itmecasey.barelystorage.ScriptEvents.fire("items_taken", "item", key.id(), "count", out.getCount(), "player", player.getName().getString());
                     moveItemStackTo(out, firstPlayerSlot, slots.size(), true);

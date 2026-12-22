@@ -17,6 +17,8 @@ public final class Settings {
 
     private static final Map<String, Def> DEFS = new LinkedHashMap<>();
     private static final Map<String, String> VALUES = new LinkedHashMap<>();
+    /** The values as numbers, since machines ask for them all the time. */
+    private static final Map<String, Double> NUMBERS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static void def(String key, int fallback, int min, int max, String comment) {
         DEFS.put(key, new Def(key, fallback, min, max, comment));
@@ -73,6 +75,7 @@ public final class Settings {
     /** Restores every default. */
     public static synchronized void reset() {
         VALUES.clear();
+        NUMBERS.clear();
     }
 
     private static synchronized String raw(String key) {
@@ -97,14 +100,23 @@ public final class Settings {
     public static synchronized void set(String key, Object value) {
         raw(key);
         VALUES.put(key, String.valueOf(value));
+        NUMBERS.remove(key);
     }
 
     public static double getDouble(String key) {
+        Double known = NUMBERS.get(key);
+        return known != null ? known : readNumber(key);
+    }
+
+    private static synchronized double readNumber(String key) {
+        double number;
         try {
-            return Double.parseDouble(raw(key).trim());
+            number = Double.parseDouble(raw(key).trim());
         } catch (NumberFormatException ex) {
-            return DEFS.get(key).fallback();
+            number = DEFS.get(key).fallback();
         }
+        NUMBERS.put(key, number);
+        return number;
     }
 
     public static int getInt(String key) {

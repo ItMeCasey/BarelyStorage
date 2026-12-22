@@ -2,10 +2,12 @@ package com.itmecasey.barelystorage.item;
 
 import com.itmecasey.barelystorage.Cartridge;
 import com.itmecasey.barelystorage.ItemKey;
+import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.Tier;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -38,9 +40,10 @@ public class CartridgeItem extends Item {
         }
         CompoundTag tag = data.copyTag();
         Map<ItemKey, Long> entries = new LinkedHashMap<>();
+        UnaryOperator<ItemKey> update = Keys.since(tag.getIntOr("game", Keys.FIRST_VERSION));
         for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("n")) {
             if (t instanceof CompoundTag e) {
-                entries.put(ItemKey.decode(e.getStringOr("k", "minecraft:air")), e.getLongOr("c", 0L));
+                entries.merge(update.apply(ItemKey.decode(e.getStringOr("k", "minecraft:air"))), e.getLongOr("c", 0L), Long::sum);
             }
         }
         c.load(entries);
@@ -57,6 +60,7 @@ public class CartridgeItem extends Item {
             one.putLong("c", e.getValue());
             list.add(one);
         }
+        tag.putInt("game", Keys.gameVersion());
         tag.put("n", list);
         tag.putLong("used", c.used());
         tag.putInt("types", c.types());

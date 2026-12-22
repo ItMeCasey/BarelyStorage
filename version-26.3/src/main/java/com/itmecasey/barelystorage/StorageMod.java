@@ -29,6 +29,7 @@ public final class StorageMod {
             return items == null ? null : new StorageView(items);
         };
         PipeNetworks.provide(NetworkPipe.STORAGE, new NetworkAccess());
+        StorageNetwork.init();
         Conversion.init();
         ScriptBridge.install();
         Dev.call("com.itmecasey.barelystorage.dev.DevHooks", "install");

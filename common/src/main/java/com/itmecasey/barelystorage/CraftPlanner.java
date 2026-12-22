@@ -9,14 +9,19 @@ import java.util.Set;
 
 /** Works out which patterns must run, how often, and what that costs in threads, chain depth and RAM. */
 public final class CraftPlanner {
-    private final List<Pattern> patterns;
+    /** The first pattern that makes each item. */
+    private final Map<ItemKey, Pattern> makers = new HashMap<>();
     private final Map<ItemKey, Long> stock;
     private final Map<Pattern, Integer> stepIndex = new HashMap<>();
     private final Set<ItemKey> touched = new HashSet<>();
     private CraftPlan plan;
 
     private CraftPlanner(List<Pattern> patterns, Map<ItemKey, Long> stock) {
-        this.patterns = patterns;
+        for (Pattern pattern : patterns) {
+            for (Pattern.Stack out : pattern.outputs()) {
+                makers.putIfAbsent(out.key(), pattern);
+            }
+        }
         this.stock = new HashMap<>(stock);
     }
 
@@ -72,12 +77,7 @@ public final class CraftPlanner {
     }
 
     private Pattern firstPattern(ItemKey key) {
-        for (Pattern pt : patterns) {
-            if (pt.makes(key)) {
-                return pt;
-            }
-        }
-        return null;
+        return makers.get(key);
     }
 
     /** @return the height of the step chain that produces the needed items (0 when stock covers it). */

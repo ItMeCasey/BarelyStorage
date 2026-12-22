@@ -60,7 +60,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
     public void setStandalone(boolean standalone) {
         machine.standalone = standalone;
         setChanged();
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, worldPosition);
         if (level != null) {
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         }
@@ -227,7 +227,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         List<Pattern.Stack> left = new ArrayList<>();
         for (Pattern.Stack s : pending) {
             int remaining = s.count();
-            int max = Keys.maxStack(s.key());
+            int max = Keys.maxStack(s.key(), level.registryAccess());
             while (remaining > 0) {
                 int chunk = Math.min(max, remaining);
                 ItemStack rest = net.insert(Keys.stack(s.key(), chunk, level.registryAccess()));
@@ -259,6 +259,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         machine.save(output);
         output.putBoolean("standalone", machine.standalone);
         if (current != null) {
+            output.putInt("game", Keys.gameVersion());
             output.putString("current", current.encode());
             output.putInt("runs", runs);
             output.putInt("from", from == null ? -1 : from.get3DDataValue());
@@ -273,10 +274,11 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         machine.load(input);
         // Older versions did not save this, and every Assembler worked by itself then.
         machine.standalone = input.getBooleanOr("standalone", true);
+        var update = Keys.since(input.getIntOr("game", Keys.FIRST_VERSION));
         current = null;
         input.getString("current").ifPresent(text -> {
             try {
-                current = Pattern.decode(text);
+                current = Pattern.decode(text).map(update);
             } catch (RuntimeException e) {
                 current = null;
             }
@@ -288,7 +290,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         pending = new ArrayList<>();
         input.getString("pending").ifPresent(text -> {
             try {
-                pending = new ArrayList<>(Pattern.decode(text).inputs());
+                pending = new ArrayList<>(Pattern.decode(text).map(update).inputs());
             } catch (RuntimeException e) {
                 pending = new ArrayList<>();
             }
@@ -301,13 +303,14 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
             machine.contents(this::drop);
             // A job was paid for when it began: what it was making, or what is left of the results, comes out.
             for (Pattern.Stack stack : unfinished()) {
-                for (int left = stack.count(); left > 0; left -= Keys.maxStack(stack.key())) {
-                    drop(Keys.stack(stack.key(), Math.min(left, Keys.maxStack(stack.key())), level.registryAccess()));
+                int max = Keys.maxStack(stack.key(), level.registryAccess());
+                for (int left = stack.count(); left > 0; left -= max) {
+                    drop(Keys.stack(stack.key(), Math.min(left, max), level.registryAccess()));
                 }
             }
             current = null;
         }
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, worldPosition);
     }
 
     private void drop(ItemStack stack) {

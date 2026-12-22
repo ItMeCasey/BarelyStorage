@@ -38,8 +38,7 @@ public class InterfaceMachine extends Machine {
         @Override
         public void setChanged() {
             super.setChanged();
-            changed();
-            com.itmecasey.barelystorage.StorageNetwork.invalidate();
+            configured();
         }
     };
     private int age;
@@ -51,16 +50,6 @@ public class InterfaceMachine extends Machine {
             items += buffer.getItem(i).getCount();
         }
         return items;
-    }
-
-    /** True when this node holds the given pattern. */
-    public boolean holds(Pattern pattern) {
-        for (int i = 0; i < patternRows() * 9; i++) {
-            if (pattern.equals(PatternItem.read(patterns.getItem(i)))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public boolean canLoad(Pattern pattern, int runs, HolderLookup.Provider reg) {
@@ -79,7 +68,7 @@ public class InterfaceMachine extends Machine {
     private static boolean add(SimpleContainer target, Pattern pattern, int runs, HolderLookup.Provider reg) {
         for (Pattern.Stack in : pattern.inputs()) {
             long left = (long) in.count() * runs;
-            int max = Keys.maxStack(in.key());
+            int max = Keys.maxStack(in.key(), reg);
             while (left > 0) {
                 int chunk = (int) Math.min(max, left);
                 ItemStack rest = target.addItem(Keys.stack(in.key(), chunk, reg));

@@ -22,8 +22,8 @@ final class NetworkAccess implements PipeNetworks.Provider {
     }
 
     @Override
-    public void changed() {
-        StorageNetwork.invalidate();
+    public void changed(Level level, BlockPos pos) {
+        StorageNetwork.changed(level, pos);
     }
 
     private record Items(StorageNetwork network) implements PipeNetworks.Items {
@@ -36,10 +36,10 @@ final class NetworkAccess implements PipeNetworks.Provider {
         public ItemStack peek(Predicate<Identifier> item, int max) {
             for (Map.Entry<ItemKey, Long> entry : network.pool().view().entrySet()) {
                 ItemKey key = entry.getKey();
-                if (entry.getValue() <= 0 || !item.test(Identifier.parse(key.id()))) {
+                if (entry.getValue() <= 0 || !Keys.exists(key, network.registries()) || !item.test(Identifier.parse(key.id()))) {
                     continue;
                 }
-                long can = network.pool().extract(key, (int) Math.min(Math.min(max, entry.getValue()), Keys.maxStack(key)), true);
+                long can = network.pool().extract(key, (int) Math.min(Math.min(max, entry.getValue()), Keys.maxStack(key, network.registries())), true);
                 if (can > 0) {
                     return Keys.stack(key, (int) can, network.registries());
                 }
@@ -64,7 +64,7 @@ final class NetworkAccess implements PipeNetworks.Provider {
 
         @Override
         public boolean same(PipeNetworks.Items other) {
-            return other instanceof Items items && !network.racks.isEmpty() && network.racks.equals(items.network.racks);
+            return other instanceof Items items && network == items.network;
         }
     }
 }

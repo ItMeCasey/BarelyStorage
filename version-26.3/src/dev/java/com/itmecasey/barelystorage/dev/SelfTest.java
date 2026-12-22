@@ -80,6 +80,8 @@ public final class SelfTest {
             fedAssembler(new BlockPos(x, y + 42, z));
             bridge(new BlockPos(x, y + 48, z));
             scriptApi(new BlockPos(x, y + 30, z));
+            liveNetwork(new BlockPos(x, y + 54, z));
+            savedKeys();
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST error", e);
             verdict("selftest_ran_clean", false, e.toString());
@@ -621,6 +623,66 @@ public final class SelfTest {
         verdict("old_assembler_beside_a_pipe_hands_its_patterns_to_an_interface", !asm.standalone() && !iface.patterns.getItem(0).isEmpty() && iface.patternRows() == 2
                 && asm.machine().speed() == 2 && asm.machine().returned().size() == 1 && asm.machine().patterns.isEmpty(), "returned=" + asm.machine().returned());
         clear(p.offset(-1, -1, -1), p.offset(5, 1, 1));
+    }
+
+    /** One network object lasts until one of its own blocks changes, and follows what happens around it. */
+    private static void liveNetwork(BlockPos p) {
+        clear(p.offset(-1, -1, -1), p.offset(6, 2, 2));
+        RackBlockEntity r = rack(p);
+        r.drives.setItem(0, cart("cartridge_iron"));
+        r.setEnergy(r.maxEnergy());
+        tick(r);
+        place(p.east(), ModContent.PIPE);
+        place(p.east(2), ModContent.PIPE);
+        placeNode(p.east(2), "storage_bus", Direction.UP);
+        level.setBlock(p.east(2).above(), Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(p.east(2).above());
+        chest.setItem(0, new ItemStack(Items.DIAMOND, 10));
+        StorageNetwork first = net(p);
+        verdict("network_lasts", net(p) == first && net(p.east(2)) == first, "");
+        place(p.east(5), ModContent.PIPE);
+        verdict("a_block_elsewhere_does_not_touch_it", net(p) == first && net(p.east(5)) != first, "");
+        place(p.east(3), ModContent.PIPE);
+        place(p.east(4), ModContent.PIPE);
+        StorageNetwork joined = net(p);
+        verdict("a_pipe_between_joins_two_networks", joined != first && net(p.east(5)) == joined, "");
+        level.setBlock(p.east(3), Blocks.AIR.defaultBlockState(), 3);
+        verdict("a_missing_pipe_splits_it", net(p) != net(p.east(5)) && net(p.east(5)).racks.isEmpty() && net(p).racks.size() == 1, "");
+        ItemKey diamond = key(Items.DIAMOND);
+        long before = net(p).pool().count(diamond);
+        StorageNetwork same = net(p);
+        chest.setItem(1, new ItemStack(Items.DIAMOND, 5));
+        chest.setItem(0, ItemStack.EMPTY);
+        for (int i = 0; i < 25; i++) {
+            Benchmark.tickWorld(level);
+            net(p);
+        }
+        verdict("network_notices_what_others_do_to_a_chest", before == 10 && net(p) == same && net(p).pool().count(diamond) == 5,
+                before + " -> " + net(p).pool().count(diamond));
+        // The chest was emptied and the network does not know yet: nothing may be made from items that are gone.
+        chest.setItem(1, new ItemStack(Items.DIAMOND, 2));
+        net(p).insert(new ItemStack(Items.STICK, 3));
+        boolean took = net(p).takeAll(Map.of(diamond, 5L, key(Items.STICK), 1L));
+        verdict("items_that_are_gone_cannot_be_used", !took && chest.countItem(Items.DIAMOND) == 2 && net(p).pool().count(key(Items.STICK)) == 3
+                && net(p).pool().count(diamond) == 2, "");
+        verdict("all_or_nothing_takes_all", net(p).takeAll(Map.of(diamond, 2L, key(Items.STICK), 1L)) && chest.countItem(Items.DIAMOND) == 0
+                && net(p).pool().count(key(Items.STICK)) == 2, "");
+        // An item of a mod that is not installed stays where it is.
+        ItemKey gone = new ItemKey("missingmod:gem", "{\"missingmod:power\":3}");
+        net(p).pool().insert(gone, 7, false);
+        verdict("item_of_a_missing_mod_stays_stored", net(p).extract(gone, 7).isEmpty() && net(p).pool().count(gone) == 7
+                && CartridgeItem.read(r.drives.getItem(0), com.itmecasey.barelystorage.Tier.IRON).count(gone) == 7, "");
+        r.drives.setItem(0, ItemStack.EMPTY);
+        verdict("a_drive_taken_out_takes_its_items_along", net(p) == same && net(p).pool().count(gone) == 0, "");
+        clear(p.offset(-1, -1, -1), p.offset(6, 2, 2));
+    }
+
+    /** Items saved as text by an older Minecraft version are brought up to date like the game's own. */
+    private static void savedKeys() {
+        ItemKey sword = new ItemKey("minecraft:diamond_sword", "{\"minecraft:damage\":7}");
+        verdict("saved_items_follow_the_game_version", Keys.since(3465).apply(ItemKey.of("minecraft:grass")).equals(ItemKey.of("minecraft:short_grass")),
+                Keys.since(3465).apply(ItemKey.of("minecraft:grass")).id());
+        verdict("saved_items_of_the_first_release_stay_the_same", Keys.since(Keys.FIRST_VERSION).apply(sword).equals(sword), Keys.since(Keys.FIRST_VERSION).apply(sword).data());
     }
 
     private static boolean recipe(String name) {

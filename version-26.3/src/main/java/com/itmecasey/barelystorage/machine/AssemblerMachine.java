@@ -24,7 +24,7 @@ public class AssemblerMachine extends Machine {
         @Override
         public void setChanged() {
             super.setChanged();
-            changed();
+            configured();
         }
     };
 

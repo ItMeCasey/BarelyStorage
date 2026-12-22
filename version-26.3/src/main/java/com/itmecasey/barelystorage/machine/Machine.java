@@ -49,6 +49,8 @@ public abstract class Machine {
     private static final int FORMAT = 2;
 
     private Site site;
+    @Nullable
+    private Set<ItemKey> filterKeys;
     /** Cards that have no place here since a world was converted; they go to the network's storage. */
     private final List<ItemStack> returned = new ArrayList<>();
     public static final int MAX_ROWS = 5;
@@ -65,7 +67,7 @@ public abstract class Machine {
         @Override
         public void setChanged() {
             super.setChanged();
-            changed();
+            configured();
         }
     };
     /** Ghost filter slots: they show items and never hold them. */
@@ -73,7 +75,7 @@ public abstract class Machine {
         @Override
         public void setChanged() {
             super.setChanged();
-            changed();
+            configured();
         }
     };
 
@@ -93,6 +95,15 @@ public abstract class Machine {
     protected final void changed() {
         if (site != null) {
             site.changed();
+        }
+    }
+
+    /** Its cards, filter, patterns or priority changed, which the network has to know. */
+    protected final void configured() {
+        filterKeys = null;
+        changed();
+        if (site != null && site.level() != null) {
+            StorageNetwork.refresh(site.level(), site.pos());
         }
     }
 
@@ -128,6 +139,9 @@ public abstract class Machine {
 
     /** Items named by the active filter rows. */
     public Set<ItemKey> filterKeys(HolderLookup.Provider registries) {
+        if (filterKeys != null) {
+            return filterKeys;
+        }
         Set<ItemKey> keys = new LinkedHashSet<>();
         for (int i = 0; i < filterRows() * 9; i++) {
             ItemStack s = filter.getItem(i);
@@ -135,6 +149,7 @@ public abstract class Machine {
                 keys.add(Keys.of(s, registries));
             }
         }
+        filterKeys = keys;
         return keys;
     }
 
@@ -181,6 +196,7 @@ public abstract class Machine {
         returned.clear();
         input.listOrEmpty("returned", ItemStack.CODEC).forEach(returned::add);
         spreadCards();
+        filterKeys = null;
     }
 
     /** Saves every stack with its slot. */

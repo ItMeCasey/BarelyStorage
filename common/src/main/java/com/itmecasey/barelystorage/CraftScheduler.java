@@ -272,6 +272,11 @@ public final class CraftScheduler {
     }
 
     public void load(List<String> lines) {
+        load(lines, key -> key);
+    }
+
+    /** Loads the queue; {@code change} brings the items of an older Minecraft version up to date. */
+    public void load(List<String> lines, java.util.function.UnaryOperator<ItemKey> change) {
         queue.clear();
         lastError = "";
         Job job = null;
@@ -283,7 +288,7 @@ public final class CraftScheduler {
                     lastError = f.length > 2 ? f[2] : "";
                 }
                 case "J" -> {
-                    ItemKey target = ItemKey.decode(f[2]);
+                    ItemKey target = change.apply(ItemKey.decode(f[2]));
                     long amount = Long.parseLong(f[3]);
                     CraftPlan plan = new CraftPlan(target, amount);
                     plan.depth = Integer.parseInt(f[5]);
@@ -300,7 +305,7 @@ public final class CraftScheduler {
                     }
                     int[] deps = f[6].isEmpty() ? new int[0]
                             : java.util.Arrays.stream(f[6].split(",")).mapToInt(Integer::parseInt).toArray();
-                    Pattern pattern = Pattern.decode(f[1]);
+                    Pattern pattern = Pattern.decode(f[1]).map(change);
                     StepState s = new StepState(pattern, Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]),
                             Long.parseLong(f[5]), deps, Integer.parseInt(f[7]));
                     job.steps.add(s);

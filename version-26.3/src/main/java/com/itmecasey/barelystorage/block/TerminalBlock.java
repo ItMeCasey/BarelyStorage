@@ -78,13 +78,13 @@ public class TerminalBlock extends Block implements NetNode {
         if (level instanceof ServerLevel server) {
             Conversion.queue(server, pos);
         }
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, pos);
     }
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-        StorageNetwork.invalidate();
+        StorageNetwork.changed(level, pos);
     }
 
     @Override

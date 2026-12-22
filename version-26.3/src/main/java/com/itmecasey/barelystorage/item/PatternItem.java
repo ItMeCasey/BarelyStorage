@@ -1,5 +1,6 @@
 package com.itmecasey.barelystorage.item;
 
+import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.Pattern;
 import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
@@ -29,6 +30,7 @@ public class PatternItem extends Item {
 
     public static void write(ItemStack stack, Pattern pattern) {
         CompoundTag tag = new CompoundTag();
+        tag.putInt("game", Keys.gameVersion());
         tag.putString("p", pattern.encode());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         stack.set(DataComponents.MAX_STACK_SIZE, 1);
@@ -43,9 +45,10 @@ public class PatternItem extends Item {
         if (data == null) {
             return null;
         }
-        String text = data.copyTag().getStringOr("p", "");
+        CompoundTag tag = data.copyTag();
+        String text = tag.getStringOr("p", "");
         try {
-            return text.isEmpty() ? null : Pattern.decode(text);
+            return text.isEmpty() ? null : Pattern.decode(text).map(Keys.since(tag.getIntOr("game", Keys.FIRST_VERSION)));
         } catch (RuntimeException e) {
             return null;
         }

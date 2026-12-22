@@ -72,13 +72,11 @@ public final class Conversion {
 
     /** Looks for old blocks in a chunk, and for pipes that were saved before they had a block entity. */
     private static void scan(ServerLevel level, LevelChunk chunk) {
-        boolean network = false;
         LevelChunkSection[] sections = chunk.getSections();
         for (int i = 0; i < sections.length; i++) {
-            if (sections[i].hasOnlyAir() || !sections[i].maybeHas(state -> state.getBlock() instanceof NetNode || state.getBlock() instanceof StoragePipeBlock)) {
+            if (sections[i].hasOnlyAir() || !sections[i].maybeHas(state -> old(state) || state.getBlock() instanceof StoragePipeBlock)) {
                 continue;
             }
-            network = true;
             int bottom = level.getSectionYFromSectionIndex(i) << 4;
             for (int at = 0; at < 4096; at++) {
                 int x = at & 15;
@@ -92,9 +90,6 @@ public final class Conversion {
                     }
                 }
             }
-        }
-        if (network) {
-            StorageNetwork.invalidate();
         }
     }
 

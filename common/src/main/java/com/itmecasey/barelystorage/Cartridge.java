@@ -68,12 +68,15 @@ public final class Cartridge {
         return taken;
     }
 
-    /** Replaces the contents (used when loading); entries past the limits are dropped, never kept over capacity. */
+    /** Replaces the contents (used when loading). Everything is kept, also when the limits were lowered since; then nothing more goes in. */
     public void load(Map<ItemKey, Long> entries) {
         contents.clear();
         used = 0;
         for (Map.Entry<ItemKey, Long> e : entries.entrySet()) {
-            insert(e.getKey(), e.getValue(), false);
+            if (e.getValue() > 0) {
+                contents.merge(e.getKey(), e.getValue(), Long::sum);
+                used += e.getValue();
+            }
         }
     }
 }

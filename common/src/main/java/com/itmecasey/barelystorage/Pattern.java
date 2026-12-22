@@ -34,6 +34,15 @@ public record Pattern(Kind kind, List<Stack> inputs, List<Stack> outputs) {
         outputs = List.copyOf(outputs);
     }
 
+    /** The same pattern with every item in it replaced by what {@code change} makes of it. */
+    public Pattern map(java.util.function.UnaryOperator<ItemKey> change) {
+        return new Pattern(kind, map(inputs, change), map(outputs, change));
+    }
+
+    private static List<Stack> map(List<Stack> stacks, java.util.function.UnaryOperator<ItemKey> change) {
+        return stacks.stream().map(s -> new Stack(change.apply(s.key()), s.count(), s.alts().stream().map(change).toList())).toList();
+    }
+
     public int outputCount(ItemKey key) {
         int n = 0;
         for (Stack s : outputs) {
