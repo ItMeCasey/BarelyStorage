@@ -12,7 +12,7 @@ import java.util.Set;
  * counted when somebody asks. Amounts are 64 bits.
  */
 public final class StoragePool {
-    /** High priority first; inside one priority in the order they were added. */
+    /** Highest priority first; inside one priority in the order they were added. */
     private final List<StorageProvider> providers = new ArrayList<>();
     private final Map<ItemKey, Long> totals = new HashMap<>();
     private final Map<ItemKey, Long> view = Collections.unmodifiableMap(totals);
@@ -20,7 +20,7 @@ public final class StoragePool {
 
     public void add(StorageProvider p) {
         int at = providers.size();
-        while (at > 0 && providers.get(at - 1).priority().ordinal() > p.priority().ordinal()) {
+        while (at > 0 && providers.get(at - 1).priority() < p.priority()) {
             at--;
         }
         providers.add(at, p);
@@ -74,11 +74,11 @@ public final class StoragePool {
         }
     }
 
-    /** Inserts as much as fits: High before Normal before Low, and inside one priority the providers that already hold the item first. */
+    /** Inserts as much as fits: the highest priority first, and inside one priority the providers that already hold the item first. */
     public long insert(ItemKey key, long amount, boolean simulate) {
         long left = amount;
         for (int from = 0; from < providers.size() && left > 0; ) {
-            Priority priority = providers.get(from).priority();
+            int priority = providers.get(from).priority();
             int to = from;
             while (to < providers.size() && providers.get(to).priority() == priority) {
                 to++;
@@ -103,7 +103,7 @@ public final class StoragePool {
         return amount - left;
     }
 
-    /** Extracts from Low first so the high priority storage keeps its stock longest. */
+    /** Extracts from the lowest priority first, so the high priority storage keeps its stock longest. */
     public long extract(ItemKey key, long amount, boolean simulate) {
         if (count(key) <= 0) {
             return 0;

@@ -1,7 +1,6 @@
 package com.itmecasey.barelystorage.block;
 
 import com.itmecasey.barelystorage.Cartridge;
-import com.itmecasey.barelystorage.CraftPlan;
 import com.itmecasey.barelystorage.CraftScheduler;
 import com.itmecasey.barelystorage.Hardware;
 import com.itmecasey.barelystorage.Keys;
@@ -11,14 +10,15 @@ import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
+import com.itmecasey.barelystorage.item.DriveSettings;
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,10 +29,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** The Server Rack: drive bays, blade slots, an FE buffer, and the crafting queue when it leads its network. */
 public class RackBlockEntity extends BlockEntity {
-    public static final int DRIVES = 8;
+    public static final int DRIVES = 10;
     public static final int BLADES = 4;
-    /** Number of values the rack menu receives. */
-    public static final int STATS = 22;
+    private static final int FORMAT = 2;
 
     public final Drives drives = new Drives(this);
     public final SimpleContainer blades = new SimpleContainer(BLADES) {
@@ -49,7 +48,6 @@ public class RackBlockEntity extends BlockEntity {
     };
     private final CraftScheduler scheduler = new CraftScheduler();
     private final List<String> log = new ArrayList<>();
-    private final int[] stats = new int[STATS];
     private int energy;
     private boolean online;
     private int age;
@@ -116,6 +114,18 @@ public class RackBlockEntity extends BlockEntity {
     public Cartridge cart(int slot) {
         drives.rebuild();
         return slot >= 0 && slot < DRIVES && slot < driveBays() ? drives.carts[slot] : null;
+    }
+
+    public DriveSettings driveSettings(int slot) {
+        return DriveSettings.of(drives.getItem(slot));
+    }
+
+    public void setDriveSettings(int slot, DriveSettings settings) {
+        ItemStack drive = drives.getItem(slot);
+        if (drive.getItem() instanceof CartridgeItem) {
+            settings.save(drive);
+            drives.setChanged();
+        }
     }
 
     public void markDirty(int slot) {
@@ -237,63 +247,6 @@ public class RackBlockEntity extends BlockEntity {
                 scheduler.tick(net);
             }
         }
-        if (age % 10 == 0) {
-            refreshStats(level, pos);
-        }
-    }
-
-    private void refreshStats(Level level, BlockPos pos) {
-        Arrays.fill(stats, 0);
-        StorageNetwork net = StorageNetwork.find(level, pos);
-        long used = net.totalUsed();
-        long cap = net.totalCapacity();
-        Hardware hw = net.hardware();
-        put(0, energy);
-        put(2, maxEnergy());
-        stats[4] = upkeep();
-        put(5, (int) Math.min(Integer.MAX_VALUE, used));
-        put(7, (int) Math.min(Integer.MAX_VALUE, cap));
-        stats[9] = Math.min(hw.threads(), 32767);
-        stats[10] = Math.min(hw.ram(), 32767);
-        stats[11] = hw.maxDepth() == Integer.MAX_VALUE ? 99 : hw.maxDepth();
-        stats[12] = scheduler.jobs().size();
-        stats[16] = online ? 1 : 0;
-        stats[17] = driveBays();
-        if (!scheduler.jobs().isEmpty()) {
-            CraftScheduler.Job head = scheduler.jobs().get(0);
-            stats[18] = head.stepsDone();
-            stats[19] = head.steps.size();
-            stats[14] = head.plan.parallelism;
-            stats[15] = Math.min(head.plan.ram, 32767);
-            stats[20] = Math.min(head.plan.depth, 99);
-            if (head.state == CraftScheduler.State.HALTED) {
-                CraftPlan.Error e = head.plan.error;
-                stats[13] = e == CraftPlan.Error.NO_CORE ? 1 : e == CraftPlan.Error.THREAD_EXHAUSTION ? 2 : e == CraftPlan.Error.OUT_OF_MEMORY ? 3 : 4;
-            }
-        }
-    }
-
-    private void put(int index, int value) {
-        stats[index] = value >>> 16;
-        stats[index + 1] = value & 0xFFFF;
-    }
-
-    public ContainerData statsData() {
-        return new ContainerData() {
-            @Override
-            public int get(int index) {
-                return stats[index];
-            }
-
-            @Override
-            public void set(int index, int value) {
-            }
-
-            @Override
-            public int getCount() {
-                return STATS;
-            }
-        };
     }
 
     // ---- Saving ----
@@ -302,8 +255,9 @@ public class RackBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         drives.flushAll();
-        drives.storeAsItemList(output.list("drives", ItemStack.OPTIONAL_CODEC));
-        blades.storeAsItemList(output.list("blades", ItemStack.OPTIONAL_CODEC));
+        output.putInt("format", FORMAT);
+        ContainerHelper.saveAllItems(output.child("drives"), drives.getItems());
+        ContainerHelper.saveAllItems(output.child("blades"), blades.getItems());
         output.putInt("energy", energy);
         output.putInt("game", Keys.gameVersion());
         output.store("jobs", Codec.STRING.listOf(), scheduler.save());
@@ -313,15 +267,35 @@ public class RackBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        drives.fromItemList(input.listOrEmpty("drives", ItemStack.OPTIONAL_CODEC));
+        if (input.getIntOr("format", 1) < FORMAT) {
+            // Older versions saved lists without slots, and put equal blades together in one slot, where only one of them worked.
+            drives.fromItemList(input.listOrEmpty("drives", ItemStack.OPTIONAL_CODEC));
+            blades.fromItemList(input.listOrEmpty("blades", ItemStack.OPTIONAL_CODEC));
+            spread(blades);
+        } else {
+            drives.getItems().clear();
+            ContainerHelper.loadAllItems(input.childOrEmpty("drives"), drives.getItems());
+            blades.getItems().clear();
+            ContainerHelper.loadAllItems(input.childOrEmpty("blades"), blades.getItems());
+        }
         drives.rebuild();
-        blades.fromItemList(input.listOrEmpty("blades", ItemStack.OPTIONAL_CODEC));
         energy = input.getIntOr("energy", 0);
         input.read("jobs", Codec.STRING.listOf()).ifPresent(lines -> scheduler.load(lines, Keys.since(input.getIntOr("game", Keys.FIRST_VERSION))));
         log.clear();
         input.read("log", Codec.STRING.listOf()).ifPresent(log::addAll);
         if (level != null) {
             StorageNetwork.refresh(level, worldPosition);
+        }
+    }
+
+    /** Moves blades of a stack into the free slots. What finds no slot stays in the stack. */
+    private static void spread(SimpleContainer blades) {
+        for (int free = 0; free < blades.getContainerSize(); free++) {
+            for (int from = 0; from < blades.getContainerSize() && blades.getItem(free).isEmpty(); from++) {
+                if (blades.getItem(from).getCount() > 1) {
+                    blades.getItems().set(free, blades.getItem(from).split(1));
+                }
+            }
         }
     }
 

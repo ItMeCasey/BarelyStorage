@@ -280,7 +280,7 @@ class ConfigMigrationTest {
         expect.put("nodes.interval_ticks", 8);
         expect.put("crafting.max_batch", Integer.MAX_VALUE);
         assertMigrated(old, toml, bytes, expect, "clamped");
-        assertTrue(String.join("\n", log).contains("rack.drive_bays=2 is outside 4 to 8, using 4"), log.toString());
+        assertTrue(String.join("\n", log).contains("rack.drive_bays=2 is outside 4 to 10, using 4"), log.toString());
     }
 
     @Test
@@ -301,7 +301,7 @@ class ConfigMigrationTest {
         assertTrue(toml.contains("[power]\n"));
         assertTrue(toml.contains("[tier.iron]\n"));
         assertTrue(toml.contains("\t# Range: > 1\n"));
-        assertTrue(toml.contains("\t# Range: 4 ~ 8\n"));
+        assertTrue(toml.contains("\t# Range: 4 ~ 10\n"));
         assertEquals(32, ConfigMigration.parseToml(toml).size());
         // A table is written once: TOML does not allow reopening one.
         assertEquals(1, toml.split("\\[tier\\.iron\\]", -1).length - 1);

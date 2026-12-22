@@ -149,6 +149,21 @@ public final class TerminalPackets {
         }
     }
 
+    /** Changes a setting of a drive in a rack: its priority, whether its filter denies, or with {@code place} 0 to 8 an item of the filter. */
+    public record Drive(int menu, int slot, int place, int value, ItemStack stack) implements CustomPacketPayload {
+        public static final int PRIORITY = -1;
+        public static final int DENIES = -2;
+        public static final Type<Drive> TYPE = new Type<>(ModContent.id("rack_drive"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Drive> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Drive::menu,
+                ByteBufCodecs.VAR_INT, Drive::slot, ByteBufCodecs.VAR_INT, Drive::place, ByteBufCodecs.VAR_INT, Drive::value,
+                ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC, Drive::stack, Drive::new);
+
+        @Override
+        public Type<Drive> type() {
+            return TYPE;
+        }
+    }
+
     /** Sets the crafting or pattern grid. With {@code outputs} it is a processing pattern. */
     public record Fill(int menu, List<ItemStack> grid, List<ItemStack> outputs) implements CustomPacketPayload {
         private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> STACKS = ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(16));
@@ -169,7 +184,18 @@ public final class TerminalPackets {
         toClient(Items.TYPE, Items.CODEC, Items::menu, (menu, p) -> menu.shown().take(p));
         toClient(Preview.TYPE, Preview.CODEC, Preview::menu, (menu, p) -> menu.shown().preview = p);
         toClient(Places.TYPE, Places.CODEC, Places::menu, (menu, p) -> menu.shown().places = p);
-        toClient(Queue.TYPE, Queue.CODEC, Queue::menu, (menu, p) -> menu.shown().queue = p);
+        BarelyCorePayloads.playToClient(Queue.TYPE, Queue.CODEC, (p, player) -> {
+            if (player.containerMenu.containerId == p.menu && player.containerMenu instanceof TerminalMenu menu) {
+                menu.shown().queue = p;
+            } else if (player.containerMenu.containerId == p.menu && player.containerMenu instanceof RackMenu menu) {
+                menu.queue = p;
+            }
+        });
+        BarelyCorePayloads.playToServer(Drive.TYPE, Drive.CODEC, (p, player) -> {
+            if (player.containerMenu instanceof RackMenu menu && menu.containerId == p.menu && menu.stillValid(player)) {
+                menu.set(p);
+            }
+        });
         BarelyCorePayloads.playToServer(Do.TYPE, Do.CODEC, (p, player) -> {
             if (player.containerMenu instanceof TerminalMenu menu && menu.containerId == p.menu && menu.stillValid(player)) {
                 menu.act(p, player);

@@ -44,7 +44,7 @@ public final class Settings {
         def("tier.obsidian.types", 128, 1, Integer.MAX_VALUE, "Different item types an Obsidian Drive holds.");
         def("tier.quantum.types", 512, 1, Integer.MAX_VALUE, "Different item types a Quantum Drive holds.");
 
-        def("rack.drive_bays", 8, 4, 8, "Drive bays in a Server Rack (4 to 8).");
+        def("rack.drive_bays", 10, 4, 10, "Drive bays in a Server Rack (4 to 10).");
         def("rack.blade_slots", 4, 1, 4, "Blade slots in a Server Rack.");
 
         def("hardware.basic_core.threads", 1, 0, 1000000, "Threads one Basic Core adds.");

@@ -2,11 +2,9 @@ package com.itmecasey.barelystorage.machine;
 
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.ExternalInventory;
-import com.itmecasey.barelystorage.ItemKey;
 import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
-import java.util.Set;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -18,6 +16,9 @@ public class ImportMachine extends Machine {
     public void tick() {
         Level level = level();
         int speed = speed();
+        if (!running()) {
+            return;
+        }
         if (++age % Math.max(1, Settings.getInt("nodes.interval_ticks") / speed) != 0) {
             return;
         }
@@ -29,11 +30,10 @@ public class ImportMachine extends Machine {
         if (!net.online()) {
             return;
         }
-        Set<ItemKey> allowed = filterKeys(level.registryAccess());
         int budget = Settings.getInt("nodes.items_per_move") * speed;
         for (int i = 0; i < inv.slots() && budget > 0; i++) {
             ItemStack here = inv.get(i);
-            if (here.isEmpty() || (!allowed.isEmpty() && !allowed.contains(Keys.of(here, level.registryAccess())))) {
+            if (here.isEmpty() || !passes(Keys.of(here, level.registryAccess()), level.registryAccess())) {
                 continue;
             }
             ItemStack taken = inv.extract(i, budget, true);

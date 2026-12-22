@@ -1,13 +1,14 @@
 package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelystorage.block.RackBlockEntity;
+import com.itmecasey.barelystorage.item.DriveSettings;
 import java.util.function.ObjLongConsumer;
 
 /** One drive of a rack in its network. A network makes new ones when the drives of a rack change. */
-record DriveProvider(RackBlockEntity rack, int slot, Cartridge drive) implements StorageProvider {
+record DriveProvider(RackBlockEntity rack, int slot, Cartridge drive, DriveSettings settings) implements StorageProvider {
     @Override
-    public Priority priority() {
-        return Priority.NORMAL;
+    public int priority() {
+        return settings.priority();
     }
 
     @Override
@@ -22,7 +23,7 @@ record DriveProvider(RackBlockEntity rack, int slot, Cartridge drive) implements
 
     @Override
     public long insert(ItemKey key, long amount, boolean simulate) {
-        return saved(drive.insert(key, amount, simulate), simulate);
+        return settings.accepts(key) ? saved(drive.insert(key, amount, simulate), simulate) : 0;
     }
 
     @Override

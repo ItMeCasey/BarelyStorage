@@ -1,30 +1,40 @@
 package com.itmecasey.barelystorage.menu;
 
+import com.itmecasey.barelycore.api.layout.Rect;
+import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
+import com.itmecasey.barelystorage.ExternalInventory;
+import com.itmecasey.barelystorage.ItemKey;
+import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.ModContent;
+import com.itmecasey.barelystorage.Pattern;
+import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.item.UpgradeItem;
-import com.itmecasey.barelystorage.machine.AssemblerMachine;
-import com.itmecasey.barelystorage.machine.BusMachine;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One menu for every machine with upgrade cards: Assembler (crafting patterns), Interface Node (processing patterns and the 1x9
- * buffer), Storage Bus (filter and priority), Import and Export Node (filter). Rows of pattern or filter slots beyond the first
- * are locked until Capacity or Filter cards open them.
+ * The menu of a bus, an Interface or an Assembler: upgrade cards, then its filter, its patterns with what waits to go in, or what it
+ * is making. Rows open with Filter or Capacity cards; the client gives the window a height for the rows there are.
  */
 public class NodeMenu extends StorageMenu {
     public enum Layout {
@@ -34,216 +44,423 @@ public class NodeMenu extends StorageMenu {
         IMPORT(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.FILTER, UpgradeItem.Kind.EFFICIENCY),
         EXPORT(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.FILTER, UpgradeItem.Kind.EFFICIENCY);
 
-        private final Set<UpgradeItem.Kind> cards;
+        private final List<UpgradeItem.Kind> cards;
 
         Layout(UpgradeItem.Kind... cards) {
-            this.cards = Set.of(cards);
+            this.cards = List.of(cards);
         }
 
         /** Whether its card slots take a kind of card. */
         public boolean takes(UpgradeItem.Kind card) {
             return cards.contains(card);
         }
+
+        /** The cards it takes. */
+        public List<ItemStack> cards() {
+            return cards.stream().map(card -> new ItemStack(ModContent.item("upgrade_" + card.key()))).toList();
+        }
+
+        /** Whether it has a filter: places that show an item and hold none. */
+        public boolean filters() {
+            return this == BUS || this == IMPORT || this == EXPORT;
+        }
     }
 
     public static final int UPGRADES = 4;
-    public static final int BTN_PRIORITY = 0;
+    public static final int WIDTH = 186;
+    public static final UpgradeStripLayout STRIP = UpgradeStripLayout.beside(WIDTH, UPGRADES);
+    private static final int WAITING = 9;
+
+    // Buttons
+    public static final int DENIES = 0;
+    public static final int REDSTONE = 1;
+    public static final int MODE = 2;
+    public static final int LOWER = 3;
+    public static final int HIGHER = 4;
+    public static final int MUCH_LOWER = 5;
+    public static final int MUCH_HIGHER = 6;
+
+    // Values
+    private static final int V_ONLINE = 0;
+    private static final int V_ROWS = 1;
+    private static final int V_DENIES = 2;
+    private static final int V_REDSTONE = 3;
+    private static final int V_MODE = 4;
+    private static final int V_PRIORITY = 5;
+    private static final int V_FACED = 6;
+    private static final int V_RATE = 7;
+    private static final int V_DONE = 8;
+    private static final int V_TOTAL = 9;
+    private static final int COUNT = 10;
 
     private final Layout layout;
-    private final ContainerData data;
     @Nullable
     private final Machine machine;
-    private final Container upgrades;
+    private final int[] now = new int[COUNT];
+    private final Values values;
+    /** The filter or the patterns; for an Assembler its ingredients and then what it makes. */
     private final Container area;
-    private final boolean ghost;
-    public final int areaX;
-    public final int areaY;
-    public final int upgradeX;
-    public final int upgradeY;
-    public final int bufferX;
-    public final int bufferY;
-    public final int firstPlayerSlot;
+    private int age;
 
-    private NodeMenu(MenuType<?> type, Layout layout, int id, Inventory inventory, @Nullable Machine machine, Container upgrades,
-                     Container area, @Nullable Container buffer, ContainerData data) {
+    private NodeMenu(MenuType<?> type, Layout layout, int id, Inventory inventory, @Nullable Machine machine, Container upgrades, Container area,
+                     @Nullable Container buffer) {
         super(type, id);
         this.layout = layout;
         this.machine = machine;
-        this.upgrades = upgrades;
         this.area = area;
-        this.data = data;
-        this.ghost = layout == Layout.BUS || layout == Layout.IMPORT || layout == Layout.EXPORT;
-        boolean tall = layout == Layout.INTERFACE;
-        this.upgradeX = 176 + 8;
-        this.upgradeY = 30;
-        this.areaX = 8;
-        this.areaY = tall ? 62 : 30;
-        this.bufferX = 8;
-        this.bufferY = 30;
+        this.values = machine == null ? Values.client(COUNT) : Values.server(COUNT, index -> now[index]);
+        read();
         for (int i = 0; i < UPGRADES; i++) {
-            addSlot(new Slot(upgrades, i, upgradeX, upgradeY + i * 18) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return stack.getItem() instanceof UpgradeItem card && layout.takes(card.kind());
-                }
-
-                @Override
-                public int getMaxStackSize() {
-                    return 1;
-                }
-            });
+            addSlot(new Place(upgrades, i, Use.CARD));
         }
-        if (buffer != null) {
-            for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(buffer, col, bufferX + col * 18, bufferY));
+        for (int i = 0; buffer != null && i < WAITING; i++) {
+            addSlot(new Place(buffer, i, Use.WAITING));
+        }
+        for (int i = 0; i < area.getContainerSize(); i++) {
+            addSlot(new Place(area, i, layout.filters() ? Use.FILTER : layout == Layout.INTERFACE ? Use.PATTERN : i < 9 ? Use.SHOWN : Use.RESULT));
+        }
+        for (int i = 0; i < 36; i++) {
+            addSlot(new Place(inventory, i < 27 ? i + 9 : i - 27, Use.PLAYER));
+        }
+        layout(1);
+        addDataSlots(values.data());
+    }
+
+    private enum Use { CARD, WAITING, FILTER, PATTERN, SHOWN, RESULT, PLAYER }
+
+    private final class Place extends Slot {
+        private final Use use;
+
+        Place(Container container, int slot, Use use) {
+            this(container, slot, use, 0, 0);
+        }
+
+        private Place(Container container, int slot, Use use, int x, int y) {
+            super(container, slot, x, y);
+            this.use = use;
+        }
+
+        Place at(int x, int y) {
+            Place moved = new Place(container, getContainerSlot(), use, x + 1, y + 1);
+            moved.index = index;
+            return moved;
+        }
+
+        @Override
+        public boolean isActive() {
+            return use != Use.FILTER && use != Use.PATTERN || getContainerSlot() < rows() * 9;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return switch (use) {
+                case CARD -> stack.getItem() instanceof UpgradeItem card && layout.takes(card.kind());
+                case PATTERN -> isActive() && (machine == null ? PATTERNS.canPlaceItem(0, stack) : container.canPlaceItem(getContainerSlot(), stack));
+                case FILTER, SHOWN, RESULT -> false;
+                case WAITING, PLAYER -> true;
+            };
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return use != Use.FILTER && use != Use.SHOWN && use != Use.RESULT;
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return use == Use.CARD || use == Use.PATTERN ? 1 : super.getMaxStackSize();
+        }
+    }
+
+    /** What fits in a pattern place, for the client. */
+    private static final Container PATTERNS = new InterfaceMachine().patterns;
+
+    // ---- Where everything is ----
+
+    /** The top of the filter or pattern rows. */
+    public int areaTop() {
+        return switch (layout) {
+            case INTERFACE -> 28;
+            case ASSEMBLER -> 40;
+            case BUS -> 70;
+            case IMPORT, EXPORT -> 54;
+        };
+    }
+
+    /** The height of the window with this many rows. */
+    public int height(int rows) {
+        return switch (layout) {
+            case INTERFACE -> areaTop() + rows * 18 + 4 + 10 + 18 + 6 + 84;
+            case ASSEMBLER -> 194;
+            default -> areaTop() + rows * 18 + 6 + 84;
+        };
+    }
+
+    /** Puts the slots where they are in a window with this many rows. */
+    public void layout(int rows) {
+        int player = slots.size() - 36;
+        int start = areaStart();
+        for (int i = 0; i < slots.size(); i++) {
+            int x;
+            int y;
+            if (i < UPGRADES) {
+                Rect frame = STRIP.slot(i);
+                x = frame.x();
+                y = frame.y();
+            } else if (i < start) {
+                x = 12 + (i - UPGRADES) * 18;
+                y = areaTop() + rows * 18 + 14;
+            } else if (i >= player) {
+                x = 12 + (i - player) % 9 * 18;
+                y = height(rows) - 84 + (i - player) / 9 * 18 + (i - player < 27 ? 0 : 4);
+            } else if (layout == Layout.ASSEMBLER) {
+                int k = i - start;
+                x = k == 9 ? 108 : 30 + k % 3 * 18;
+                y = k == 9 ? 58 : 40 + k / 3 * 18;
+            } else {
+                x = 12 + (i - start) % 9 * 18;
+                y = areaTop() + (i - start) / 9 * 18;
             }
+            slots.set(i, ((Place) slots.get(i)).at(x, y));
         }
-        for (int row = 0; row < Machine.MAX_ROWS; row++) {
-            for (int col = 0; col < 9; col++) {
-                int index = col + row * 9;
-                final int rowIndex = row;
-                addSlot(new Slot(area, index, areaX + col * 18, areaY + row * 18) {
-                    @Override
-                    public boolean isActive() {
-                        return rowIndex <= data.get(ghostOrPattern());
-                    }
-
-                    @Override
-                    public boolean mayPlace(ItemStack stack) {
-                        return !ghost && isActive() && container.canPlaceItem(getContainerSlot(), stack);
-                    }
-
-                    @Override
-                    public boolean mayPickup(Player player) {
-                        return !ghost;
-                    }
-
-                    @Override
-                    public int getMaxStackSize() {
-                        return 1;
-                    }
-                });
-            }
-        }
-        this.firstPlayerSlot = slots.size();
-        int playerY = areaY + 5 * 18 + 14;
-        playerSlots(inventory, 8, playerY);
-        this.playerY = playerY;
-        addDataSlots(data);
     }
 
-    public final int playerY;
-
-    private int ghostOrPattern() {
-        return ghost ? ContainerDataIndex.FILTER : ContainerDataIndex.CAPACITY;
-    }
-
-    private static final class ContainerDataIndex {
-        static final int CAPACITY = Machine.D_CAPACITY;
-        static final int FILTER = Machine.D_FILTER;
-    }
+    // ---- What the screen asks ----
 
     public Layout layout() {
         return layout;
     }
 
-    public boolean ghostArea() {
-        return ghost;
+    public int areaStart() {
+        return UPGRADES + (layout == Layout.INTERFACE ? WAITING : 0);
+    }
+
+    /** The rows that are open, or still have a pattern in them. */
+    public int rows() {
+        return Math.max(1, values.get(V_ROWS));
+    }
+
+    public boolean online() {
+        return values.get(V_ONLINE) != 0;
+    }
+
+    public boolean denies() {
+        return values.get(V_DENIES) != 0;
+    }
+
+    public int redstone() {
+        return values.get(V_REDSTONE);
+    }
+
+    public int mode() {
+        return values.get(V_MODE);
     }
 
     public int priority() {
-        return data.get(Machine.D_PRIORITY);
+        return values.get(V_PRIORITY);
     }
 
-    /** Rows of the pattern or filter area that are open. */
-    public int openRows() {
-        return 1 + data.get(ghostOrPattern());
+    /** The block it works on; air when there is none. An Assembler has the Interface it works for here. */
+    public BlockState faced() {
+        return Block.stateById(values.get(V_FACED));
     }
 
-    public int areaStart() {
-        return UPGRADES + (layout == Layout.INTERFACE ? 9 : 0);
+    /** Items a second, or for a Storage Bus how many kinds it adds. */
+    public int rate() {
+        return values.get(V_RATE);
     }
 
-    /** Opens a machine's screen, on the server. */
+    public int done() {
+        return values.get(V_DONE);
+    }
+
+    public int total() {
+        return values.get(V_TOTAL);
+    }
+
+    /** What an Assembler makes. */
+    public ItemStack result() {
+        return area.getItem(9);
+    }
+
+    // ---- On the server ----
+
+    /** Opens a machine's screen. */
     public static void open(Player player, Layout layout, Machine machine, Component title) {
         player.openMenu(new SimpleMenuProvider((id, inv, p) -> server(layout, id, inv, machine), title));
     }
 
-    public static NodeMenu server(Layout layout, int id, Inventory inv, Machine be) {
-        return switch (layout) {
-            case ASSEMBLER -> new NodeMenu(ModContent.ASSEMBLER_MENU.get(), layout, id, inv, be, be.upgrades, ((AssemblerMachine) be).patterns, null, be.menuData());
-            case INTERFACE -> new NodeMenu(ModContent.INTERFACE_MENU.get(), layout, id, inv, be, be.upgrades, ((InterfaceMachine) be).patterns,
-                    ((InterfaceMachine) be).buffer, be.menuData());
-            case BUS -> new NodeMenu(ModContent.BUS_MENU.get(), layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
-            case IMPORT -> new NodeMenu(ModContent.IMPORT_MENU.get(), layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
-            case EXPORT -> new NodeMenu(ModContent.EXPORT_MENU.get(), layout, id, inv, be, be.upgrades, be.filter, null, be.menuData());
-        };
+    public static NodeMenu server(Layout layout, int id, Inventory inventory, Machine machine) {
+        Container area = layout == Layout.ASSEMBLER ? new SimpleContainer(10) : machine instanceof InterfaceMachine feeder ? feeder.patterns : machine.filter;
+        return new NodeMenu(type(layout), layout, id, inventory, machine, machine.upgrades, area, machine instanceof InterfaceMachine feeder ? feeder.buffer : null);
     }
 
-    public static NodeMenu client(Layout layout, int id, Inventory inv) {
-        MenuType<?> type = switch (layout) {
+    public static NodeMenu client(Layout layout, int id, Inventory inventory) {
+        return new NodeMenu(type(layout), layout, id, inventory, null, new SimpleContainer(UPGRADES),
+                new SimpleContainer(layout == Layout.ASSEMBLER ? 10 : Machine.MAX_ROWS * 9), layout == Layout.INTERFACE ? new SimpleContainer(WAITING) : null);
+    }
+
+    private static MenuType<NodeMenu> type(Layout layout) {
+        return switch (layout) {
             case ASSEMBLER -> ModContent.ASSEMBLER_MENU.get();
             case INTERFACE -> ModContent.INTERFACE_MENU.get();
             case BUS -> ModContent.BUS_MENU.get();
             case IMPORT -> ModContent.IMPORT_MENU.get();
             case EXPORT -> ModContent.EXPORT_MENU.get();
         };
-        return new NodeMenu(type, layout, id, inv, null, new SimpleContainer(UPGRADES), new SimpleContainer(Machine.MAX_ROWS * 9),
-                layout == Layout.INTERFACE ? new SimpleContainer(9) : null, new SimpleContainerData(3));
+    }
+
+    @Nullable
+    private AssemblerBlockEntity assembler() {
+        return layout == Layout.ASSEMBLER && machine != null && machine.site() instanceof AssemblerBlockEntity assembler ? assembler : null;
+    }
+
+    private void read() {
+        if (machine == null) {
+            return;
+        }
+        Machine.Site site = machine.site();
+        HolderLookup.Provider registries = site.level().registryAccess();
+        now[V_DENIES] = machine.denies() ? 1 : 0;
+        now[V_REDSTONE] = machine.redstone();
+        now[V_MODE] = machine.mode();
+        now[V_PRIORITY] = machine.priority();
+        now[V_ROWS] = layout == Layout.INTERFACE ? Math.max(machine.patternRows(), used() / 9 + 1) : machine.filterRows();
+        AssemblerBlockEntity assembler = assembler();
+        if (assembler != null) {
+            InterfaceMachine feeder = assembler.feeder();
+            StorageNetwork net = feeder != null ? StorageNetwork.find(site.level(), feeder.site().pos())
+                    : assembler.standalone() ? StorageNetwork.find(site.level(), site.pos()) : null;
+            now[V_ONLINE] = net != null && net.online() ? 1 : 0;
+            now[V_FACED] = feeder == null ? 0 : Block.getId(ModContent.blocks().get("interface_node").defaultBlockState());
+            now[V_TOTAL] = assembler.busy() ? Math.max(1, assembler.ticksTotal()) : 0;
+            now[V_DONE] = assembler.busy() ? now[V_TOTAL] - assembler.ticksLeft() : 0;
+            show(assembler, registries);
+            return;
+        }
+        now[V_ONLINE] = StorageNetwork.find(site.level(), site.pos()).online() ? 1 : 0;
+        BlockState faced = site.level().getBlockState(site.pos().relative(site.facing()));
+        now[V_FACED] = faced.isAir() ? Block.getId(Blocks.AIR.defaultBlockState()) : Block.getId(faced);
+        now[V_RATE] = layout == Layout.BUS ? kinds(registries) : machine.rate();
+    }
+
+    /** The last place with a pattern in it. */
+    private int used() {
+        int last = 0;
+        for (int i = 0; i < area.getContainerSize(); i++) {
+            last = area.getItem(i).isEmpty() ? last : i;
+        }
+        return last;
+    }
+
+    private int kinds(HolderLookup.Provider registries) {
+        ExternalInventory inventory = machine.inventory();
+        Set<ItemKey> kinds = new HashSet<>();
+        for (int i = 0; inventory != null && i < inventory.slots(); i++) {
+            ItemStack stack = inventory.get(i);
+            if (!stack.isEmpty()) {
+                ItemKey key = Keys.of(stack, registries);
+                if (machine.passes(key, registries)) {
+                    kinds.add(key);
+                }
+            }
+        }
+        return kinds.size();
+    }
+
+    private void show(AssemblerBlockEntity assembler, HolderLookup.Provider registries) {
+        Pattern making = assembler.current();
+        List<Pattern.Stack> in = making == null ? List.of() : making.inputs();
+        List<Pattern.Stack> out = making == null ? List.of() : assembler.waiting().isEmpty() ? making.outputs() : assembler.waiting();
+        for (int i = 0; i < 9; i++) {
+            set(i, i < in.size() ? in.get(i) : null, registries);
+        }
+        set(9, out.isEmpty() ? null : out.getFirst(), registries);
+    }
+
+    private void set(int slot, @Nullable Pattern.Stack stack, HolderLookup.Provider registries) {
+        ItemStack shown = stack == null ? ItemStack.EMPTY : Keys.stack(stack.key(), Math.min(stack.count(), Keys.maxStack(stack.key(), registries)), registries);
+        if (!ItemStack.matches(shown, area.getItem(slot))) {
+            area.setItem(slot, shown);
+        }
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (machine != null && !machine.site().removed() && (age++ % 10 == 0 || layout == Layout.ASSEMBLER)) {
+            read();
+        }
+        super.broadcastChanges();
     }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == BTN_PRIORITY && machine instanceof BusMachine bus) {
-            if (!player.level().isClientSide()) {
-                bus.cyclePriority();
-            }
-            return true;
+        if (id < 0 || id > MUCH_HIGHER) {
+            return false;
         }
-        return false;
+        if (machine != null) {
+            switch (id) {
+                case DENIES -> machine.setDenies(!machine.denies());
+                case REDSTONE -> machine.setRedstone(machine.redstone() + 1);
+                case MODE -> machine.setMode(machine.mode() + 1);
+                case LOWER -> machine.setPriority(machine.priority() - 1);
+                case HIGHER -> machine.setPriority(machine.priority() + 1);
+                case MUCH_LOWER -> machine.setPriority(machine.priority() - 10);
+                default -> machine.setPriority(machine.priority() + 10);
+            }
+            read();
+        }
+        return true;
     }
 
-    /** Ghost filter slots copy the held item (one of it) instead of taking it; clicking with an empty hand clears the slot. */
+    /** A filter place copies what the pointer carries, and an empty pointer clears it. */
     @Override
     public void clicked(int slotIndex, int button, ContainerInput input, Player player) {
-        if (ghost && slotIndex >= areaStart() && slotIndex < areaStart() + Machine.MAX_ROWS * 9) {
-            Slot slot = slots.get(slotIndex);
-            if (slot.isActive()) {
-                ItemStack carried = getCarried();
-                area.setItem(slot.getContainerSlot(), carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
+        if (slotIndex >= 0 && slotIndex < slots.size() && slots.get(slotIndex) instanceof Place place) {
+            if (place.use == Use.FILTER) {
+                if (place.isActive() && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
+                    area.setItem(place.getContainerSlot(), getCarried().isEmpty() ? ItemStack.EMPTY : getCarried().copyWithCount(1));
+                }
+                return;
             }
-            return;
+            if (place.use == Use.RESULT) {
+                AssemblerBlockEntity assembler = assembler();
+                if (assembler != null && getCarried().isEmpty() && input == ContainerInput.PICKUP) {
+                    setCarried(assembler.takeResult());
+                    read();
+                }
+                return;
+            }
         }
         super.clicked(slotIndex, button, input, player);
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        int mine = slots.size() - 36;
+        if (index < mine && !slots.get(index).mayPickup(player)) {
             return ItemStack.EMPTY;
         }
-        ItemStack stack = slot.getItem();
-        ItemStack copy = stack.copy();
-        if (index < firstPlayerSlot) {
-            if (!moveItemStackTo(stack, firstPlayerSlot, slots.size(), true)) {
-                return ItemStack.EMPTY;
+        ItemStack stack = slots.get(index).getItem();
+        if (index >= mine && layout.filters() && !(stack.getItem() instanceof UpgradeItem)) {
+            // Into the filter, as an example of what it means.
+            for (int i = 0; i < rows() * 9 && !stack.isEmpty(); i++) {
+                if (ItemStack.isSameItemSameComponents(area.getItem(i), stack)) {
+                    return ItemStack.EMPTY;
+                }
             }
-        } else if (stack.getItem() instanceof UpgradeItem) {
-            if (!moveItemStackTo(stack, 0, UPGRADES, false)) {
-                return ItemStack.EMPTY;
+            for (int i = 0; i < rows() * 9 && !stack.isEmpty(); i++) {
+                if (area.getItem(i).isEmpty()) {
+                    area.setItem(i, stack.copyWithCount(1));
+                    break;
+                }
             }
-        } else if (!ghost && !moveItemStackTo(stack, UPGRADES, firstPlayerSlot, false)) {
-            return ItemStack.EMPTY;
-        } else if (ghost) {
             return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
-        } else {
-            slot.setChanged();
+        if (stack.getItem() instanceof UpgradeItem) {
+            return move(index, mine, 0, UPGRADES);
         }
-        return copy;
+        return move(index, mine, areaStart(), layout == Layout.INTERFACE ? mine : areaStart());
     }
 
     @Override
@@ -253,5 +470,10 @@ public class NodeMenu extends StorageMenu {
         }
         Machine.Site site = machine.site();
         return !site.removed() && player.distanceToSqr(site.pos().getX() + 0.5, site.pos().getY() + 0.5, site.pos().getZ() + 0.5) <= 64.0;
+    }
+
+    /** The registry name of the faced block's item, for tests. */
+    public String facedId() {
+        return BuiltInRegistries.BLOCK.getKey(faced().getBlock()).toString();
     }
 }

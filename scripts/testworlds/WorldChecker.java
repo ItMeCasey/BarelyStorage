@@ -340,7 +340,7 @@ public final class WorldChecker {
                 }
                 check(filters == has, id + " at " + p + " has " + has + " filter items, not " + filters);
                 if (machine.machine() instanceof com.itmecasey.barelystorage.machine.BusMachine bus) {
-                    check(bus.priority().ordinal() == was.getIntOr("priority", 1), "priority changed at " + p);
+                    check(bus.priority() == com.itmecasey.barelystorage.Priority.fromOld(was.getIntOr("priority", 1)), "priority changed at " + p);
                 }
             }
         }

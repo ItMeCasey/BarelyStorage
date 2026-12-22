@@ -1,0 +1,223 @@
+package com.itmecasey.barelystorage.dev;
+
+import com.itmecasey.barelystorage.ModContent;
+import com.itmecasey.barelystorage.Pattern;
+import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.block.RackBlockEntity;
+import com.itmecasey.barelystorage.item.CartridgeItem;
+import com.itmecasey.barelystorage.machine.BusMachine;
+import com.itmecasey.barelystorage.machine.ExportMachine;
+import com.itmecasey.barelystorage.machine.ImportMachine;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
+import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.menu.NodeMenu;
+import com.itmecasey.barelystorage.menu.RackMenu;
+import com.itmecasey.barelystorage.menu.TerminalPackets;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+
+/** The settings part of {@link SelfTest}: what the rack, bus, Interface and Assembler screens change, and that it works and stays. */
+final class SettingsTest {
+    private final ServerLevel level;
+    private final BlockPos at;
+    private final RackBlockEntity rack;
+    private final ServerPlayer player;
+
+    private SettingsTest(ServerLevel level, BlockPos at) {
+        this.level = level;
+        this.at = at;
+        this.rack = SelfTest.rack(at);
+        this.player = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "selftest"), ClientInformation.createDefault());
+        rack.setEnergy(rack.maxEnergy());
+        rack.drives.setItem(0, drive("iron"));
+        rack.drives.setItem(9, drive("steel"));
+        SelfTest.place(at.east(), ModContent.PIPE);
+        SelfTest.tick(rack);
+    }
+
+    static void run(ServerLevel level, BlockPos at) {
+        BlockPos from = at.offset(-1, -2, -2);
+        BlockPos to = at.offset(4, 2, 2);
+        SelfTest.clear(from, to);
+        SettingsTest test = new SettingsTest(level, at);
+        test.drives();
+        test.buses();
+        test.storageBus();
+        test.feeder();
+        test.assembler();
+        SelfTest.clear(from, to);
+    }
+
+    private static ItemStack drive(String tier) {
+        return new ItemStack(ModContent.item("cartridge_" + tier));
+    }
+
+    private long stored(Item item) {
+        return net().pool().count(SelfTest.key(item));
+    }
+
+    private StorageNetwork net() {
+        return StorageNetwork.find(level, at);
+    }
+
+    private long in(int slot, Item item) {
+        ItemStack drive = rack.drives.getItem(slot);
+        return CartridgeItem.read(drive, ((CartridgeItem) drive.getItem()).tier()).count(SelfTest.key(item));
+    }
+
+    private void drives() {
+        RackMenu menu = new RackMenu(1, player.getInventory(), rack);
+        menu.set(new TerminalPackets.Drive(1, 9, TerminalPackets.Drive.PRIORITY, 5, ItemStack.EMPTY));
+        net().insert(new ItemStack(Items.DIRT, 10));
+        SelfTest.verdict("a_drive_with_a_higher_priority_fills_first", in(9, Items.DIRT) == 10 && in(0, Items.DIRT) == 0, "tenth=" + in(9, Items.DIRT));
+        menu.set(new TerminalPackets.Drive(1, 9, 4, 0, new ItemStack(Items.DIAMOND)));
+        net().insert(new ItemStack(Items.STONE, 7));
+        net().insert(new ItemStack(Items.DIAMOND, 7));
+        SelfTest.verdict("a_drive_filter_takes_only_these", in(9, Items.STONE) == 0 && in(0, Items.STONE) == 7 && in(9, Items.DIAMOND) == 7, "stone=" + in(0, Items.STONE));
+        SelfTest.verdict("what_a_filter_shuts_out_still_comes_out", net().extract(SelfTest.key(Items.DIRT), 10).getCount() == 10, "");
+        menu.set(new TerminalPackets.Drive(1, 9, TerminalPackets.Drive.DENIES, 1, ItemStack.EMPTY));
+        net().insert(new ItemStack(Items.DIAMOND, 3));
+        net().insert(new ItemStack(Items.DIRT, 3));
+        SelfTest.verdict("a_drive_filter_takes_all_but_these", in(0, Items.DIAMOND) == 3 && in(9, Items.DIRT) == 3, "diamonds=" + in(0, Items.DIAMOND));
+        rack.blades.setItem(3, new ItemStack(ModContent.item("ram_blade")));
+        CompoundTag saved = rack.saveWithoutMetadata(level.registryAccess());
+        RackBlockEntity copy = new RackBlockEntity(at, level.getBlockState(at));
+        copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        SelfTest.verdict("a_rack_keeps_slots_and_drive_settings", copy.driveSettings(9).priority() == 5 && copy.driveSettings(9).denies() && copy.driveSettings(9).filter().get(4) != null
+                && copy.drives.getItem(9).is(ModContent.item("cartridge_steel")) && copy.drives.getItem(1).isEmpty() && !copy.blades.getItem(3).isEmpty()
+                && copy.blades.getItem(0).isEmpty(), copy.driveSettings(9).toString());
+        menu.set(new TerminalPackets.Drive(1, 40, TerminalPackets.Drive.PRIORITY, 5, ItemStack.EMPTY));
+        menu.set(new TerminalPackets.Drive(1, 9, 77, 5, ItemStack.EMPTY));
+        rack.drives.setItem(9, ItemStack.EMPTY);
+        rack.blades.setItem(3, ItemStack.EMPTY);
+    }
+
+    private Container barrel(Direction side) {
+        level.setBlock(at.east().relative(side), Blocks.BARREL.defaultBlockState(), 3);
+        return (Container) level.getBlockEntity(at.east().relative(side));
+    }
+
+    private static void work(Machine machine) {
+        for (int i = 0; i < 40; i++) {
+            machine.tick();
+        }
+    }
+
+    private NodeMenu menu(NodeMenu.Layout layout, Machine machine) {
+        return NodeMenu.server(layout, 1, player.getInventory(), machine);
+    }
+
+    private void buses() {
+        BlockPos pipe = at.east();
+        Container from = barrel(Direction.UP);
+        from.setItem(0, new ItemStack(Items.COAL, 5));
+        from.setItem(1, new ItemStack(Items.FLINT, 5));
+        SelfTest.placeNode(pipe, "import_node", Direction.UP);
+        ImportMachine in = SelfTest.machine(pipe, Direction.UP);
+        NodeMenu menu = menu(NodeMenu.Layout.IMPORT, in);
+        in.filter.setItem(0, new ItemStack(Items.COAL));
+        menu.clickMenuButton(player, NodeMenu.DENIES);
+        menu.clickMenuButton(player, NodeMenu.REDSTONE);
+        work(in);
+        boolean waited = stored(Items.FLINT) == 0;
+        level.setBlock(pipe.south(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        work(in);
+        level.setBlock(pipe.south(), Blocks.AIR.defaultBlockState(), 3);
+        SelfTest.verdict("an_import_bus_waits_for_redstone_and_leaves_out_its_filter", waited && stored(Items.FLINT) == 5 && stored(Items.COAL) == 0 && menu.facedId().equals("minecraft:barrel"),
+                "flint=" + stored(Items.FLINT) + " coal=" + stored(Items.COAL) + " faced=" + menu.facedId());
+        Container to = barrel(Direction.DOWN);
+        SelfTest.placeNode(pipe, "export_node", Direction.DOWN);
+        ExportMachine out = SelfTest.machine(pipe, Direction.DOWN);
+        NodeMenu exports = menu(NodeMenu.Layout.EXPORT, out);
+        exports.setCarried(new ItemStack(Items.FLINT, 9));
+        exports.clicked(exports.areaStart(), 0, ContainerInput.PICKUP, player);
+        exports.clicked(exports.areaStart() + 9, 0, ContainerInput.PICKUP, player);
+        boolean copied = exports.getCarried().getCount() == 9 && out.filter.getItem(0).getCount() == 1 && out.filter.getItem(9).isEmpty();
+        exports.setCarried(ItemStack.EMPTY);
+        exports.clickMenuButton(player, NodeMenu.MODE);
+        out.filter.setItem(1, new ItemStack(Items.STONE));
+        out.tick();
+        work(out);
+        SelfTest.verdict("an_export_bus_takes_turns", copied && to.countItem(Items.FLINT) == 5 && to.countItem(Items.STONE) == 7, "flint=" + to.countItem(Items.FLINT) + " stone=" + to.countItem(Items.STONE));
+        SelfTest.clear(pipe.below(), pipe.above());
+        SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void storageBus() {
+        BlockPos pipe = at.east();
+        Container chest = barrel(Direction.UP);
+        chest.setItem(0, new ItemStack(Items.EMERALD, 6));
+        SelfTest.placeNode(pipe, "storage_bus", Direction.UP);
+        BusMachine bus = SelfTest.machine(pipe, Direction.UP);
+        NodeMenu menu = menu(NodeMenu.Layout.BUS, bus);
+        menu.clickMenuButton(player, NodeMenu.MUCH_HIGHER);
+        menu.clickMenuButton(player, NodeMenu.LOWER);
+        boolean both = stored(Items.EMERALD) == 6 && bus.priority() == 9 && menu.priority() == 9 && menu.rate() == 1;
+        menu.clickMenuButton(player, NodeMenu.MODE);
+        net().insert(new ItemStack(Items.BONE, 4));
+        SelfTest.tick(rack);
+        net().pool().refresh(level.getGameTime(), true);
+        boolean onlyIn = stored(Items.EMERALD) == 0 && stored(Items.BONE) == 0 && chest.countItem(Items.BONE) == 4;
+        menu.clickMenuButton(player, NodeMenu.MODE);
+        net().insert(new ItemStack(Items.STRING, 4));
+        boolean onlyOut = stored(Items.EMERALD) == 6 && chest.countItem(Items.STRING) == 0 && stored(Items.STRING) == 4;
+        SelfTest.verdict("a_storage_bus_goes_both_ways_or_one", both && onlyIn && onlyOut, "both=" + both + " in=" + onlyIn + " out=" + onlyOut);
+        SelfTest.clear(pipe.above(), pipe.above());
+        SelfTest.clear(pipe, pipe);
+        SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void feeder() {
+        BlockPos pipe = at.east();
+        SelfTest.placeNode(pipe, "interface_node", Direction.UP);
+        InterfaceMachine feeder = SelfTest.machine(pipe, Direction.UP);
+        NodeMenu menu = menu(NodeMenu.Layout.INTERFACE, feeder);
+        Pattern glass = SelfTest.pattern(Pattern.Kind.PROCESSING, new ItemStack(Items.GLASS), new ItemStack(Items.SAND));
+        feeder.buffer.setItem(0, new ItemStack(Items.SAND));
+        boolean before = feeder.canLoad(glass, 1, level.registryAccess());
+        menu.clickMenuButton(player, NodeMenu.MODE);
+        SelfTest.verdict("an_interface_takes_one_job_at_a_time", before && !feeder.canLoad(glass, 1, level.registryAccess()), "");
+        feeder.upgrades.setItem(0, new ItemStack(ModContent.item("upgrade_capacity")));
+        feeder.patterns.setItem(13, SelfTest.encoded(glass));
+        feeder.upgrades.setItem(0, ItemStack.EMPTY);
+        menu = menu(NodeMenu.Layout.INTERFACE, feeder);
+        int slot = menu.areaStart() + 13;
+        SelfTest.verdict("a_pattern_in_a_closed_row_can_be_taken_out", menu.rows() == 2 && menu.slots.get(slot).mayPickup(player) && !menu.slots.get(slot).mayPlace(SelfTest.encoded(glass)),
+                "rows=" + menu.rows());
+        SelfTest.clear(pipe, pipe);
+        SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void assembler() {
+        SelfTest.place(at.east(3), "assembler");
+        AssemblerBlockEntity assembler = (AssemblerBlockEntity) level.getBlockEntity(at.east(3));
+        assembler.setStandalone(false);
+        assembler.begin(SelfTest.pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2)), 3, null);
+        NodeMenu menu = menu(NodeMenu.Layout.ASSEMBLER, assembler.machine());
+        boolean shows = menu.result().is(Items.STICK) && menu.slots.get(menu.areaStart()).getItem().is(Items.OAK_PLANKS) && menu.total() > 0 && menu.faced().isAir();
+        menu.clicked(menu.slots.size() - 37, 0, ContainerInput.PICKUP, player);
+        boolean early = menu.getCarried().isEmpty();
+        for (int i = 0; i < 400 && assembler.waiting().isEmpty(); i++) {
+            AssemblerBlockEntity.serverTick(level, assembler.getBlockPos(), level.getBlockState(assembler.getBlockPos()), assembler);
+        }
+        menu.clicked(menu.slots.size() - 37, 0, ContainerInput.PICKUP, player);
+        SelfTest.verdict("results_of_a_lone_assembler_can_be_taken_out", shows && early && menu.getCarried().is(Items.STICK) && menu.getCarried().getCount() == 12 && !assembler.busy(),
+                "shows=" + shows + " early=" + early + " carried=" + menu.getCarried());
+        menu.setCarried(ItemStack.EMPTY);
+    }
+}

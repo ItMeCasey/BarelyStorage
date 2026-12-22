@@ -3,7 +3,6 @@ package com.itmecasey.barelystorage;
 import com.itmecasey.barelystorage.machine.BusMachine;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.ObjLongConsumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +17,6 @@ final class BusProvider implements StorageProvider {
 
     private final BusMachine bus;
     private final HolderLookup.Provider registries;
-    private final Set<ItemKey> allowed;
     private Map<ItemKey, Long> seen = new HashMap<>();
     private ItemStack[] stacks = new ItemStack[0];
     private ItemKey[] keys = new ItemKey[0];
@@ -28,19 +26,18 @@ final class BusProvider implements StorageProvider {
     BusProvider(BusMachine bus, HolderLookup.Provider registries, long now) {
         this.bus = bus;
         this.registries = registries;
-        this.allowed = bus.filterKeys(registries);
         this.seen = look();
         this.next = now + SOONEST;
     }
 
     private boolean allows(ItemKey key) {
-        return allowed.isEmpty() || allowed.contains(key);
+        return bus.passes(key, registries);
     }
 
     /** What is there and can be taken out. */
     private Map<ItemKey, Long> look() {
         Map<ItemKey, Long> found = new HashMap<>();
-        ExternalInventory inventory = bus.inventory();
+        ExternalInventory inventory = bus.running() && bus.flow() != BusMachine.IN_ONLY ? bus.inventory() : null;
         int slots = inventory == null ? 0 : inventory.slots();
         if (slots != stacks.length) {
             stacks = new ItemStack[slots];
@@ -64,7 +61,7 @@ final class BusProvider implements StorageProvider {
 
     @Override
     public void refresh(long now, boolean force, ObjLongConsumer<ItemKey> difference) {
-        if (!force && now < next && next - now <= LATEST) {
+        if (!force && now < next && next != 0 && next - now <= LATEST) {
             return;
         }
         Map<ItemKey, Long> before = seen;
@@ -83,7 +80,7 @@ final class BusProvider implements StorageProvider {
     }
 
     @Override
-    public Priority priority() {
+    public int priority() {
         return bus.priority();
     }
 
@@ -108,7 +105,7 @@ final class BusProvider implements StorageProvider {
 
     @Override
     public long insert(ItemKey key, long amount, boolean simulate) {
-        ExternalInventory inventory = allows(key) && Keys.exists(key, registries) ? bus.inventory() : null;
+        ExternalInventory inventory = bus.running() && bus.flow() != BusMachine.OUT_ONLY && allows(key) && Keys.exists(key, registries) ? bus.inventory() : null;
         if (inventory == null) {
             return 0;
         }
@@ -126,13 +123,17 @@ final class BusProvider implements StorageProvider {
         }
         if (!simulate && done > 0) {
             moved(key, done);
+            if (bus.flow() == BusMachine.IN_ONLY) {
+                // Nothing comes out again, so the network must not count it.
+                next = 0;
+            }
         }
         return done;
     }
 
     @Override
     public long extract(ItemKey key, long amount, boolean simulate) {
-        ExternalInventory inventory = allows(key) ? bus.inventory() : null;
+        ExternalInventory inventory = bus.running() && bus.flow() != BusMachine.IN_ONLY && allows(key) ? bus.inventory() : null;
         if (inventory == null) {
             return 0;
         }

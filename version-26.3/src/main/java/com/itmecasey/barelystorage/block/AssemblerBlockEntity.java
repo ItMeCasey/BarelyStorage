@@ -36,6 +36,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
     private Pattern current;
     private int runs;
     private int ticksLeft;
+    private int ticksTotal;
     private int age;
     /** The side the Interface is on that ordered the job, or {@code null} when it works by itself. */
     @Nullable
@@ -186,8 +187,42 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         this.current = pattern;
         this.runs = runs;
         this.ticksLeft = Math.max(1, runs * Settings.getInt("crafting.assembler_ticks_per_run") / machine.speed());
+        this.ticksTotal = ticksLeft;
         this.pending = new ArrayList<>();
         setChanged();
+    }
+
+    public int ticksTotal() {
+        return ticksTotal;
+    }
+
+    /** What it is making, or null. */
+    @Nullable
+    public Pattern current() {
+        return current;
+    }
+
+    /** Results that wait for an Interface to take them. */
+    public List<Pattern.Stack> waiting() {
+        return ticksLeft == 0 && current != null ? List.copyOf(pending) : List.of();
+    }
+
+    /** Takes one stack of the results out by hand, when there is no Interface to take them. */
+    public ItemStack takeResult() {
+        if (waiting().isEmpty() || home() != null) {
+            return ItemStack.EMPTY;
+        }
+        Pattern.Stack first = pending.removeFirst();
+        int count = Math.min(first.count(), Keys.maxStack(first.key(), level.registryAccess()));
+        if (first.count() > count) {
+            pending.addFirst(new Pattern.Stack(first.key(), first.count() - count));
+        }
+        if (pending.isEmpty()) {
+            current = null;
+            runs = 0;
+        }
+        setChanged();
+        return Keys.stack(first.key(), count, level.registryAccess());
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AssemblerBlockEntity be) {
@@ -209,6 +244,9 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
             return;
         }
         if (ticksLeft > 0) {
+            if (!machine.running()) {
+                return;
+            }
             ticksLeft--;
             if (ticksLeft == 0) {
                 pending = new ArrayList<>();
@@ -264,6 +302,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
             output.putInt("runs", runs);
             output.putInt("from", from == null ? -1 : from.get3DDataValue());
             output.putInt("ticks", ticksLeft);
+            output.putInt("ticks_total", ticksTotal);
             output.putString("pending", new Pattern(Pattern.Kind.CRAFTING, pending, List.of()).encode());
         }
     }
@@ -287,6 +326,7 @@ public class AssemblerBlockEntity extends BlockEntity implements Machine.Site {
         int side = input.getIntOr("from", -1);
         from = side < 0 ? null : Direction.from3DDataValue(side);
         ticksLeft = input.getIntOr("ticks", 0);
+        ticksTotal = input.getIntOr("ticks_total", ticksLeft);
         pending = new ArrayList<>();
         input.getString("pending").ifPresent(text -> {
             try {

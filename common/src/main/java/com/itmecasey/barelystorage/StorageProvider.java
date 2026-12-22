@@ -4,7 +4,7 @@ import java.util.function.ObjLongConsumer;
 
 /** Anything a network can store items in or take items from: a drive in a rack, or an inventory behind a Storage Bus. */
 public interface StorageProvider {
-    Priority priority();
+    int priority();
 
     /** Hands over every kind held, with its amount. */
     void collect(ObjLongConsumer<ItemKey> out);

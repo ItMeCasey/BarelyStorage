@@ -86,7 +86,7 @@ public class RackBlock extends BaseEntityBlock implements NetNode {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof RackBlockEntity be) {
-            player.openMenu(new SimpleMenuProvider((id, inv, p) -> new RackMenu(id, inv, be, be.statsData()),
+            player.openMenu(new SimpleMenuProvider((id, inv, p) -> new RackMenu(id, inv, be),
                     Component.translatable("block.barelystorage.server_rack")));
         }
         return InteractionResult.SUCCESS;

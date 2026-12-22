@@ -52,7 +52,16 @@ public class InterfaceMachine extends Machine {
         return items;
     }
 
+    /** Mode 1: a new job waits until the last one's ingredients are in the machine. */
+    @Override
+    protected int modes() {
+        return 2;
+    }
+
     public boolean canLoad(Pattern pattern, int runs, HolderLookup.Provider reg) {
+        if (!running() || mode() == 1 && !buffer.isEmpty()) {
+            return false;
+        }
         SimpleContainer copy = new SimpleContainer(9);
         for (int i = 0; i < 9; i++) {
             copy.setItem(i, buffer.getItem(i).copy());
@@ -83,6 +92,9 @@ public class InterfaceMachine extends Machine {
 
     @Override
     public void tick() {
+        if (!running()) {
+            return;
+        }
         int speed = speed();
         if (++age % Math.max(1, Settings.getInt("nodes.interval_ticks") / speed) != 0 || buffer.isEmpty()) {
             return;

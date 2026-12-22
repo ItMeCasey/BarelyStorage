@@ -4,6 +4,8 @@ import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.Panels;
 import com.itmecasey.barelycore.api.client.CoreButton;
 import com.itmecasey.barelycore.api.client.widget.GlyphButton;
+import com.itmecasey.barelycore.api.client.widget.ToggleGlyphButton;
+import com.itmecasey.barelycore.api.gui.Glyph;
 import com.itmecasey.barelycore.api.gui.GuiMath;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
@@ -46,6 +48,25 @@ final class Looks {
     static void bar(Canvas canvas, int x, int y, int width, int height, long part, long whole, int color) {
         canvas.fill(x, y, x + width, y + height, canvas.color(Color.TRACK));
         canvas.fill(x, y, x + GuiMath.filled(part, whole, width), y + height, color);
+    }
+
+    /** A heading from edge to edge, with a line after it and maybe a number at the right. */
+    static void head(Canvas canvas, String name, int y, Component right) {
+        Component text = Component.translatable("gui.barelystorage." + name);
+        int muted = canvas.color(Color.TEXT_MUTED);
+        canvas.text(text, 12, y, muted);
+        int end = 174;
+        if (right != null) {
+            right(canvas, right, 174, y, muted);
+            end -= canvas.textWidth(right) + 4;
+        }
+        canvas.fill(16 + canvas.textWidth(text), y + 4, end, y + 5, canvas.color(Color.BORDER));
+    }
+
+    /** Switches a filter between only these and all but these. */
+    static ToggleGlyphButton filterButton(int x, int y, BooleanSupplier denies, Runnable press) {
+        return new ToggleGlyphButton(x, y, GlyphButton.SIZE, denies, Glyph.FILTER_BLACKLIST, Glyph.FILTER_WHITELIST,
+                Component.translatable("gui.barelystorage.filter_deny"), Component.translatable("gui.barelystorage.filter_allow"), press);
     }
 
     /** A button with the picture of an item on it. */

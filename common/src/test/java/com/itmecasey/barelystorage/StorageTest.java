@@ -23,14 +23,14 @@ class StorageTest {
     /** A cartridge-backed provider with a priority, like a rack drive or a Storage Bus. */
     static final class Prov implements StorageProvider {
         final Cartridge c;
-        final Priority p;
+        final int p;
 
-        Prov(Tier t, Priority p) {
+        Prov(Tier t, int p) {
             this.c = new Cartridge(t);
             this.p = p;
         }
 
-        public Priority priority() {
+        public int priority() {
             return p;
         }
 
@@ -198,7 +198,7 @@ class StorageTest {
         long[] seen = {10};
         StoragePool pool = new StoragePool();
         pool.add(new StorageProvider() {
-            public Priority priority() {
+            public int priority() {
                 return Priority.NORMAL;
             }
 

@@ -74,6 +74,7 @@ public final class SelfTest {
             craftingAndHalt(new BlockPos(x, y + 6, z + 8));
             filtersAndUpgrades(new BlockPos(x, y + 12, z));
             TerminalTest.run(level, new BlockPos(x, y + 18, z));
+            SettingsTest.run(level, new BlockPos(x, y + 24, z));
             efficiency(new BlockPos(x, y + 24, z));
             occlusion();
             fiveParts(new BlockPos(x, y + 36, z));
@@ -229,8 +230,7 @@ public final class SelfTest {
         verdict("storage_bus_maps_chest_contents", seen == 10, "diamonds=" + seen);
         ItemStack took = net(p).extract(key(Items.DIAMOND), 3);
         verdict("extract_through_bus_leaves_chest_updated", took.getCount() == 3 && chest.countItem(Items.DIAMOND) == 7, "chest=" + chest.countItem(Items.DIAMOND));
-        bus.cyclePriority();
-        bus.cyclePriority();
+        bus.setPriority(5);
         net(p).insert(new ItemStack(Items.DIRT, 5));
         verdict("high_priority_bus_receives_first", chest.countItem(Items.DIRT) == 5, "dirt in chest=" + chest.countItem(Items.DIRT));
         clear(p.offset(-1, -1, -1), p.offset(5, 1, 1));

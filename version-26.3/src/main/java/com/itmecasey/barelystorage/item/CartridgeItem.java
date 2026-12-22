@@ -31,6 +31,12 @@ public class CartridgeItem extends Item {
         return tier;
     }
 
+    /** Named by its size, which the settings can change. */
+    @Override
+    public Component getName(ItemStack stack) {
+        return Component.translatable("item.barelystorage.drive", size(tier));
+    }
+
     /** Reads the contents of a cartridge stack. */
     public static Cartridge read(ItemStack stack, Tier tier) {
         Cartridge c = new Cartridge(tier);
@@ -52,6 +58,7 @@ public class CartridgeItem extends Item {
 
     /** Writes the contents of a cartridge into its stack. */
     public static void write(ItemStack stack, Cartridge c) {
+        DriveSettings settings = DriveSettings.of(stack);
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         for (Map.Entry<ItemKey, Long> e : c.view().entrySet()) {
@@ -65,6 +72,14 @@ public class CartridgeItem extends Item {
         tag.putLong("used", c.used());
         tag.putInt("types", c.types());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        settings.save(stack);
+    }
+
+    /** How full a drive is, from what is written on it: items, then types. */
+    public static long[] load(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CompoundTag tag = data == null ? new CompoundTag() : data.copyTag();
+        return new long[] {tag.getLongOr("used", 0L), tag.getIntOr("types", 0)};
     }
 
     @Override
@@ -80,6 +95,19 @@ public class CartridgeItem extends Item {
         }
         out.accept(Component.translatable("tooltip.barelystorage.cartridge_items", fmt(used), fmt(tier.capacity())));
         out.accept(Component.translatable("tooltip.barelystorage.cartridge_types", types, tier.maxTypes()));
+    }
+
+    /** The size a drive is named by, such as 8K or 128M. */
+    public static String size(Tier tier) {
+        long n = tier.capacity();
+        String[] units = {"", "K", "M", "G"};
+        int unit = 0;
+        double value = n;
+        while (value >= 1000 && unit < units.length - 1) {
+            value /= n % 1024 == 0 ? 1024 : 1000;
+            unit++;
+        }
+        return (value < 10 && value != Math.rint(value) ? String.format(java.util.Locale.ROOT, "%.1f", value) : Long.toString(Math.round(value))) + units[unit];
     }
 
     public static String fmt(long n) {

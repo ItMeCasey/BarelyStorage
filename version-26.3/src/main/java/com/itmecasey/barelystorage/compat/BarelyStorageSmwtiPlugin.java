@@ -72,7 +72,7 @@ public class BarelyStorageSmwtiPlugin implements ISmwtiPlugin {
 
     private static void machine(Consumer<Component> tooltip, Machine machine) {
         if (machine instanceof BusMachine bus) {
-            tooltip.accept(Component.translatable("smwti.barelystorage.priority", bus.priority().label()));
+            tooltip.accept(Component.translatable("smwti.barelystorage.priority", bus.priority()));
         } else if (machine instanceof InterfaceMachine feeder) {
             tooltip.accept(Component.translatable("smwti.barelystorage.buffer", feeder.waiting()));
         } else if (machine instanceof ImportMachine bus) {

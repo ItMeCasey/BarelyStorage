@@ -92,7 +92,7 @@ public class BarelyStorageJadePlugin implements IWailaPlugin {
     private static void machine(CompoundTag data, Machine machine) {
         if (machine instanceof BusMachine bus) {
             data.putString("kind", "bus");
-            data.putString("priority", bus.priority().label());
+            data.putString("priority", Integer.toString(bus.priority()));
         } else if (machine instanceof InterfaceMachine feeder) {
             data.putString("kind", "interface");
             data.putInt("items", feeder.waiting());

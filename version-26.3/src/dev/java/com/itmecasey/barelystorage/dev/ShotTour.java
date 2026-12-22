@@ -339,6 +339,10 @@ public final class ShotTour {
         then(2, () -> moveTo(new Vec3(0.5, y + 1.0, -2.0), new Vec3(0.5, y + 0.5, 0.5)));
         then(5, () -> open(new BlockPos(0, y, 0)));
         shoot("gui_rack", 30);
+        then(2, () -> rack(r -> r.devPick(0)));
+        shoot("gui_rack_drive", 10);
+        then(2, () -> rack(com.itmecasey.barelystorage.client.RackScreen::devQueue));
+        shoot("gui_rack_queue", 10);
         then(2, () -> close());
         // One terminal with every module.
         then(2, () -> onServer(server -> {
@@ -845,6 +849,14 @@ public final class ShotTour {
                 menu.broadcastChanges();
             }
         });
+    }
+
+    private static void rack(java.util.function.Consumer<com.itmecasey.barelystorage.client.RackScreen> with) {
+        if (Minecraft.getInstance().gui.screen() instanceof com.itmecasey.barelystorage.client.RackScreen screen) {
+            with.accept(screen);
+        } else {
+            LOGGER.error("BARELYSTORAGE-SHOTS no rack is open");
+        }
     }
 
     private static void terminal(java.util.function.Consumer<com.itmecasey.barelystorage.client.TerminalScreen> with) {

@@ -31,12 +31,6 @@ public final class ClientSettings {
         ClientSettings.sort = sort;
         ClientSettings.order = order;
         ClientSettings.view = view;
-        Ui.theme(theme == 1);
-    }
-
-    /** Called when a screen opens; the values are already in place, this only makes the theme current. */
-    public static void load() {
-        Ui.theme(theme == 1);
     }
 
     public static void save() {

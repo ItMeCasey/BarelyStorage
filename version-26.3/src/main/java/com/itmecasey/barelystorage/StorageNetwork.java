@@ -306,7 +306,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
                     for (int i = 0; r.online() && i < r.driveBays(); i++) {
                         Cartridge drive = r.cart(i);
                         if (drive != null) {
-                            pool.add(new DriveProvider(r, i, drive));
+                            pool.add(new DriveProvider(r, i, drive, r.driveSettings(i)));
                         }
                     }
                 }

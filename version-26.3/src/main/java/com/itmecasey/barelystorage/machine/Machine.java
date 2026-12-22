@@ -4,6 +4,7 @@ import com.itmecasey.barelystorage.ExternalInventory;
 import com.itmecasey.barelystorage.Inventories;
 import com.itmecasey.barelystorage.ItemKey;
 import com.itmecasey.barelystorage.Keys;
+import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.item.UpgradeItem;
 import com.itmecasey.barelystorage.menu.NodeMenu;
@@ -19,7 +20,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -54,9 +54,9 @@ public abstract class Machine {
     /** Cards that have no place here since a world was converted; they go to the network's storage. */
     private final List<ItemStack> returned = new ArrayList<>();
     public static final int MAX_ROWS = 5;
-    public static final int D_CAPACITY = 0;
-    public static final int D_FILTER = 1;
-    public static final int D_PRIORITY = 2;
+    private boolean denies;
+    private int redstone;
+    private int mode;
 
     public final SimpleContainer upgrades = new SimpleContainer(4) {
         @Override
@@ -153,35 +153,73 @@ public abstract class Machine {
         return keys;
     }
 
-    /** Values the menu shows: capacity cards, filter cards and the Storage Bus priority. */
-    public ContainerData menuData() {
-        return new ContainerData() {
-            @Override
-            public int get(int index) {
-                return switch (index) {
-                    case D_CAPACITY -> patternRows() - 1;
-                    case D_FILTER -> filterRows() - 1;
-                    default -> priorityOrdinal();
-                };
-            }
-
-            @Override
-            public void set(int index, int value) {
-            }
-
-            @Override
-            public int getCount() {
-                return 3;
-            }
-        };
+    /** Whether the filter lets an item through. An empty one lets everything through. */
+    public final boolean passes(ItemKey key, HolderLookup.Provider registries) {
+        Set<ItemKey> keys = filterKeys(registries);
+        return keys.isEmpty() || keys.contains(key) != denies;
     }
 
-    protected int priorityOrdinal() {
+    // ---- Settings ----
+
+    public static final int WITH_SIGNAL = 1;
+    public static final int WITHOUT_SIGNAL = 2;
+
+    /** Whether the filter names what is left out. */
+    public final boolean denies() {
+        return denies;
+    }
+
+    public final void setDenies(boolean denies) {
+        this.denies = denies;
+        configured();
+    }
+
+    /** 0 ignores redstone, {@link #WITH_SIGNAL} and {@link #WITHOUT_SIGNAL} wait for it. */
+    public final int redstone() {
+        return redstone;
+    }
+
+    public final void setRedstone(int redstone) {
+        this.redstone = Math.floorMod(redstone, 3);
+        configured();
+    }
+
+    /** Whether redstone lets it work. */
+    public final boolean running() {
+        return redstone == 0 || site != null && site.level() != null && site.level().hasNeighborSignal(site.pos()) == (redstone == WITH_SIGNAL);
+    }
+
+    /** One choice of its own that some machines have. */
+    public final int mode() {
+        return mode;
+    }
+
+    public final void setMode(int mode) {
+        this.mode = Math.floorMod(mode, modes());
+        configured();
+    }
+
+    protected int modes() {
+        return 1;
+    }
+
+    public int priority() {
         return 0;
+    }
+
+    public void setPriority(int wanted) {
+    }
+
+    /** Items a second at its speed. */
+    public final int rate() {
+        return 20 * Settings.getInt("nodes.items_per_move") * speed() / Math.max(1, Settings.getInt("nodes.interval_ticks") / speed());
     }
 
     public void save(ValueOutput output) {
         output.putInt("format", FORMAT);
+        output.putBoolean("denies", denies);
+        output.putInt("redstone", redstone);
+        output.putInt("mode", mode);
         save(output, "upgrades", upgrades);
         save(output, "filter", filter);
         if (!returned.isEmpty()) {
@@ -191,6 +229,9 @@ public abstract class Machine {
     }
 
     public void load(ValueInput input) {
+        denies = input.getBooleanOr("denies", false);
+        redstone = Math.floorMod(input.getIntOr("redstone", 0), 3);
+        mode = Math.floorMod(input.getIntOr("mode", 0), modes());
         load(input, "upgrades", upgrades);
         load(input, "filter", filter);
         returned.clear();
