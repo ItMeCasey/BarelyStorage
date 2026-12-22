@@ -1,46 +1,83 @@
 package com.itmecasey.barelystorage.menu;
 
 import com.itmecasey.barelystorage.block.TerminalBlock;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
 
-/** Opens a terminal at the height (5, 7 or 9 rows) the player chose last. */
+/** Opens terminals. */
 public final class TerminalMenus {
-    private static final Map<UUID, Integer> HEIGHT = new HashMap<>();
-
     private TerminalMenus() {
     }
 
-    public static void setHeight(ServerPlayer player, int index) {
-        HEIGHT.put(player.getUUID(), Math.max(0, Math.min(2, index)));
+    public static void open(ServerPlayer player, TerminalHost host) {
+        TerminalTab tab = host.tab().in(host.modules()) ? host.tab() : TerminalTab.ITEMS;
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new TerminalMenu(id, inventory, host), tab.title()));
     }
 
-    public static void open(ServerPlayer player, Level level, BlockPos pos, TerminalMenu.Kind kind) {
-        int rows = TerminalMenu.ROWS[HEIGHT.getOrDefault(player.getUUID(), 0)];
-        String name = switch (kind) {
-            case STORAGE -> "block.barelystorage.storage_terminal";
-            case CRAFTING -> "block.barelystorage.crafting_terminal";
-            case PATTERN -> "block.barelystorage.pattern_terminal";
-        };
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new TerminalMenu(kind, rows, id, inv, level, pos), Component.translatable(name)));
-    }
-
-    public static void open(ServerPlayer player, Level level, BlockPos pos, TerminalBlock.Kind kind) {
-        switch (kind) {
-            case STORAGE -> open(player, level, pos, TerminalMenu.Kind.STORAGE);
-            case CRAFTING -> open(player, level, pos, TerminalMenu.Kind.CRAFTING);
-            case PATTERN -> open(player, level, pos, TerminalMenu.Kind.PATTERN);
-            case QUEUE -> openQueue(player, level, pos);
+    /** A terminal of an older version that is still a block. */
+    public static void open(ServerPlayer player, Level level, BlockPos pos, TerminalTab tab) {
+        SimpleContainer modules = new SimpleContainer(TerminalTab.MODULES);
+        if (tab != TerminalTab.ITEMS) {
+            modules.setItem(0, tab.moduleStack());
         }
+        open(player, new Old(level, pos, modules, tab, level.getBlockState(pos).getBlock()));
     }
 
-    public static void openQueue(ServerPlayer player, Level level, BlockPos pos) {
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new QueueMenu(id, inv, level, pos), Component.translatable("block.barelystorage.queue_terminal")));
+    private static final class Old implements TerminalHost {
+        private final Level level;
+        private final BlockPos pos;
+        private final Container modules;
+        private final Block block;
+        private TerminalTab tab;
+
+        Old(Level level, BlockPos pos, Container modules, TerminalTab tab, Block block) {
+            this.level = level;
+            this.pos = pos;
+            this.modules = modules;
+            this.tab = tab;
+            this.block = block;
+        }
+
+        @Override
+        public Level level() {
+            return level;
+        }
+
+        @Override
+        public BlockPos pos() {
+            return pos;
+        }
+
+        @Override
+        public Container modules() {
+            return modules;
+        }
+
+        @Override
+        public boolean fixed() {
+            return true;
+        }
+
+        @Override
+        public TerminalTab tab() {
+            return tab;
+        }
+
+        @Override
+        public void setTab(TerminalTab tab) {
+            this.tab = tab;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return block instanceof TerminalBlock && level.getBlockState(pos).is(block) && player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0;
+        }
     }
 }

@@ -9,6 +9,7 @@ import com.itmecasey.barelycore.api.pipe.PipeNetworks;
 import com.itmecasey.barelycore.api.storage.BarelyCoreEnergyCapabilities;
 import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
+import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.script.ScriptBridge;
 import net.minecraft.world.item.ItemStack;
 
@@ -23,6 +24,7 @@ public final class StorageMod {
         BarelyStorage.init(() -> BarelyCoreMods.gameDir().resolve("config"));
         StorageConfig.register();
         ModContent.init();
+        TerminalPackets.register();
         BarelyCoreStorages.exposeEnergyStorage(ModContent.RACK, (rack, side) -> new RackEnergy(rack));
         Inventories.loaderFinder = (level, pos, face) -> {
             BarelyCoreItemStorage items = BarelyCoreTransfers.items(level, pos, face);

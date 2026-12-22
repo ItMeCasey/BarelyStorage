@@ -15,8 +15,13 @@ import java.util.function.Supplier;
  * ranges and descriptions. The loaded values are pushed out whenever a file loads or reloads.
  */
 public final class StorageConfig {
+    private static final String PINS = "pins";
     /** Set by the client: takes the loaded values in the order of {@link ConfigMigration#CLIENT}. */
     public static Consumer<int[]> clientLoaded = values -> {
+    };
+
+    /** Set by the client: takes the pinned items. */
+    public static Consumer<List<String>> pinsLoaded = pins -> {
     };
 
     private StorageConfig() {
@@ -48,7 +53,21 @@ public final class StorageConfig {
                 builder.pop();
             }
         });
-        builder.onChange(() -> loaded.accept(values)).register();
+        Supplier<List<String>> pins = side == BarelyCoreConfigs.Side.CLIENT ? builder.comment("Items pinned in terminals.").define(PINS, List.of()) : null;
+        builder.onChange(() -> {
+            loaded.accept(values);
+            if (pins != null) {
+                pinsLoaded.accept(List.copyOf(pins.get()));
+            }
+        }).register();
+    }
+
+    public static void storePins(List<String> pins) {
+        for (ConfigEntry entry : BarelyCoreConfigs.entries(BarelyStorage.MODID)) {
+            if (entry.file().equals(ConfigMigration.CLIENT_TOML) && entry.name().equals(PINS) && entry.editable() && !entry.value().equals(pins)) {
+                entry.set(pins);
+            }
+        }
     }
 
     /** Stores the client values, in the order of {@link ConfigMigration#CLIENT}. */

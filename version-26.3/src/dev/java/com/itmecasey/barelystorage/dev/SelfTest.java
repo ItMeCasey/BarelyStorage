@@ -73,7 +73,7 @@ public final class SelfTest {
             furnaceProcessing(new BlockPos(x, y + 6, z));
             craftingAndHalt(new BlockPos(x, y + 6, z + 8));
             filtersAndUpgrades(new BlockPos(x, y + 12, z));
-            terminalClicks(new BlockPos(x, y + 18, z));
+            TerminalTest.run(level, new BlockPos(x, y + 18, z));
             efficiency(new BlockPos(x, y + 24, z));
             occlusion();
             fiveParts(new BlockPos(x, y + 36, z));
@@ -92,11 +92,11 @@ public final class SelfTest {
 
     // ---- helpers ----
 
-    private static void place(BlockPos pos, String block) {
+    static void place(BlockPos pos, String block) {
         level.setBlock(pos, ModContent.blocks().get(block).defaultBlockState(), 3);
     }
 
-    private static void placeNode(BlockPos pos, String block, Direction facing) {
+    static void placeNode(BlockPos pos, String block, Direction facing) {
         if (!(level.getBlockEntity(pos) instanceof StoragePipeBlockEntity)) {
             place(pos, ModContent.PIPE);
         }
@@ -105,7 +105,7 @@ public final class SelfTest {
 
     /** The machine on one side of a pipe. */
     @SuppressWarnings("unchecked")
-    private static <M extends Machine> M machine(BlockPos pos, Direction side) {
+    static <M extends Machine> M machine(BlockPos pos, Direction side) {
         return (M) ((MachinePart) ((StoragePipeBlockEntity) level.getBlockEntity(pos)).parts().get(side)).machine();
     }
 
@@ -117,16 +117,16 @@ public final class SelfTest {
         return assembler;
     }
 
-    private static RackBlockEntity rack(BlockPos pos) {
+    static RackBlockEntity rack(BlockPos pos) {
         place(pos, "server_rack");
         return (RackBlockEntity) level.getBlockEntity(pos);
     }
 
-    private static void tick(RackBlockEntity r) {
+    static void tick(RackBlockEntity r) {
         RackBlockEntity.serverTick(level, r.getBlockPos(), level.getBlockState(r.getBlockPos()), r);
     }
 
-    private static ItemKey key(net.minecraft.world.item.Item item) {
+    static ItemKey key(net.minecraft.world.item.Item item) {
         return Keys.of(new ItemStack(item), level.registryAccess());
     }
 
@@ -134,13 +134,13 @@ public final class SelfTest {
         return StorageNetwork.find(level, pos);
     }
 
-    private static void clear(BlockPos from, BlockPos to) {
+    static void clear(BlockPos from, BlockPos to) {
         for (BlockPos p : BlockPos.betweenClosed(from, to)) {
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         }
     }
 
-    private static void verdict(String name, boolean ok, String detail) {
+    static void verdict(String name, boolean ok, String detail) {
         if (ok) {
             LOGGER.info("SELFTEST PASS {} ({})", name, detail);
         } else {
@@ -236,7 +236,7 @@ public final class SelfTest {
         clear(p.offset(-1, -1, -1), p.offset(5, 1, 1));
     }
 
-    private static Pattern pattern(Pattern.Kind kind, ItemStack out, ItemStack... in) {
+    static Pattern pattern(Pattern.Kind kind, ItemStack out, ItemStack... in) {
         List<Pattern.Stack> inputs = new java.util.ArrayList<>();
         for (ItemStack s : in) {
             inputs.add(new Pattern.Stack(Keys.of(s, level.registryAccess()), s.getCount()));
@@ -244,7 +244,7 @@ public final class SelfTest {
         return new Pattern(kind, inputs, List.of(new Pattern.Stack(Keys.of(out, level.registryAccess()), out.getCount())));
     }
 
-    private static ItemStack encoded(Pattern p) {
+    static ItemStack encoded(Pattern p) {
         ItemStack s = new ItemStack(ModContent.item(p.kind() == Pattern.Kind.CRAFTING ? "crafting_pattern" : "processing_pattern"));
         PatternItem.write(s, p);
         return s;
@@ -288,55 +288,6 @@ public final class SelfTest {
                         + " steps=" + (r.scheduler().jobs().isEmpty() ? "-" : r.scheduler().jobs().get(0).steps.get(0).pending + "/" + r.scheduler().jobs().get(0).steps.get(0).active)
                         + " err=" + r.scheduler().lastError());
         clear(p.offset(-1, -2, -1), p.offset(4, 2, 2));
-    }
-
-    /** Clicks the Storage Terminal list the way a player does and checks the network really loses what the player gains. */
-    private static void terminalClicks(BlockPos p) {
-        clear(p.offset(-1, -1, -2), p.offset(4, 1, 2));
-        RackBlockEntity r = rack(p);
-        r.drives.setItem(0, cart("cartridge_gold"));
-        r.setEnergy(r.maxEnergy());
-        place(p.east(), "storage_terminal");
-        tick(r);
-        net(p).insert(new ItemStack(Items.COBBLESTONE, 100));
-        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "selftest"), net.minecraft.server.level.ClientInformation.createDefault());
-        com.itmecasey.barelystorage.menu.TerminalMenu menu = new com.itmecasey.barelystorage.menu.TerminalMenu(com.itmecasey.barelystorage.menu.TerminalMenu.Kind.STORAGE, 5, 1,
-                player.getInventory(), level, p.east());
-        menu.broadcastChanges();
-        int slot = -1;
-        for (int i = 0; i < menu.viewSlots(); i++) {
-            if (menu.slots.get(i).getItem().is(Items.COBBLESTONE)) {
-                slot = i;
-            }
-        }
-        verdict("terminal_list_shows_the_stored_item", slot >= 0 && menu.countAt(slot) == 100, "slot=" + slot + " shown=" + (slot >= 0 ? menu.countAt(slot) : -1) + " pool=" + net(p).pool().count(key(Items.COBBLESTONE)));
-        long before = net(p).pool().count(key(Items.COBBLESTONE));
-        menu.clicked(slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
-        long afterShift = net(p).pool().count(key(Items.COBBLESTONE));
-        int held = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).is(Items.COBBLESTONE)) {
-                held += player.getInventory().getItem(i).getCount();
-            }
-        }
-        verdict("shift_click_takes_a_stack_out_of_the_network", before - afterShift == 64 && held == 64, "network " + before + " -> " + afterShift + ", player holds " + held);
-        menu.clicked(slot, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
-        long afterClick = net(p).pool().count(key(Items.COBBLESTONE));
-        verdict("single_click_takes_one_item_out_of_the_network", afterShift - afterClick == 1 && menu.getCarried().getCount() == 1,
-                "network " + afterShift + " -> " + afterClick + ", carried " + menu.getCarried().getCount());
-        menu.broadcastChanges();
-        ItemStack driveStack = r.drives.getItem(0);
-        long inItem = com.itmecasey.barelystorage.item.CartridgeItem.read(driveStack, ((com.itmecasey.barelystorage.item.CartridgeItem) driveStack.getItem()).tier()).count(key(Items.COBBLESTONE));
-        int shownNow = 0;
-        for (int i = 0; i < menu.viewSlots(); i++) {
-            if (menu.slots.get(i).getItem().is(Items.COBBLESTONE)) {
-                shownNow += (int) menu.countAt(i);
-            }
-        }
-        verdict("taken_items_are_gone_from_the_cartridge_item_and_the_list", inItem == afterClick && shownNow == afterClick,
-                "item=" + inItem + " pool=" + afterClick + " listShows=" + shownNow);
-        clear(p.offset(-1, -1, -2), p.offset(4, 1, 2));
     }
 
     private static void scriptApi(BlockPos p) {
@@ -530,7 +481,8 @@ public final class SelfTest {
         placeNode(p, "export_node", Direction.NORTH);
         placeNode(p, "storage_bus", Direction.SOUTH);
         placeNode(p, "interface_node", Direction.UP);
-        placeNode(p, "crafting_terminal", Direction.DOWN);
+        placeNode(p, "storage_terminal", Direction.DOWN);
+        ((com.itmecasey.barelystorage.pipe.TerminalPart) ((StoragePipeBlockEntity) level.getBlockEntity(p)).parts().get(Direction.DOWN)).with(com.itmecasey.barelystorage.menu.TerminalTab.CRAFTING);
         tick(r);
         net.minecraft.world.Container in = (net.minecraft.world.Container) level.getBlockEntity(p.east());
         net.minecraft.world.Container out = (net.minecraft.world.Container) level.getBlockEntity(p.north());
@@ -573,7 +525,8 @@ public final class SelfTest {
             item.discard();
         }
         Map<String, Integer> wanted = new java.util.TreeMap<>(Map.of("rack_bus_cable", 1, "import_node", 1, "export_node", 1, "storage_bus", 1, "interface_node", 1,
-                "crafting_terminal", 1, "upgrade_speed", 2, "processing_pattern", 1));
+                "storage_terminal", 1, "upgrade_speed", 2, "processing_pattern", 1));
+        wanted.put("crafting_module", 1);
         verdict("breaking_the_pipe_drops_every_part_and_card_once", dropped.equals(wanted), dropped.toString());
         clear(p.offset(-2, -2, -2), p.offset(3, 2, 2));
     }

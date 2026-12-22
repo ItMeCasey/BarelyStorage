@@ -41,7 +41,7 @@ public final class CraftScheduler {
             this.height = height;
         }
 
-        boolean done() {
+        public boolean done() {
             return pending == 0 && active == 0;
         }
     }
@@ -54,12 +54,32 @@ public final class CraftScheduler {
         public final List<StepState> steps = new ArrayList<>();
         public State state = State.QUEUED;
         public String error = "";
+        /** Set aside by a player: the jobs after it go first. What it already started still finishes. */
+        public boolean paused;
 
         Job(int id, ItemKey target, long amount, CraftPlan plan) {
             this.id = id;
             this.target = target;
             this.amount = amount;
             this.plan = plan;
+        }
+
+        /** Runs that are finished, and all runs, of all steps. */
+        public int runsDone() {
+            return steps.stream().mapToInt(s -> s.total - s.pending - s.active).sum();
+        }
+
+        public int runs() {
+            return steps.stream().mapToInt(s -> s.total).sum();
+        }
+
+        /** How many of the wanted item are made. */
+        public long made() {
+            long n = 0;
+            for (StepState s : steps) {
+                n += (long) (s.total - s.pending - s.active) * s.pattern.outputCount(target);
+            }
+            return Math.min(amount, n);
         }
 
         public int stepsDone() {
@@ -96,7 +116,59 @@ public final class CraftScheduler {
     }
 
     public boolean halted() {
-        return !queue.isEmpty() && queue.get(0).state == State.HALTED;
+        Job head = head();
+        return head != null && head.state == State.HALTED;
+    }
+
+    /** The job whose turn it is: the first that is not paused, or null. */
+
+    public Job head() {
+        for (Job job : queue) {
+            if (!job.paused) {
+                return job;
+            }
+        }
+        return null;
+    }
+
+    private Job job(int id) {
+        for (Job job : queue) {
+            if (job.id == id) {
+                return job;
+            }
+        }
+        return null;
+    }
+
+    public void pause(int id, boolean paused) {
+        Job job = job(id);
+        if (job != null) {
+            job.paused = paused;
+            settle();
+        }
+    }
+
+    /** Moves a job one place forward. */
+    public void raise(int id) {
+        int at = queue.indexOf(job(id));
+        if (at > 0) {
+            queue.add(at - 1, queue.remove(at));
+            settle();
+        }
+    }
+
+    /** Only the job whose turn it is runs or is stuck; the others wait. */
+    private void settle() {
+        Job head = head();
+        for (Job job : queue) {
+            if (job != head && (job.state == State.RUNNING || job.state == State.HALTED)) {
+                job.state = State.QUEUED;
+                job.error = "";
+            }
+        }
+        if (head == null || head.state != State.HALTED) {
+            lastError = "";
+        }
     }
 
     /** Queues a job. The plan is made from the current stock; a plan that cannot be made returns it with its error and queues nothing. */
@@ -118,17 +190,17 @@ public final class CraftScheduler {
             job.steps.add(new StepState(s.pattern, s.runs, s.runs, 0, 0, deps, s.height));
         }
         queue.add(job);
-        if (queue.size() == 1) {
+        if (head() == job) {
             validateHead(host);
         }
         return plan;
     }
 
     private void validateHead(Host host) {
-        if (queue.isEmpty()) {
+        Job head = head();
+        if (head == null) {
             return;
         }
-        Job head = queue.get(0);
         if (head.plan.fits(hardware)) {
             if (head.state == State.HALTED) {
                 host.log("Queue resumed: hardware now fits job " + head.id);
@@ -154,19 +226,16 @@ public final class CraftScheduler {
     }
 
     public void cancel(int id) {
-        boolean wasHead = !queue.isEmpty() && queue.get(0).id == id;
         queue.removeIf(j -> j.id == id);
-        if (wasHead) {
-            lastError = "";
-        }
+        settle();
     }
 
     /** One scheduler step; call every few ticks. */
     public void tick(Host host) {
-        if (queue.isEmpty()) {
+        Job head = head();
+        if (head == null) {
             return;
         }
-        Job head = queue.get(0);
         if (head.state == State.QUEUED) {
             validateHead(host);
         }
@@ -175,7 +244,7 @@ public final class CraftScheduler {
         }
         if (head.finished()) {
             head.state = State.DONE;
-            queue.remove(0);
+            queue.remove(head);
             lastError = "";
             if (!queue.isEmpty()) {
                 validateHead(host);
@@ -222,32 +291,30 @@ public final class CraftScheduler {
 
     /** An Assembler finished {@code runs} runs of a crafting pattern (its outputs are already in the network). */
     public void completed(Pattern pattern, int runs) {
-        if (queue.isEmpty()) {
-            return;
-        }
-        for (StepState s : queue.get(0).steps) {
-            if (s.pattern.equals(pattern) && s.active > 0) {
-                s.active = Math.max(0, s.active - runs);
-                return;
+        for (Job job : queue) {
+            for (StepState s : job.steps) {
+                if (s.pattern.equals(pattern) && s.active > 0) {
+                    s.active = Math.max(0, s.active - runs);
+                    return;
+                }
             }
         }
     }
 
     /** Items of {@code key} arrived in the network from an Import Node; they finish runs of processing steps that make that item. */
     public void imported(ItemKey key, long amount) {
-        if (queue.isEmpty()) {
-            return;
-        }
-        for (StepState s : queue.get(0).steps) {
-            if (s.pattern.kind() == Pattern.Kind.PROCESSING && s.active > 0 && s.pattern.makes(key)) {
-                s.seen += amount;
-                int per = Math.max(1, s.pattern.outputCount(key));
-                int runs = (int) Math.min(s.active, s.seen / per);
-                if (runs > 0) {
-                    s.active -= runs;
-                    s.seen -= (long) runs * per;
+        for (Job job : queue) {
+            for (StepState s : job.steps) {
+                if (s.pattern.kind() == Pattern.Kind.PROCESSING && s.active > 0 && s.pattern.makes(key)) {
+                    s.seen += amount;
+                    int per = Math.max(1, s.pattern.outputCount(key));
+                    int runs = (int) Math.min(s.active, s.seen / per);
+                    if (runs > 0) {
+                        s.active -= runs;
+                        s.seen -= (long) runs * per;
+                    }
+                    return;
                 }
-                return;
             }
         }
     }
@@ -259,7 +326,7 @@ public final class CraftScheduler {
         out.add("Q\t" + nextId + "\t" + lastError.replace('\t', ' '));
         for (Job j : queue) {
             out.add("J\t" + j.id + "\t" + j.target.encode() + "\t" + j.amount + "\t" + j.state.name() + "\t" + j.plan.depth + "\t"
-                    + j.plan.parallelism + "\t" + j.plan.ram + "\t" + j.error.replace('\t', ' '));
+                    + j.plan.parallelism + "\t" + j.plan.ram + "\t" + j.error.replace('\t', ' ') + "\t" + (j.paused ? 1 : 0));
             for (StepState s : j.steps) {
                 StringBuilder deps = new StringBuilder();
                 for (int d : s.deps) {
@@ -297,6 +364,7 @@ public final class CraftScheduler {
                     job = new Job(Integer.parseInt(f[1]), target, amount, plan);
                     job.state = State.valueOf(f[4]);
                     job.error = f.length > 8 ? f[8] : "";
+                    job.paused = f.length > 9 && f[9].equals("1");
                     queue.add(job);
                 }
                 case "S" -> {
@@ -319,8 +387,6 @@ public final class CraftScheduler {
             }
         }
         // A loaded RUNNING head waits for the next tick; a HALTED head is revalidated when the hardware is set.
-        if (!queue.isEmpty() && queue.get(0).state == State.DONE) {
-            queue.remove(0);
-        }
+        queue.removeIf(j -> j.state == State.DONE);
     }
 }

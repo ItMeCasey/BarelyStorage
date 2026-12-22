@@ -62,6 +62,11 @@ public final class StoragePool {
         return totals.getOrDefault(key, 0L);
     }
 
+    /** The storage that holds some of it. */
+    public List<StorageProvider> holders(ItemKey key) {
+        return providers.stream().filter(p -> p.count(key) > 0).toList();
+    }
+
     /** Looks again at the storage that others can change too. */
     public void refresh(long now, boolean force) {
         for (StorageProvider p : providers) {

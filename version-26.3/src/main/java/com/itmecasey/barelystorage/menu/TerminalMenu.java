@@ -1,27 +1,31 @@
 package com.itmecasey.barelystorage.menu;
 
+import com.itmecasey.barelycore.api.layout.Rect;
+import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelystorage.CraftPlan;
 import com.itmecasey.barelystorage.ItemKey;
 import com.itmecasey.barelystorage.Keys;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
+import com.itmecasey.barelystorage.ScriptEvents;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
+import java.util.function.Consumer;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -39,459 +43,517 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The terminals that show the network's items: Storage Terminal, Crafting Terminal (adds a 3x3 grid that crafts from the network and
- * your inventory) and Pattern Terminal (adds the grid, outputs and blank pattern slots for encoding). The visible rows of items are
- * a read-only container the server refills and Minecraft syncs like any inventory (counts may exceed a stack), so no custom packets
- * are needed. Scrolling, sort, view, search, craft requests and grid fills arrive as menu button ids.
+ * A terminal: the network's items, a crafting grid, a workbench for patterns and the crafting queue, one page for each module in
+ * it. The items are not slots: {@link ItemSync} tells the client about them, which searches and sorts them itself.
  */
 public class TerminalMenu extends StorageMenu {
-    public enum Kind { STORAGE, CRAFTING, PATTERN }
-
-    public static final int COLS = 9;
-    public static final int LIST_X = 8;
-    public static final int LIST_Y = 34;
-    public static final int[] ROWS = {5, 7, 9};
-    // Menu button ids.
-    public static final int BTN_CLEAR = 4;
-    public static final int BTN_BACKSPACE = 5;
-    public static final int BTN_CHAR = 100000;
-    public static final int BTN_SCROLL = 200000;
-    public static final int BTN_SORT = 300000;
-    public static final int BTN_ORDER = 300010;
-    public static final int BTN_VIEW = 300020;
-    public static final int BTN_HEIGHT = 300030;
-    public static final int BTN_MODE = 400000;
-    public static final int BTN_TAGS = 400001;
-    public static final int BTN_ENCODE = 400002;
-    public static final int BTN_GRID_CLEAR = 400003;
-    /** Fills a grid slot: BTN_SET + slot * 10000 + item registry id (0 clears it). */
-    public static final int BTN_SET = 5000000;
-    public static final int BTN_CRAFT = 1000000;
-    // Sort methods and views.
-    public static final int SORT_QUANTITY = 0;
-    public static final int SORT_MOD = 1;
-    public static final int SORT_NAME = 2;
-    public static final int VIEW_BOTH = 0;
-    public static final int VIEW_AVAILABLE = 1;
-    public static final int VIEW_CRAFTABLE = 2;
     public static final int GRID = 9;
-    public static final int OUTS = 3;
+    public static final int OUTPUTS = 6;
+    // Slots, in order.
+    public static final int CRAFT = 0;
+    public static final int RESULT = CRAFT + GRID;
+    public static final int INPUT = RESULT + 1;
+    public static final int OUTPUT = INPUT + GRID;
+    public static final int BLANK = OUTPUT + OUTPUTS;
+    public static final int ENCODED = BLANK + 1;
+    public static final int MODULE = ENCODED + 1;
+    public static final int PLAYER = MODULE + TerminalTab.MODULES;
+    // Buttons.
+    public static final int SHOW = 0;
+    public static final int CLEAR = 10;
+    public static final int SAVE = 11;
+    public static final int SUBSTITUTES = 12;
+    public static final int MAKES_CRAFTING = 20;
+    public static final int MAKES_PROCESSING = 21;
+    // Numbers the client is told.
+    private static final int TAB = 0;
+    private static final int ONLINE = 1;
+    private static final int FILLED = 2;
+    private static final int PROCESSING = 3;
+    private static final int TAGS = 4;
+    private static final int READY = 5;
+    private static final int LACKS = 6;
+    private static final int NUMBERS = LACKS + 1;
+    /** Size of the window without the rows of items, and its width. */
+    public static final int WIDTH = 186;
+    public static final int FIXED_HEIGHT = 209;
+    public static final int LIST_TOP = 57;
+    public static final UpgradeStripLayout STRIP = UpgradeStripLayout.beside(WIDTH, TerminalTab.MODULES);
 
-    private static final Map<ItemKey, String> NAMES = new HashMap<>();
-
-    private record Entry(ItemKey key, long count, boolean craftable, String name) {
-    }
-
-    private final Kind kind;
-    private final int rows;
-    private final int view;
     @Nullable
-    private final Level level;
-    @Nullable
-    private final BlockPos pos;
-    private final Container list;
-    private final ContainerData data;
-    private final ItemKey[] slotKeys;
-    private final Container grid = new SimpleContainer(GRID);
-    private final Container outs = new SimpleContainer(OUTS);
-    private final Container result = new SimpleContainer(1);
-    private final Container blank = new SimpleContainer(1) {
-        @Override
-        public boolean canPlaceItem(int slot, ItemStack stack) {
-            return stack.getItem() instanceof PatternItem p && p.type() == PatternItem.Type.BLANK;
-        }
-    };
+    private final TerminalHost host;
+    private final Player owner;
+    private final ContainerData data = new SimpleContainerData(NUMBERS);
+    private final Container modules;
+    private final Container craft = new SimpleContainer(GRID);
+    private final Container crafted = new SimpleContainer(1);
+    private final Container inputs = new SimpleContainer(GRID);
+    private final Container outputs = new SimpleContainer(OUTPUTS);
+    private final Container blank = new SimpleContainer(1);
     private final Container encoded = new SimpleContainer(1);
     @Nullable
     private RecipeHolder<CraftingRecipe> recipe;
-    private String query = "";
-    private int scroll;
-    private int sort;
-    private int order;
-    private int viewMode;
-    private boolean processing;
-    private boolean tags;
-    private long lastRefresh = -1000;
-    private boolean dirty = true;
-    public final int playerY;
-    public final int extrasY;
-    public final int resultSlot;
-    public final int firstPlayerSlot;
+    private final ItemSync sync = new ItemSync();
+    private final TerminalItems shown = new TerminalItems();
+    private Consumer<CustomPacketPayload> out;
+    private int watched;
+    private int age;
+    @Nullable
+    private TerminalPackets.Do preview;
 
     /** Client side. */
-    public TerminalMenu(Kind kind, int rows, int id, Inventory inventory) {
-        this(kind, rows, id, inventory, null, null);
+    public TerminalMenu(int id, Inventory inventory) {
+        this(id, inventory, null);
     }
 
-    /** Server side. */
-    public TerminalMenu(Kind kind, int rows, int id, Inventory inventory, @Nullable Level level, @Nullable BlockPos pos) {
-        super(ModContent.terminalMenu(kind, rows), id);
-        this.kind = kind;
-        this.rows = rows;
-        this.view = rows * COLS;
-        this.level = level;
-        this.pos = pos;
-        this.list = new SimpleContainer(view);
-        this.data = new SimpleContainerData(view * 3 + 24);
-        this.slotKeys = new ItemKey[view];
-        for (int row = 0; row < rows; row++) {
-            for (int col = 0; col < COLS; col++) {
-                addSlot(new Slot(list, col + row * COLS, LIST_X + col * 18, LIST_Y + row * 18) {
-                    @Override
-                    public boolean mayPlace(ItemStack stack) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean mayPickup(Player player) {
-                        return false;
-                    }
-                });
-            }
-        }
-        this.extrasY = LIST_Y + rows * 18 + 8;
-        int resultIndex = -1;
-        if (kind == Kind.CRAFTING) {
-            for (int r = 0; r < 3; r++) {
-                for (int c = 0; c < 3; c++) {
-                    addSlot(new GhostSlot(grid, c + r * 3, 30 + c * 18, extrasY + r * 18));
-                }
-            }
-            resultIndex = slots.size();
-            addSlot(new Slot(result, 0, 124, extrasY + 18) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-
-                @Override
-                public boolean mayPickup(Player player) {
-                    return false;
-                }
-            });
-        } else if (kind == Kind.PATTERN) {
-            for (int r = 0; r < 3; r++) {
-                for (int c = 0; c < 3; c++) {
-                    addSlot(new GhostSlot(grid, c + r * 3, 8 + c * 18, extrasY + r * 18));
-                }
-            }
-            for (int i = 0; i < OUTS; i++) {
-                addSlot(new GhostSlot(outs, i, 78, extrasY + i * 18));
-            }
-            resultIndex = slots.size();
-            addSlot(new Slot(result, 0, 104, extrasY + 18) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-
-                @Override
-                public boolean mayPickup(Player player) {
-                    return false;
-                }
-            });
-            addSlot(new Slot(blank, 0, 142, extrasY) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return container.canPlaceItem(0, stack);
-                }
-            });
-            addSlot(new Slot(encoded, 0, 142, extrasY + 36) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-            });
-        }
-        this.resultSlot = resultIndex;
-        int extraHeight = kind == Kind.STORAGE ? 0 : kind == Kind.CRAFTING ? 58 : 86;
-        this.playerY = LIST_Y + rows * 18 + 16 + extraHeight;
-        this.firstPlayerSlot = slots.size();
+    public TerminalMenu(int id, Inventory inventory, @Nullable TerminalHost host) {
+        super(ModContent.TERMINAL_MENU.get(), id);
+        this.host = host;
         this.owner = inventory.player;
-        playerSlots(inventory, 8, playerY);
+        this.modules = host == null ? new SimpleContainer(TerminalTab.MODULES) : host.modules();
+        this.out = payload -> {
+            if (owner instanceof ServerPlayer player) {
+                BarelyCorePayloads.sendToPlayer(player, payload);
+            }
+        };
+        for (int i = 0; i < GRID; i++) {
+            addSlot(new Cell(Use.GHOST, TerminalTab.CRAFTING, craft, i));
+        }
+        addSlot(new Cell(Use.SHOWN, TerminalTab.CRAFTING, crafted, 0));
+        for (int i = 0; i < GRID; i++) {
+            addSlot(new Cell(Use.GHOST, TerminalTab.PATTERN, inputs, i));
+        }
+        for (int i = 0; i < OUTPUTS; i++) {
+            addSlot(new Cell(Use.GHOST, TerminalTab.PATTERN, outputs, i));
+        }
+        addSlot(new Cell(Use.BLANK, TerminalTab.PATTERN, blank, 0));
+        addSlot(new Cell(Use.TAKEN, TerminalTab.PATTERN, encoded, 0));
+        for (int i = 0; i < TerminalTab.MODULES; i++) {
+            addSlot(new Cell(Use.MODULE, null, modules, i));
+        }
+        for (int i = 0; i < 36; i++) {
+            addSlot(new Cell(Use.PLAYER, null, inventory, i < 27 ? i + 9 : i - 27));
+        }
+        layout(5);
         addDataSlots(data);
+        if (host != null) {
+            data.set(TAB, (host.tab().in(modules) ? host.tab() : TerminalTab.ITEMS).ordinal());
+        }
     }
 
-    public Kind kind() {
-        return kind;
+    private enum Use { GHOST, SHOWN, BLANK, TAKEN, MODULE, PLAYER }
+
+    /** A slot that is only there on its page. */
+    private final class Cell extends Slot {
+        private final Use use;
+        @Nullable
+        private final TerminalTab page;
+
+        Cell(Use use, @Nullable TerminalTab page, Container container, int slot) {
+            this(use, page, container, slot, 0, 0);
+        }
+
+        private Cell(Use use, @Nullable TerminalTab page, Container container, int slot, int x, int y) {
+            super(container, slot, x, y);
+            this.use = use;
+            this.page = page;
+        }
+
+        Cell at(int x, int y) {
+            Cell moved = new Cell(use, page, container, getContainerSlot(), x, y);
+            moved.index = index;
+            return moved;
+        }
+
+        @Override
+        public boolean isActive() {
+            return page == null || page == tab();
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return switch (use) {
+                case GHOST, SHOWN, TAKEN -> false;
+                case BLANK -> blankPattern(stack);
+                case MODULE -> (host == null || !host.fixed()) && TerminalTab.of(stack) != TerminalTab.ITEMS && !TerminalTab.of(stack).in(modules);
+                case PLAYER -> super.mayPlace(stack);
+            };
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return switch (use) {
+                case GHOST, SHOWN -> false;
+                case MODULE -> host == null || !host.fixed();
+                default -> super.mayPickup(player);
+            };
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return use == Use.MODULE ? 1 : super.getMaxStackSize();
+        }
     }
 
-    public int rows() {
-        return rows;
+    private static boolean blankPattern(ItemStack stack) {
+        return stack.getItem() instanceof PatternItem pattern && pattern.type() == PatternItem.Type.BLANK;
     }
 
-    public int viewSlots() {
-        return view;
+    /** Puts the slots where they are in a window with this many rows of items above a crafting grid. */
+    public void layout(int rows) {
+        int bottom = height(rows) - 84;
+        int bench = bottom - 62;
+        for (int i = 0; i < GRID; i++) {
+            put(CRAFT + i, 30 + i % 3 * 18, bench + i / 3 * 18);
+            put(INPUT + i, 12 + i % 3 * 18, bench + i / 3 * 18);
+        }
+        put(RESULT, 108, bench + 18);
+        for (int i = 0; i < OUTPUTS; i++) {
+            put(OUTPUT + i, 84 + i % 2 * 18, bench + i / 2 * 18);
+        }
+        put(BLANK, 156, bench);
+        put(ENCODED, 156, bench + 36);
+        for (int i = 0; i < TerminalTab.MODULES; i++) {
+            Rect frame = STRIP.slot(i);
+            put(MODULE + i, frame.x(), frame.y());
+        }
+        for (int i = 0; i < 36; i++) {
+            put(PLAYER + i, 12 + i % 9 * 18, bottom + i / 9 * 18 + (i < 27 ? 0 : 4));
+        }
     }
 
-    /** The real stored amount of a list slot, sent as two 16-bit halves because the item stack in a container is capped at 64. */
-    public long countAt(int slot) {
-        int base = view + 24 + slot * 2;
-        return (data.get(base) & 0xFFFFL) | ((long) (data.get(base + 1) & 0xFFFF) << 16);
+    public static int height(int rows) {
+        return FIXED_HEIGHT + rows * 18;
     }
 
-    public int dScroll() {
-        return view;
+    /** {@code x} and {@code y} are the corner of the slot's frame. */
+    private void put(int slot, int x, int y) {
+        slots.set(slot, ((Cell) slots.get(slot)).at(x + 1, y + 1));
     }
 
-    public int dMaxScroll() {
-        return view + 1;
+    // ---- What the client asks ----
+
+    public TerminalTab tab() {
+        return TerminalTab.at(data.get(TAB));
     }
 
-    public int dOnline() {
-        return view + 2;
+    public boolean has(TerminalTab tab) {
+        return tab.in(modules);
     }
 
-    public int dMode() {
-        return view + 3;
-    }
-
-    public int dTags() {
-        return view + 4;
-    }
-
-    /** Per grid slot: 1 when its ingredient is not in the network or your inventory. */
-    public int dMissing(int gridSlot) {
-        return view + 8 + gridSlot;
-    }
-
-    /** 0 nothing to craft, 1 ready, 2 blocked by a missing ingredient. */
-    public int dResult() {
-        return view + 18;
-    }
-
-    public int data(int index) {
-        return data.get(index);
-    }
-
-    public boolean craftableAt(int slot) {
-        return slot >= 0 && slot < view && data.get(slot) != 0;
-    }
-
-    public int scroll() {
-        return data.get(dScroll());
-    }
-
-    public int maxScroll() {
-        return data.get(dMaxScroll());
+    public Container modules() {
+        return modules;
     }
 
     public boolean online() {
-        return data.get(dOnline()) != 0;
+        return data.get(ONLINE) != 0;
+    }
+
+    /** How full the drives are, in percent. */
+    public int filled() {
+        return data.get(FILLED);
     }
 
     public boolean processing() {
-        return data.get(dMode()) != 0;
+        return data.get(PROCESSING) != 0;
     }
 
-    public boolean tags() {
-        return data.get(dTags()) != 0;
+    public boolean substitutes() {
+        return data.get(TAGS) != 0;
     }
 
-    public boolean gridSlot(int index) {
-        return kind != Kind.STORAGE && index >= view && index < view + GRID;
+    /** Whether everything for the recipe in the crafting grid is there. */
+    public boolean ready() {
+        return data.get(READY) != 0;
     }
 
-    public boolean outputSlot(int index) {
-        return kind == Kind.PATTERN && index >= view + GRID && index < view + GRID + OUTS;
+    public boolean lacks(int gridSlot) {
+        return (data.get(LACKS) >> gridSlot & 1) != 0;
     }
 
-    // ---- Server: listing ----
-
-    private void refresh() {
-        if (level == null || pos == null || level.isClientSide()) {
-            return;
-        }
-        dirty = false;
-        lastRefresh = level.getGameTime();
-        StorageNetwork net = StorageNetwork.find(level, pos);
-        List<Entry> entries = new ArrayList<>();
-        boolean online = net.online();
-        if (online) {
-            Map<ItemKey, Long> stored = net.pool().view();
-            Set<ItemKey> craftable = new HashSet<>();
-            for (Pattern p : net.patterns()) {
-                for (Pattern.Stack out : p.outputs()) {
-                    craftable.add(out.key());
-                }
-            }
-            String q = query.toLowerCase(Locale.ROOT);
-            Set<ItemKey> shown = new HashSet<>();
-            if (viewMode != VIEW_CRAFTABLE) {
-                for (Map.Entry<ItemKey, Long> e : stored.entrySet()) {
-                    shown.add(e.getKey());
-                    if (matches(e.getKey(), q, net)) {
-                        entries.add(new Entry(e.getKey(), e.getValue(), false, nameOf(e.getKey(), net)));
-                    }
-                }
-            }
-            if (viewMode != VIEW_AVAILABLE) {
-                for (ItemKey key : craftable) {
-                    if (viewMode == VIEW_BOTH && !shown.add(key)) {
-                        continue;
-                    }
-                    if (matches(key, q, net)) {
-                        long have = stored.getOrDefault(key, 0L);
-                        entries.add(new Entry(key, have, have == 0, nameOf(key, net)));
-                    }
-                }
-            }
-        }
-        entries.sort(comparator());
-        int maxScroll = Math.max(0, (entries.size() + COLS - 1) / COLS - rows);
-        scroll = Math.max(0, Math.min(scroll, maxScroll));
-        for (int i = 0; i < view; i++) {
-            int at = scroll * COLS + i;
-            if (at < entries.size()) {
-                Entry e = entries.get(at);
-                slotKeys[i] = e.key();
-                list.setItem(i, Keys.stack(e.key(), 1, net.registries()));
-                data.set(i, e.craftable() ? 1 : 0);
-                long shown = Math.max(0, Math.min(Integer.MAX_VALUE, e.count()));
-                data.set(view + 24 + i * 2, (int) (shown & 0xFFFF));
-                data.set(view + 25 + i * 2, (int) ((shown >>> 16) & 0xFFFF));
-            } else {
-                slotKeys[i] = null;
-                list.setItem(i, ItemStack.EMPTY);
-                data.set(i, 0);
-                data.set(view + 24 + i * 2, 0);
-                data.set(view + 25 + i * 2, 0);
-            }
-        }
-        data.set(dScroll(), scroll);
-        data.set(dMaxScroll(), maxScroll);
-        data.set(dOnline(), online ? 1 : 0);
-        data.set(dMode(), processing ? 1 : 0);
-        data.set(dTags(), tags ? 1 : 0);
-        if (kind == Kind.CRAFTING) {
-            updateCraftingState(net);
-        }
+    public TerminalItems shown() {
+        return shown;
     }
 
-    private Comparator<Entry> comparator() {
-        Comparator<Entry> byName = Comparator.comparing(Entry::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Entry::key);
-        Comparator<Entry> c = switch (sort) {
-            case SORT_QUANTITY -> Comparator.comparingLong(Entry::count).thenComparing(byName);
-            case SORT_MOD -> Comparator.<Entry, String>comparing(e -> namespace(e.key())).thenComparing(byName);
-            default -> byName;
-        };
-        return order == 1 ? c.reversed() : c;
+    // ---- Server ----
+
+    /** Only for tests: takes what would be sent. */
+    public void sendTo(Consumer<CustomPacketPayload> out) {
+        this.out = out;
     }
 
-    private static String namespace(ItemKey key) {
-        int colon = key.id().indexOf(':');
-        return colon < 0 ? "minecraft" : key.id().substring(0, colon);
-    }
-
-    private static boolean matches(ItemKey key, String q, StorageNetwork net) {
-        return q.isEmpty() || key.id().contains(q) || nameOf(key, net).toLowerCase(Locale.ROOT).contains(q);
-    }
-
-    private static String nameOf(ItemKey key, StorageNetwork net) {
-        return NAMES.computeIfAbsent(key, k -> Keys.stack(k, 1, net.registries()).getHoverName().getString());
+    private StorageNetwork net() {
+        return StorageNetwork.find(host.level(), host.pos());
     }
 
     @Override
     public void broadcastChanges() {
-        if (level != null && !level.isClientSide() && (dirty || level.getGameTime() - lastRefresh >= 10)) {
+        if (host != null) {
             refresh();
         }
         super.broadcastChanges();
     }
 
-    // ---- Server: crafting grid ----
-
-    private void updateResult() {
-        ItemStack out = ItemStack.EMPTY;
-        recipe = null;
-        if (level instanceof ServerLevel server && (kind == Kind.CRAFTING || (kind == Kind.PATTERN && !processing))) {
-            List<ItemStack> items = new ArrayList<>();
-            for (int i = 0; i < GRID; i++) {
-                items.add(grid.getItem(i).copy());
-            }
-            CraftingInput input = CraftingInput.of(3, 3, items);
-            Optional<RecipeHolder<CraftingRecipe>> found = server.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, server);
-            if (found.isPresent()) {
-                recipe = found.get();
-                out = recipe.value().assemble(input);
+    private void refresh() {
+        StorageNetwork net = net();
+        if (!tab().in(modules)) {
+            show(TerminalTab.ITEMS);
+        }
+        data.set(ONLINE, net.online() ? 1 : 0);
+        sync.tick(net, lines -> out.accept(new TerminalPackets.Items(containerId, List.copyOf(lines))));
+        if (age % 10 == 0) {
+            long capacity = net.totalCapacity();
+            data.set(FILLED, capacity <= 0 ? 0 : (int) Math.min(100, Math.round(net.totalUsed() * 100.0 / capacity)));
+            if (tab() == TerminalTab.QUEUE) {
+                out.accept(QueueView.of(containerId, net, watched));
             }
         }
-        result.setItem(0, out);
-        dirty = true;
+        if (tab() == TerminalTab.CRAFTING && age % 5 == 0) {
+            look(net);
+        }
+        age++;
+        if (preview != null) {
+            preview(net, preview.subject(), preview.amount());
+            preview = null;
+        }
     }
 
-    private Map<ItemKey, Integer> gridNeeds(StorageNetwork net) {
-        Map<ItemKey, Integer> need = new LinkedHashMap<>();
+    /** Has everything looked at on the next tick instead of when it is due. */
+    private void soon() {
+        age = 0;
+    }
+
+    private void show(TerminalTab tab) {
+        data.set(TAB, tab.ordinal());
+        host.setTab(tab);
+        soon();
+    }
+
+    /** What a player did with the items or the queue. */
+    public void act(TerminalPackets.Do act, ServerPlayer player) {
+        if (host == null) {
+            return;
+        }
+        StorageNetwork net = net();
+        ItemKey key = sync.key(act.subject());
+        switch (act.act()) {
+            case TAKE -> take(net, key, false, player);
+            case MOVE -> take(net, key, true, player);
+            case PUT -> put(net, false);
+            case PUT_ONE -> put(net, true);
+            case PREVIEW -> preview = act;
+            case CRAFT -> {
+                if (key != null) {
+                    request(net, key, amount(act.amount()), player);
+                }
+            }
+            case LOCATE -> {
+                if (key != null) {
+                    int[] places = net.places(key);
+                    out.accept(new TerminalPackets.Places(containerId, act.subject(), places[0], places[1]));
+                }
+            }
+            case WATCH -> watched = act.subject();
+            default -> queue(net, act);
+        }
+        soon();
+    }
+
+    private static long amount(long wanted) {
+        return Math.max(1, Math.min(999_999, wanted));
+    }
+
+    private static void queue(StorageNetwork net, TerminalPackets.Do act) {
+        RackBlockEntity lead = net.leader();
+        if (lead == null) {
+            return;
+        }
+        switch (act.act()) {
+            case CANCEL -> lead.scheduler().cancel(act.subject());
+            case PAUSE -> lead.scheduler().pause(act.subject(), true);
+            case RESUME -> lead.scheduler().pause(act.subject(), false);
+            case RAISE -> lead.scheduler().raise(act.subject());
+            default -> {
+            }
+        }
+        lead.setChanged();
+    }
+
+    private void take(StorageNetwork net, @Nullable ItemKey key, boolean move, ServerPlayer player) {
+        if (key == null || !net.online() || !move && !getCarried().isEmpty()) {
+            return;
+        }
+        ItemStack taken = net.extract(key, move ? Keys.maxStack(key, net.registries()) : 1);
+        if (taken.isEmpty()) {
+            return;
+        }
+        int count = taken.getCount();
+        if (move) {
+            moveItemStackTo(taken, PLAYER, slots.size(), true);
+            count -= taken.getCount();
+            if (!taken.isEmpty()) {
+                give(player, net.insert(taken));
+            }
+        } else {
+            setCarried(taken);
+        }
+        if (count > 0) {
+            ScriptEvents.fire("items_taken", "item", key.id(), "count", count, "player", player.getName().getString());
+        }
+    }
+
+    private void put(StorageNetwork net, boolean one) {
+        ItemStack carried = getCarried();
+        if (carried.isEmpty() || !net.online()) {
+            return;
+        }
+        ItemStack offer = one ? carried.copyWithCount(1) : carried.copy();
+        ItemStack rest = net.insert(offer);
+        int left = carried.getCount() - offer.getCount() + rest.getCount();
+        setCarried(left <= 0 ? ItemStack.EMPTY : carried.copyWithCount(left));
+    }
+
+    private void preview(StorageNetwork net, int serial, long wanted) {
+        ItemKey key = sync.key(serial);
+        if (key == null) {
+            return;
+        }
+        long amount = amount(wanted);
+        CraftPlan plan = net.previewCraft(key, amount);
+        List<TerminalPackets.Need> needs = new ArrayList<>();
+        for (CraftPlan.Line line : plan.tree) {
+            needs.add(new TerminalPackets.Need(line.depth(), Keys.stack(line.key(), 1, net.registries()), line.stored(), line.craft(), line.missing()));
+        }
+        out.accept(new TerminalPackets.Preview(containerId, serial, amount, needs, plan.ram, net.hardware().ram(), plan.steps.size(),
+                QueueView.problem(plan, net.hardware())));
+    }
+
+    private void request(StorageNetwork net, ItemKey key, long amount, ServerPlayer player) {
+        CraftPlan plan = net.requestCraft(key, amount);
+        if (!plan.ok()) {
+            ScriptEvents.fire("craft_failed", "item", key.id(), "amount", amount, "player", player.getName().getString(), "message", plan.message);
+            player.sendSystemMessage(Component.translatable("message.barelystorage.craft_failed", plan.message));
+        } else {
+            ScriptEvents.fire("craft_queued", "item", key.id(), "amount", amount, "player", player.getName().getString(), "steps", plan.steps.size());
+        }
+    }
+
+    // ---- Server: crafting ----
+
+    private void updateResult() {
+        if (!(host != null && host.level() instanceof ServerLevel level)) {
+            return;
+        }
+        CraftingInput input = input(craft);
+        recipe = recipe(level, input);
+        crafted.setItem(0, recipe == null ? ItemStack.EMPTY : recipe.value().assemble(input));
+        soon();
+    }
+
+    /** For a crafting pattern, shows what its grid makes and what stays behind of it. */
+    private void updateOutputs() {
+        if (processing() || !(host != null && host.level() instanceof ServerLevel level)) {
+            return;
+        }
+        CraftingInput input = input(inputs);
+        RecipeHolder<CraftingRecipe> found = recipe(level, input);
+        List<ItemStack> made = new ArrayList<>();
+        if (found != null) {
+            made.add(found.value().assemble(input));
+            for (ItemStack left : found.value().getRemainingItems(input)) {
+                if (!left.isEmpty() && made.stream().noneMatch(stack -> merge(stack, left))) {
+                    made.add(left.copy());
+                }
+            }
+        }
+        for (int i = 0; i < OUTPUTS; i++) {
+            outputs.setItem(i, i < made.size() ? made.get(i) : ItemStack.EMPTY);
+        }
+    }
+
+    private static boolean merge(ItemStack into, ItemStack stack) {
+        if (!ItemStack.isSameItemSameComponents(into, stack)) {
+            return false;
+        }
+        into.grow(stack.getCount());
+        return true;
+    }
+
+    private static CraftingInput input(Container grid) {
+        List<ItemStack> items = new ArrayList<>();
         for (int i = 0; i < GRID; i++) {
-            ItemStack g = grid.getItem(i);
-            if (!g.isEmpty()) {
-                need.merge(Keys.of(g, net.registries()), g.getCount(), Integer::sum);
+            items.add(grid.getItem(i).copyWithCount(Math.min(1, grid.getItem(i).getCount())));
+        }
+        return CraftingInput.of(3, 3, items);
+    }
+
+    @Nullable
+    private static RecipeHolder<CraftingRecipe> recipe(ServerLevel level, CraftingInput input) {
+        Optional<RecipeHolder<CraftingRecipe>> found = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
+        return found.orElse(null);
+    }
+
+    private Map<ItemKey, Long> gridNeeds(StorageNetwork net) {
+        Map<ItemKey, Long> need = new LinkedHashMap<>();
+        for (int i = 0; i < GRID; i++) {
+            if (!craft.getItem(i).isEmpty()) {
+                need.merge(Keys.of(craft.getItem(i), net.registries()), 1L, Long::sum);
             }
         }
         return need;
     }
 
-    private long inventoryCount(Player player, ItemKey key, StorageNetwork net) {
+    private long carriedBy(Player player, ItemKey key, StorageNetwork net) {
         long n = 0;
-        Inventory inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            if (!s.isEmpty() && Keys.of(s, net.registries()).equals(key)) {
-                n += s.getCount();
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty() && Keys.of(stack, net.registries()).equals(key)) {
+                n += stack.getCount();
             }
         }
         return n;
     }
 
-    private Player owner;
-
-    private void updateCraftingState(StorageNetwork net) {
-        Map<ItemKey, Integer> need = gridNeeds(net);
-        boolean any = !need.isEmpty() && !result.getItem(0).isEmpty();
-        boolean blocked = false;
+    /** Marks what the grid needs and neither the network nor the player has. */
+    private void look(StorageNetwork net) {
+        Map<ItemKey, Long> need = gridNeeds(net);
+        int lacks = 0;
         for (int i = 0; i < GRID; i++) {
-            ItemStack g = grid.getItem(i);
-            int flag = 0;
-            if (!g.isEmpty()) {
-                ItemKey key = Keys.of(g, net.registries());
-                long have = (net.online() ? net.pool().count(key) : 0) + (owner == null ? 0 : inventoryCount(owner, key, net));
-                if (have < need.get(key)) {
-                    flag = 1;
-                    blocked = true;
-                }
+            if (!craft.getItem(i).isEmpty()) {
+                ItemKey key = Keys.of(craft.getItem(i), net.registries());
+                lacks |= net.pool().count(key) + carriedBy(owner, key, net) < need.get(key) ? 1 << i : 0;
             }
-            data.set(dMissing(i), flag);
         }
-        data.set(dResult(), !any ? 0 : blocked ? 2 : 1);
+        data.set(LACKS, lacks);
+        data.set(READY, lacks == 0 && !crafted.getItem(0).isEmpty() ? 1 : 0);
     }
 
-    private boolean takeIngredients(StorageNetwork net, ServerPlayer player) {
-        Map<ItemKey, Integer> need = gridNeeds(net);
-        for (Map.Entry<ItemKey, Integer> e : need.entrySet()) {
-            long have = (net.online() ? net.pool().count(e.getKey()) : 0) + inventoryCount(player, e.getKey(), net);
-            if (have < e.getValue()) {
+    private boolean takeIngredients(StorageNetwork net, Player player) {
+        Map<ItemKey, Long> need = gridNeeds(net);
+        Map<ItemKey, Long> stored = new LinkedHashMap<>();
+        for (Map.Entry<ItemKey, Long> e : need.entrySet()) {
+            long there = net.pool().count(e.getKey());
+            if (there + carriedBy(player, e.getKey(), net) < e.getValue()) {
                 return false;
             }
+            stored.put(e.getKey(), Math.min(there, e.getValue()));
         }
-        for (Map.Entry<ItemKey, Integer> e : need.entrySet()) {
-            int left = e.getValue();
-            while (left > 0 && net.online()) {
-                ItemStack got = net.extract(e.getKey(), left);
-                if (got.isEmpty()) {
-                    break;
-                }
-                left -= got.getCount();
-            }
-            Inventory inv = player.getInventory();
-            for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
-                ItemStack s = inv.getItem(i);
-                if (!s.isEmpty() && Keys.of(s, net.registries()).equals(e.getKey())) {
-                    int take = Math.min(left, s.getCount());
-                    s.shrink(take);
+        stored.values().removeIf(count -> count <= 0);
+        if (!net.takeAll(stored)) {
+            return false;
+        }
+        Inventory inventory = player.getInventory();
+        for (Map.Entry<ItemKey, Long> e : need.entrySet()) {
+            long left = e.getValue() - stored.getOrDefault(e.getKey(), 0L);
+            for (int i = 0; i < inventory.getContainerSize() && left > 0; i++) {
+                ItemStack stack = inventory.getItem(i);
+                if (!stack.isEmpty() && Keys.of(stack, net.registries()).equals(e.getKey())) {
+                    int take = (int) Math.min(left, stack.getCount());
+                    stack.shrink(take);
                     left -= take;
                 }
             }
@@ -499,366 +561,308 @@ public class TerminalMenu extends StorageMenu {
         return true;
     }
 
-    private void craftClick(ContainerInput input, ServerPlayer player) {
-        StorageNetwork net = StorageNetwork.find(level, pos);
+    /** Crafts once onto the pointer, or up to a stack into the inventory. */
+    private void craft(boolean many, ServerPlayer player) {
+        StorageNetwork net = net();
         updateResult();
-        int crafts = input == ContainerInput.QUICK_MOVE ? 64 : 1;
-        for (int n = 0; n < crafts; n++) {
-            ItemStack out = result.getItem(0).copy();
-            if (out.isEmpty() || recipe == null) {
+        ItemStack made = crafted.getItem(0);
+        if (made.isEmpty() || recipe == null) {
+            return;
+        }
+        int times = many ? Math.max(1, made.getMaxStackSize() / made.getCount()) : 1;
+        for (int n = 0; n < times; n++) {
+            ItemStack carried = getCarried();
+            if (!many && !carried.isEmpty() && (!ItemStack.isSameItemSameComponents(carried, made) || carried.getCount() + made.getCount() > carried.getMaxStackSize())) {
                 break;
-            }
-            if (input != ContainerInput.QUICK_MOVE) {
-                ItemStack carried = getCarried();
-                if (!carried.isEmpty() && (!ItemStack.isSameItemSameComponents(carried, out) || carried.getCount() + out.getCount() > carried.getMaxStackSize())) {
-                    break;
-                }
             }
             if (!takeIngredients(net, player)) {
                 break;
             }
-            if (input == ContainerInput.QUICK_MOVE) {
-                if (!player.getInventory().add(out)) {
-                    Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), out);
-                    break;
-                }
-            } else {
-                ItemStack carried = getCarried();
-                if (carried.isEmpty()) {
-                    setCarried(out);
-                } else {
-                    carried.grow(out.getCount());
+            for (ItemStack left : recipe.value().getRemainingItems(input(craft))) {
+                if (!left.isEmpty()) {
+                    give(player, net.insert(left.copy()));
                 }
             }
+            ItemStack one = made.copy();
+            one.onCraftedBy(player, one.getCount());
+            if (many) {
+                if (!give(player, one)) {
+                    break;
+                }
+            } else if (carried.isEmpty()) {
+                setCarried(one);
+            } else {
+                carried.grow(one.getCount());
+            }
         }
-        dirty = true;
+        soon();
     }
 
-    private void ghostClick(int slotIndex, int button) {
-        Slot slot = slots.get(slotIndex);
+    /** Returns whether it went into the inventory; otherwise it is dropped. */
+    private static boolean give(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty() || player.getInventory().add(stack)) {
+            return true;
+        }
+        Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), stack);
+        return false;
+    }
+
+    private void ghostClick(Slot slot, int button) {
         Container container = slot.container;
         int index = slot.getContainerSlot();
+        boolean counted = container != craft && processing();
+        if (container == outputs && !processing()) {
+            return;
+        }
         ItemStack carried = getCarried();
         ItemStack here = container.getItem(index);
         if (carried.isEmpty()) {
-            if (button == 1 && !here.isEmpty() && here.getCount() > 1) {
-                here.shrink(1);
-            } else {
-                container.setItem(index, ItemStack.EMPTY);
-            }
-        } else if (button == 1 && !here.isEmpty() && ItemStack.isSameItemSameComponents(here, carried)) {
-            here.setCount(Math.min(here.getCount() + 1, 64));
+            container.setItem(index, counted && button == 1 && here.getCount() > 1 ? here.copyWithCount(here.getCount() - 1) : ItemStack.EMPTY);
+        } else if (counted && button == 1 && ItemStack.isSameItemSameComponents(here, carried)) {
+            container.setItem(index, here.copyWithCount(Math.min(here.getCount() + 1, here.getMaxStackSize())));
         } else {
-            container.setItem(index, carried.copyWithCount(1));
+            container.setItem(index, carried.copyWithCount(counted && button == 0 ? carried.getCount() : 1));
         }
-        updateResult();
+        gridChanged(container);
     }
 
-    // ---- Server: pattern encoding ----
+    private void gridChanged(Container container) {
+        if (container == craft) {
+            updateResult();
+        } else {
+            updateOutputs();
+        }
+    }
+
+    /** Fills the grid of the open page, or that of the first page that has one. */
+    public void fill(List<ItemStack> grid, List<ItemStack> makes) {
+        boolean pattern = !makes.isEmpty() || tab() == TerminalTab.PATTERN || !has(TerminalTab.CRAFTING);
+        TerminalTab page = pattern ? TerminalTab.PATTERN : TerminalTab.CRAFTING;
+        if (host == null || !has(page)) {
+            return;
+        }
+        if (tab() != page) {
+            show(page);
+        }
+        if (pattern) {
+            data.set(PROCESSING, makes.isEmpty() ? 0 : 1);
+        }
+        Container into = pattern ? inputs : craft;
+        for (int i = 0; i < GRID; i++) {
+            ItemStack stack = i < grid.size() ? grid.get(i) : ItemStack.EMPTY;
+            into.setItem(i, makes.isEmpty() ? stack.copyWithCount(Math.min(1, stack.getCount())) : stack.copy());
+        }
+        for (int i = 0; pattern && i < OUTPUTS; i++) {
+            outputs.setItem(i, i < makes.size() ? makes.get(i).copy() : ItemStack.EMPTY);
+        }
+        gridChanged(into);
+    }
+
+    // ---- Server: patterns ----
 
     private void encode() {
-        if (level == null || kind != Kind.PATTERN) {
+        if (host == null || blank.getItem(0).isEmpty() || !encoded.getItem(0).isEmpty()) {
             return;
         }
-        ItemStack blankStack = blank.getItem(0);
-        if (blankStack.isEmpty() || !encoded.getItem(0).isEmpty()) {
-            return;
-        }
-        var reg = level.registryAccess();
+        updateOutputs();
+        var registries = host.level().registryAccess();
         Map<ItemKey, Integer> counts = new LinkedHashMap<>();
-        Map<ItemKey, Set<ItemKey>> alts = new LinkedHashMap<>();
+        Map<ItemKey, Set<ItemKey>> others = new LinkedHashMap<>();
         for (int i = 0; i < GRID; i++) {
-            ItemStack s = grid.getItem(i);
-            if (s.isEmpty()) {
+            ItemStack stack = inputs.getItem(i);
+            if (stack.isEmpty()) {
                 continue;
             }
-            ItemKey key = Keys.of(s, reg);
-            counts.merge(key, s.getCount(), Integer::sum);
-            if (tags) {
-                alts.computeIfAbsent(key, k -> new LinkedHashSet<>()).addAll(alternatives(i, s));
+            ItemKey key = Keys.of(stack, registries);
+            counts.merge(key, stack.getCount(), Integer::sum);
+            if (substitutes()) {
+                others.computeIfAbsent(key, k -> new LinkedHashSet<>()).addAll(alternatives(i, stack));
             }
         }
-        List<Pattern.Stack> inputs = new ArrayList<>();
-        counts.forEach((k, n) -> inputs.add(new Pattern.Stack(k, n, new ArrayList<>(alts.getOrDefault(k, Set.of())))));
-        List<Pattern.Stack> outputs = new ArrayList<>();
-        if (processing) {
-            for (int i = 0; i < OUTS; i++) {
-                ItemStack s = outs.getItem(i);
-                if (!s.isEmpty()) {
-                    outputs.add(new Pattern.Stack(Keys.of(s, reg), s.getCount()));
-                }
-            }
-        } else {
-            ItemStack r = result.getItem(0);
-            if (!r.isEmpty()) {
-                outputs.add(new Pattern.Stack(Keys.of(r, reg), r.getCount()));
+        List<Pattern.Stack> takes = new ArrayList<>();
+        counts.forEach((key, count) -> takes.add(new Pattern.Stack(key, count, new ArrayList<>(others.getOrDefault(key, Set.of())))));
+        List<Pattern.Stack> makes = new ArrayList<>();
+        for (int i = 0; i < OUTPUTS; i++) {
+            ItemStack stack = outputs.getItem(i);
+            if (!stack.isEmpty()) {
+                makes.add(new Pattern.Stack(Keys.of(stack, registries), stack.getCount()));
             }
         }
-        if (inputs.isEmpty() || outputs.isEmpty()) {
+        if (takes.isEmpty() || makes.isEmpty()) {
             return;
         }
-        ItemStack out = new ItemStack(ModContent.item(processing ? "processing_pattern" : "crafting_pattern"));
-        PatternItem.write(out, new Pattern(processing ? Pattern.Kind.PROCESSING : Pattern.Kind.CRAFTING, inputs, outputs));
-        blankStack.shrink(1);
-        blank.setChanged();
-        encoded.setItem(0, out);
-        com.itmecasey.barelystorage.ScriptEvents.fire("pattern_encoded", "kind", processing ? "processing" : "crafting",
-                "output", outputs.get(0).key().id(), "outputCount", outputs.get(0).count(), "inputs", inputs.size());
+        ItemStack pattern = new ItemStack(ModContent.item(processing() ? "processing_pattern" : "crafting_pattern"));
+        PatternItem.write(pattern, new Pattern(processing() ? Pattern.Kind.PROCESSING : Pattern.Kind.CRAFTING, takes, makes));
+        blank.removeItem(0, 1);
+        encoded.setItem(0, pattern);
+        ScriptEvents.fire("pattern_encoded", "kind", processing() ? "processing" : "crafting",
+                "output", makes.getFirst().key().id(), "outputCount", makes.getFirst().count(), "inputs", takes.size());
     }
 
     /**
-     * Other items that may stand in for the ghost item in one grid slot. Crafting patterns: items that share a tag with it and still
-     * make the same recipe. Processing patterns: the members of the smallest tag (2 to 64 items) the item belongs to.
+     * Other items that may stand in for the one in a grid slot. Crafting patterns: items that share a tag with it and still make the
+     * same thing. Processing patterns: the members of the smallest tag (2 to 64 items) it is in.
      */
-    private Set<ItemKey> alternatives(int gridSlot, ItemStack ghost) {
-        Set<ItemKey> out = new LinkedHashSet<>();
-        var reg = level.registryAccess();
+    private Set<ItemKey> alternatives(int slot, ItemStack ghost) {
+        Set<ItemKey> found = new LinkedHashSet<>();
+        var registries = host.level().registryAccess();
         Item item = ghost.getItem();
-        List<HolderSet.Named<Item>> mine = new ArrayList<>();
-        BuiltInRegistries.ITEM.getTags().forEach(named -> {
-            if (named.stream().anyMatch(h -> h.value() == item) && named.size() > 1) {
-                mine.add(named);
+        List<HolderSet.Named<Item>> tags = new ArrayList<>();
+        BuiltInRegistries.ITEM.getTags().forEach(tag -> {
+            if (tag.size() > 1 && tag.stream().anyMatch(holder -> holder.value() == item)) {
+                tags.add(tag);
             }
         });
-        if (processing) {
-            mine.stream().filter(n -> n.size() <= 64).min(Comparator.comparingInt(HolderSet.Named::size)).ifPresent(n -> n.forEach(h -> {
-                if (h.value() != item) {
-                    out.add(Keys.of(new ItemStack(h.value()), reg));
+        if (processing()) {
+            tags.stream().filter(tag -> tag.size() <= 64).min(Comparator.comparingInt(HolderSet.Named::size)).ifPresent(tag -> tag.forEach(holder -> {
+                if (holder.value() != item) {
+                    found.add(Keys.of(new ItemStack(holder.value()), registries));
                 }
             }));
-            return out;
+            return found;
         }
-        if (recipe == null || !(level instanceof ServerLevel server)) {
-            return out;
+        if (!(host.level() instanceof ServerLevel level)) {
+            return found;
         }
-        Set<Item> tried = new HashSet<>();
-        for (HolderSet.Named<Item> tag : mine) {
+        CraftingInput input = input(inputs);
+        RecipeHolder<CraftingRecipe> made = recipe(level, input);
+        if (made == null) {
+            return found;
+        }
+        ItemStack result = made.value().assemble(input);
+        Set<Item> tried = new HashSet<>(Set.of(item));
+        for (HolderSet.Named<Item> tag : tags) {
             for (var holder : tag) {
-                Item candidate = holder.value();
-                if (candidate == item || !tried.add(candidate)) {
+                if (!tried.add(holder.value())) {
                     continue;
                 }
                 List<ItemStack> items = new ArrayList<>();
                 for (int i = 0; i < GRID; i++) {
-                    items.add(i == gridSlot ? new ItemStack(candidate) : grid.getItem(i).copy());
+                    items.add(i == slot ? new ItemStack(holder.value()) : inputs.getItem(i).copy());
                 }
-                if (recipe.value().matches(CraftingInput.of(3, 3, items), server)) {
-                    out.add(Keys.of(new ItemStack(candidate), reg));
+                CraftingInput other = CraftingInput.of(3, 3, items);
+                if (made.value().matches(other, level) && ItemStack.isSameItemSameComponents(result, made.value().assemble(other))) {
+                    found.add(Keys.of(new ItemStack(holder.value()), registries));
                 }
             }
         }
-        return out;
+        return found;
     }
 
-    // ---- Server: buttons ----
+    // ---- Clicks ----
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (level == null || level.isClientSide()) {
-            return true;
-        }
-        owner = player;
-        if (id >= BTN_SET) {
-            int code = id - BTN_SET;
-            int slot = code / 10000;
-            int raw = code % 10000;
-            if (kind != Kind.STORAGE && slot >= 0 && slot < GRID) {
-                Item item = BuiltInRegistries.ITEM.byId(raw);
-                grid.setItem(slot, raw == 0 || item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item));
-                updateResult();
-            }
-            return true;
-        }
-        if (id >= BTN_CRAFT) {
-            int code = id - BTN_CRAFT;
-            int slot = code / 10000;
-            int amount = Math.max(1, code % 10000);
-            if (slot < view && slotKeys[slot] != null && player instanceof ServerPlayer sp && pos != null) {
-                request(StorageNetwork.find(level, pos), slotKeys[slot], amount, sp);
-            }
-            return true;
-        }
-        if (id >= BTN_MODE && id <= BTN_GRID_CLEAR) {
-            if (kind == Kind.PATTERN) {
-                switch (id) {
-                    case BTN_MODE -> {
-                        processing = !processing;
-                        updateResult();
-                    }
-                    case BTN_TAGS -> tags = !tags;
-                    case BTN_ENCODE -> encode();
-                    default -> {
-                        for (int i = 0; i < GRID; i++) {
-                            grid.setItem(i, ItemStack.EMPTY);
-                        }
-                        for (int i = 0; i < OUTS; i++) {
-                            outs.setItem(i, ItemStack.EMPTY);
-                        }
-                        updateResult();
-                    }
+        if (id >= SHOW && id < SHOW + TerminalTab.values().length) {
+            TerminalTab tab = TerminalTab.at(id - SHOW);
+            if (has(tab)) {
+                if (host == null) {
+                    data.set(TAB, tab.ordinal());
+                } else {
+                    show(tab);
                 }
-            } else if (id == BTN_GRID_CLEAR && kind == Kind.CRAFTING) {
-                for (int i = 0; i < GRID; i++) {
-                    grid.setItem(i, ItemStack.EMPTY);
+            }
+            return true;
+        }
+        if (host == null) {
+            return true;
+        }
+        switch (id) {
+            case CLEAR -> {
+                if (tab() == TerminalTab.CRAFTING) {
+                    craft.clearContent();
+                    updateResult();
+                } else {
+                    inputs.clearContent();
+                    outputs.clearContent();
                 }
-                updateResult();
             }
-            dirty = true;
-            return true;
+            case SAVE -> encode();
+            case SUBSTITUTES -> data.set(TAGS, substitutes() ? 0 : 1);
+            case MAKES_CRAFTING, MAKES_PROCESSING -> {
+                data.set(PROCESSING, id == MAKES_PROCESSING ? 1 : 0);
+                updateOutputs();
+            }
+            default -> {
+                return false;
+            }
         }
-        if (id >= BTN_HEIGHT && id < BTN_HEIGHT + 3) {
-            if (player instanceof ServerPlayer sp && pos != null) {
-                TerminalMenus.setHeight(sp, id - BTN_HEIGHT);
-                TerminalMenus.open(sp, level, pos, kind);
-            }
-            return true;
-        }
-        if (id >= BTN_VIEW && id < BTN_VIEW + 3) {
-            viewMode = id - BTN_VIEW;
-        } else if (id >= BTN_ORDER && id < BTN_ORDER + 2) {
-            order = id - BTN_ORDER;
-        } else if (id >= BTN_SORT && id < BTN_SORT + 3) {
-            sort = id - BTN_SORT;
-        } else if (id >= BTN_SCROLL && id < BTN_SCROLL + 100000) {
-            scroll = id - BTN_SCROLL;
-        } else if (id >= BTN_CHAR && id < BTN_CHAR + 65536) {
-            int c = id - BTN_CHAR;
-            if (c >= 32 && query.length() < 40) {
-                query += (char) c;
-                scroll = 0;
-            }
-        } else if (id == BTN_CLEAR) {
-            query = "";
-            scroll = 0;
-        } else if (id == BTN_BACKSPACE) {
-            if (!query.isEmpty()) {
-                query = query.substring(0, query.length() - 1);
-                scroll = 0;
-            }
-        } else {
-            return false;
-        }
-        dirty = true;
         return true;
     }
 
-    // ---- Server: clicks ----
-
     @Override
-    public void clicked(int slotIndex, int button, ContainerInput input, Player player) {
-        if (slotIndex >= 0 && slotIndex < view) {
-            if (level != null && !level.isClientSide() && pos != null && player instanceof ServerPlayer sp) {
-                owner = player;
-                listClick(slotIndex, button, input, sp);
+    public void clicked(int index, int button, ContainerInput input, Player player) {
+        if (index >= 0 && index < slots.size()) {
+            Cell cell = (Cell) slots.get(index);
+            if (!cell.isActive()) {
+                return;
             }
-            return;
-        }
-        if (gridSlot(slotIndex) || outputSlot(slotIndex)) {
-            ghostClick(slotIndex, button);
-            return;
-        }
-        if (kind != Kind.STORAGE && slotIndex == resultSlot) {
-            if (kind == Kind.CRAFTING && level != null && !level.isClientSide() && pos != null && player instanceof ServerPlayer sp) {
-                owner = player;
-                craftClick(input, sp);
-            }
-            return;
-        }
-        super.clicked(slotIndex, button, input, player);
-    }
-
-    /** Taking out: a click takes one item, shift-click a stack. Putting in follows vanilla: left drops what you hold, right drops one. */
-    private void listClick(int slot, int button, ContainerInput input, ServerPlayer player) {
-        StorageNetwork net = StorageNetwork.find(level, pos);
-        if (!net.online()) {
-            return;
-        }
-        ItemKey key = slotKeys[slot];
-        ItemStack carried = getCarried();
-        if (input == ContainerInput.QUICK_MOVE) {
-            if (key != null && !craftableAt(slot)) {
-                ItemStack out = net.extract(key, Keys.maxStack(key, net.registries()));
-                if (!out.isEmpty()) {
-                    com.itmecasey.barelystorage.ScriptEvents.fire("items_taken", "item", key.id(), "count", out.getCount(), "player", player.getName().getString());
-                    moveItemStackTo(out, firstPlayerSlot, slots.size(), true);
-                    if (!out.isEmpty()) {
-                        net.insert(out);
+            if (cell.use == Use.GHOST || cell.use == Use.SHOWN) {
+                if (player instanceof ServerPlayer server && host != null) {
+                    if (cell.use == Use.SHOWN) {
+                        if (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE) {
+                            craft(input == ContainerInput.QUICK_MOVE, server);
+                        }
+                    } else if (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE) {
+                        ghostClick(cell, button);
                     }
                 }
-            }
-        } else if (input == ContainerInput.PICKUP) {
-            if (!carried.isEmpty()) {
-                ItemStack offer = button == 1 ? carried.copyWithCount(1) : carried.copy();
-                ItemStack rest = net.insert(offer);
-                int moved = offer.getCount() - rest.getCount();
-                carried.shrink(moved);
-                setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
-            } else if (key != null && !craftableAt(slot) && button == 0) {
-                ItemStack one = net.extract(key, 1);
-                setCarried(one);
-                if (!one.isEmpty()) {
-                    com.itmecasey.barelystorage.ScriptEvents.fire("items_taken", "item", key.id(), "count", one.getCount(), "player", player.getName().getString());
-                }
+                return;
             }
         }
-        dirty = true;
-    }
-
-    private void request(StorageNetwork net, ItemKey key, int amount, ServerPlayer player) {
-        CraftPlan plan = net.requestCraft(key, amount);
-        if (!plan.ok()) {
-            com.itmecasey.barelystorage.ScriptEvents.fire("craft_failed", "item", key.id(), "amount", amount, "player", player.getName().getString(), "message", plan.message);
-            player.sendSystemMessage(Component.translatable("message.barelystorage.craft_failed", plan.message));
-        } else {
-            com.itmecasey.barelystorage.ScriptEvents.fire("craft_queued", "item", key.id(), "amount", amount, "player", player.getName().getString(), "steps", plan.steps.size());
-            player.sendSystemMessage(Component.translatable("message.barelystorage.craft_started", amount,
-                    Keys.stack(key, 1, net.registries()).getHoverName(), plan.steps.size()));
-        }
+        super.clicked(index, button, input, player);
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (level == null || level.isClientSide() || pos == null) {
-            return ItemStack.EMPTY;
-        }
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
         }
-        if (index < firstPlayerSlot) {
-            if (kind == Kind.PATTERN && index >= resultSlot + 1) {
-                ItemStack stack = slot.getItem();
-                ItemStack copy = stack.copy();
-                if (moveItemStackTo(stack, firstPlayerSlot, slots.size(), true)) {
-                    slot.setChanged();
-                    return copy;
-                }
+        ItemStack stack = slot.getItem();
+        ItemStack before = stack.copy();
+        if (index < PLAYER) {
+            if (index < BLANK || !moveItemStackTo(stack, PLAYER, slots.size(), true)) {
+                return ItemStack.EMPTY;
             }
+            slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
+            return before;
+        }
+        if (slotsTake(stack)) {
+            slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
+            return before;
+        }
+        if (host == null) {
             return ItemStack.EMPTY;
         }
-        ItemStack stack = slot.getItem();
-        if (kind == Kind.PATTERN && stack.getItem() instanceof PatternItem p && p.type() == PatternItem.Type.BLANK) {
-            ItemStack copy = stack.copy();
-            if (moveItemStackTo(stack, resultSlot + 1, resultSlot + 2, false)) {
-                slot.setChanged();
-                return copy;
-            }
-        }
-        StorageNetwork net = StorageNetwork.find(level, pos);
-        ItemStack copy = stack.copy();
-        ItemStack rest = net.insert(stack.copy());
+        ItemStack rest = net().insert(stack.copy());
         if (rest.getCount() == stack.getCount()) {
             return ItemStack.EMPTY;
         }
         slot.setByPlayer(rest);
-        dirty = true;
-        return copy;
+        // Once is enough: what is left did not fit.
+        return ItemStack.EMPTY;
+    }
+
+    /** Moves blank patterns and modules to their own slots. */
+    private boolean slotsTake(ItemStack stack) {
+        if (tab() == TerminalTab.PATTERN && blankPattern(stack) && moveItemStackTo(stack, BLANK, BLANK + 1, false)) {
+            return true;
+        }
+        for (int i = MODULE; i < PLAYER; i++) {
+            if (!slots.get(i).hasItem() && slots.get(i).mayPlace(stack)) {
+                slots.get(i).setByPlayer(stack.split(1));
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (level != null && !level.isClientSide() && kind == Kind.PATTERN) {
+        if (host != null) {
+            sync.stop();
             clearContainer(player, blank);
             clearContainer(player, encoded);
         }
@@ -866,6 +870,6 @@ public class TerminalMenu extends StorageMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return pos == null || player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
+        return host == null || host.stillValid(player);
     }
 }

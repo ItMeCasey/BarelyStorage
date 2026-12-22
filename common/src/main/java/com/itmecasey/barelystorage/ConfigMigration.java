@@ -36,7 +36,7 @@ public final class ConfigMigration {
     /** The screen choices the client keeps: dark or light theme, terminal height, sort, order and view. */
     public static final List<Settings.Def> CLIENT = List.of(
             new Settings.Def("theme", 0, 0, 1, "Terminal color theme: 0 dark, 1 light."),
-            new Settings.Def("height", 0, 0, 2, "Terminal height: 0 small, 1 medium, 2 large."),
+            new Settings.Def("height", 0, 0, 3, "Terminal height: 0 small, 1 medium, 2 large, 3 as tall as the window."),
             new Settings.Def("sort", 0, 0, 2, "Terminal sort: 0 quantity, 1 mod name, 2 item name."),
             new Settings.Def("order", 0, 0, 1, "Terminal sort order: 0 the usual order, 1 reversed."),
             new Settings.Def("view", 0, 0, 2, "Terminal list view: 0 crafting and available, 1 available only, 2 craftable only."));

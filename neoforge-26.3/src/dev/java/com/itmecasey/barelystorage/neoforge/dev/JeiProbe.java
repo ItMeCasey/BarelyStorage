@@ -36,13 +36,6 @@ public final class JeiProbe {
         var layout = runtime.getRecipeManager().createRecipeLayoutDrawable(category, recipe, focuses.createFocusGroup(List.of(focus))).orElse(null);
         var menu = container.getMenu();
         LOGGER.info("BARELYSTORAGE-SHOTS jei: menu class={} type={}", menu.getClass().getName(), net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType()));
-        for (var kind : com.itmecasey.barelystorage.menu.TerminalMenu.Kind.values()) {
-            for (int rows : com.itmecasey.barelystorage.menu.TerminalMenu.ROWS) {
-                if (kind != com.itmecasey.barelystorage.menu.TerminalMenu.Kind.STORAGE && com.itmecasey.barelystorage.ModContent.terminalMenu(kind, rows) == menu.getType()) {
-                    LOGGER.info("BARELYSTORAGE-SHOTS jei: menu type is terminalMenu({}, {})", kind, rows);
-                }
-            }
-        }
         var handler = runtime.getRecipeTransferManager().getRecipeTransferHandler(container.getMenu(), category).orElse(null);
         LOGGER.info("BARELYSTORAGE-SHOTS jei: layout={} handler={}", layout != null, handler != null);
         if (layout == null || handler == null) {

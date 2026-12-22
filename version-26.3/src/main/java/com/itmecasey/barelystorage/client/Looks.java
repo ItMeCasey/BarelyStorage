@@ -1,0 +1,76 @@
+package com.itmecasey.barelystorage.client;
+
+import com.itmecasey.barelycore.api.client.Canvas;
+import com.itmecasey.barelycore.api.client.Panels;
+import com.itmecasey.barelycore.api.client.CoreButton;
+import com.itmecasey.barelycore.api.client.widget.GlyphButton;
+import com.itmecasey.barelycore.api.gui.GuiMath;
+import com.itmecasey.barelycore.api.theme.Theme.Color;
+import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/** Small things the screens draw alike. */
+final class Looks {
+    private Looks() {
+    }
+
+    /** Status colors; on a light panel they are darker. */
+    static int color(Canvas canvas, Tone tone) {
+        int panel = canvas.color(Color.PANEL);
+        boolean light = (panel >> 16 & 0xFF) > 128;
+        return switch (tone) {
+            case QUIET -> canvas.color(Color.TEXT_MUTED);
+            case PLAIN -> canvas.color(Color.TEXT);
+            case GOOD -> light ? 0xFF147A42 : 0xFF5CD692;
+            case WARNING -> light ? 0xFFA85408 : 0xFFF0963C;
+            case BAD -> light ? 0xFFB02020 : 0xFFE04A46;
+        };
+    }
+
+    static void right(Canvas canvas, Component text, int right, int y, int color) {
+        canvas.text(text, right - canvas.textWidth(text), y, color);
+    }
+
+    /** The text, shortened when it is wider than there is room. */
+    static Component cut(Canvas canvas, Component text, int width) {
+        if (canvas.textWidth(text) <= width) {
+            return text;
+        }
+        String dots = "...";
+        return Component.literal(canvas.font().plainSubstrByWidth(text.getString(), width - canvas.font().width(dots)) + dots);
+    }
+
+    static void bar(Canvas canvas, int x, int y, int width, int height, long part, long whole, int color) {
+        canvas.fill(x, y, x + width, y + height, canvas.color(Color.TRACK));
+        canvas.fill(x, y, x + GuiMath.filled(part, whole, width), y + height, color);
+    }
+
+    /** A button with the picture of an item on it. */
+    static final class ItemButton extends CoreButton {
+        private final ItemStack picture;
+        private final BooleanSupplier selected;
+        private final Runnable press;
+
+        ItemButton(int x, int y, ItemStack picture, BooleanSupplier selected, Runnable press, Component name) {
+            super(x, y, GlyphButton.SIZE, GlyphButton.SIZE, name);
+            this.picture = picture;
+            this.selected = selected;
+            this.press = press;
+            setTooltip(Tooltip.create(name));
+        }
+
+        @Override
+        protected void press() {
+            press.run();
+        }
+
+        @Override
+        protected void draw(Canvas canvas, int mouseX, int mouseY, float partialTick) {
+            Panels.button(canvas, getX(), getY(), width, height, isHovered(), selected.getAsBoolean());
+            canvas.itemIn(picture, getX() + 2, getY() + 2, 8);
+        }
+    }
+}

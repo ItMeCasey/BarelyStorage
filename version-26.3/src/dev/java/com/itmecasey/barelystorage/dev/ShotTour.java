@@ -11,7 +11,11 @@ import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.pipe.MachinePart;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
+import com.itmecasey.barelycore.api.client.MouseKey;
+import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
+import com.itmecasey.barelystorage.menu.TerminalTab;
+import com.itmecasey.barelystorage.pipe.TerminalPart;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -112,6 +116,10 @@ public final class ShotTour {
         }
         pauseOnLostFocus = minecraft.options.pauseOnLostFocus;
         minecraft.options.pauseOnLostFocus = false;
+        if (!PLAY) {
+            // The size of an ordinary window, so the screens are seen as players see them.
+            minecraft.getWindow().setWindowed(1920, 1080);
+        }
         LevelStorageSource source = minecraft.getLevelSource();
         if (source.levelExists(WORLD)) {
             try (LevelStorageSource.LevelStorageAccess access = source.createAccess(WORLD)) {
@@ -310,7 +318,7 @@ public final class ShotTour {
             ServerLevel level = server.overworld();
             level.setBlock(new BlockPos(-6, y + 2, 0), ModContent.blocks().get(ModContent.PIPE).defaultBlockState(), 3);
             if (level.getBlockEntity(new BlockPos(-6, y + 2, 0)) instanceof SidePartHost pipe) {
-                pipe.parts().add(Direction.NORTH, ModContent.part("crafting_terminal").create());
+                pipe.parts().add(Direction.NORTH, TerminalItem.part(ModContent.part(ModContent.TERMINAL), TerminalTab.CRAFTING));
                 pipe.parts().add(Direction.EAST, ModContent.part("interface_node").create());
                 pipe.parts().add(Direction.UP, ModContent.part("import_node").create());
                 pipe.parts().add(Direction.WEST, ModContent.part("export_node").create());
@@ -332,33 +340,52 @@ public final class ShotTour {
         then(5, () -> open(new BlockPos(0, y, 0)));
         shoot("gui_rack", 30);
         then(2, () -> close());
+        // One terminal with every module.
+        then(2, () -> onServer(server -> {
+            if (server.overworld().getBlockEntity(new BlockPos(2, y, 0)) instanceof SidePartHost pipe && pipe.parts().all().getFirst() instanceof TerminalPart part) {
+                part.with(TerminalTab.CRAFTING).with(TerminalTab.PATTERN).with(TerminalTab.QUEUE).setTab(TerminalTab.ITEMS);
+            }
+        }));
         then(10, () -> open(new BlockPos(2, y, 0)));
-        shoot("gui_terminal", 40);
-        shoot("gui_terminal_glyphs", 6);
-        then(2, () -> clickPanel(-11, 5 + 64 + 7));
-        then(2, () -> clickPanel(-11, 5 + 64 + 7));
-        shoot("gui_terminal_craftable_view", 20);
-        then(2, () -> clickPanel(8 + 8, 34 + 8));
-        shoot("gui_terminal_request", 10);
-        then(2, () -> clickPanel(27 + 8 + 19 * 5 + 8, 52 + 38 + 8));
-        shoot("gui_terminal_request_plus_100", 6);
-        then(2, () -> clickPanel(27 + 82 + 9, 52 + 58 + 9));
+        then(40, () -> terminal(t -> {
+            for (String id : new String[] {"iron_ingot", "redstone", "diamond", "cobblestone"}) {
+                t.devPin("minecraft:" + id);
+            }
+        }));
+        shoot("gui_terminal_small", 10);
+        then(2, () -> terminal(t -> t.devHeight(2)));
+        then(2, () -> terminal(t -> t.devPress("minecraft:iron_ingot", MouseKey.RIGHT)));
+        shoot("gui_terminal_large_picked", 40);
+        then(2, () -> terminal(t -> t.devHeight(3)));
+        shoot("gui_terminal_full", 10);
+        then(2, () -> terminal(t -> t.devHeight(1)));
         then(2, () -> typeIntoScreen("ingot"));
-        shoot("gui_terminal_search", 30);
-        then(2, () -> {
-            Minecraft mc = Minecraft.getInstance();
-            mc.gui.screen().onClose();
-        });
-        then(10, () -> open(new BlockPos(4, y, 0)));
-        then(10, () -> onServer(server -> fillPatternGrid(server)));
-        shoot("gui_pattern_terminal", 30);
-        then(2, () -> close());
-        then(10, () -> open(new BlockPos(5, y + 1, 0)));
+        shoot("gui_terminal_search", 10);
+        then(2, () -> terminal(t -> t.devSetSearch("")));
+        then(2, () -> terminal(t -> t.devPress("minecraft:barrel", MouseKey.LEFT)));
+        shoot("gui_terminal_preview", 20);
+        then(2, () -> terminal(t -> t.devKeyEscape()));
+        then(2, () -> terminal(t -> t.devShow(TerminalTab.CRAFTING)));
         then(10, () -> setGrid(1, Items.OAK_PLANKS));
         then(2, () -> setGrid(4, Items.OAK_PLANKS));
-        shoot("gui_crafting_terminal", 30);
+        shoot("gui_terminal_crafting", 30);
         then(2, () -> setGrid(0, Items.NETHERITE_INGOT));
-        shoot("gui_crafting_terminal_missing", 30);
+        shoot("gui_terminal_crafting_missing", 30);
+        then(2, () -> terminal(t -> t.devShow(TerminalTab.PATTERN)));
+        then(10, () -> onServer(server -> fillPatternGrid(server)));
+        shoot("gui_terminal_pattern", 30);
+        for (String theme : new String[] {"light", "monolith"}) {
+            then(2, () -> com.itmecasey.barelycore.api.client.Themes.select(theme));
+            shoot("gui_terminal_pattern_" + theme, 10);
+        }
+        then(2, () -> com.itmecasey.barelycore.api.client.Themes.select("dark"));
+        then(2, () -> onServer(server -> {
+            StorageNetwork net = StorageNetwork.find(server.overworld(), new BlockPos(0, y, 0));
+            net.requestCraft(com.itmecasey.barelystorage.Keys.of(new ItemStack(Items.IRON_PICKAXE), server.registryAccess()), 24);
+            net.requestCraft(com.itmecasey.barelystorage.Keys.of(new ItemStack(Items.OAK_SLAB), server.registryAccess()), 600);
+        }));
+        then(2, () -> terminal(t -> t.devShow(TerminalTab.QUEUE)));
+        shoot("gui_terminal_queue", 40);
         then(2, () -> close());
         then(10, () -> open(new BlockPos(6, y, 0)));
         shoot("gui_assembler", 30);
@@ -385,7 +412,7 @@ public final class ShotTour {
         shoot("gui_rack_halted", 40);
         then(2, () -> close());
         then(10, () -> open(new BlockPos(4, y + 1, 0)));
-        shoot("gui_queue", 40);
+        shoot("gui_queue_halted", 40);
         then(2, () -> close());
         then(20, () -> {
             Minecraft minecraft = Minecraft.getInstance();
@@ -437,20 +464,15 @@ public final class ShotTour {
         // 1. Storage Terminal: shift-click the first list item through the client.
         then(30, () -> moveTo(new Vec3(2.5, y + 1.0, -2.0), new Vec3(2.5, y + 0.5, 0.5)));
         then(10, () -> open(new BlockPos(2, y, 0)));
-        then(40, () -> logState("before shift-click", Items.COBBLESTONE));
+        then(40, () -> logState("before the click", Items.COBBLESTONE));
         then(10, () -> {
-            var screen = Minecraft.getInstance().gui.screen();
-            if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c && c.getMenu() instanceof TerminalMenu menu) {
-                for (int i = 0; i < menu.viewSlots(); i++) {
-                    if (menu.slots.get(i).getItem().is(Items.COBBLESTONE)) {
-                        clientClick(i, ContainerInput.QUICK_MOVE);
-                        return;
-                    }
+            terminal(t -> {
+                if (!t.devPress("minecraft:cobblestone", MouseKey.LEFT)) {
+                    LOGGER.error("BARELYSTORAGE-SHOTS clicks: cobblestone not in the list");
                 }
-                LOGGER.error("BARELYSTORAGE-SHOTS clicks: cobblestone not in the list");
-            }
+            });
         });
-        then(30, () -> logState("after shift-click", Items.COBBLESTONE));
+        then(30, () -> logState("after the click", Items.COBBLESTONE));
         shoot("clicks_storage_after_take", 2);
         then(2, () -> close());
         // 2. Crafting Terminal: three wheat in the top row, click the result.
@@ -464,7 +486,7 @@ public final class ShotTour {
         then(10, () -> {
             var screen = Minecraft.getInstance().gui.screen();
             if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c && c.getMenu() instanceof TerminalMenu menu) {
-                clientClick(menu.resultSlot, ContainerInput.QUICK_MOVE);
+                clientClick(TerminalMenu.RESULT, ContainerInput.QUICK_MOVE);
             }
         });
         then(30, () -> logState("crafting after shift-click on the result", Items.BREAD));
@@ -480,19 +502,19 @@ public final class ShotTour {
         then(10, () -> onServer(server -> {
             ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             if (p.containerMenu instanceof TerminalMenu menu) {
-                menu.slots.get(menu.resultSlot + 1).set(new ItemStack(ModContent.item("blank_pattern")));
+                menu.slots.get(TerminalMenu.BLANK).set(new ItemStack(ModContent.item("blank_pattern")));
                 menu.broadcastChanges();
             }
         }));
         then(20, () -> {
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.gameMode.handleInventoryButtonClick(minecraft.player.containerMenu.containerId, TerminalMenu.BTN_ENCODE);
+            minecraft.gameMode.handleInventoryButtonClick(minecraft.player.containerMenu.containerId, TerminalMenu.SAVE);
         });
         then(30, () -> onServer(server -> {
             ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             if (p.containerMenu instanceof TerminalMenu menu) {
-                LOGGER.info("BARELYSTORAGE-SHOTS clicks pattern after encode: blank slot holds {}, next slot holds {} {}", menu.slots.get(menu.resultSlot + 1).getItem().getItem().getDescriptionId(),
-                        menu.slots.get(menu.resultSlot + 2).getItem().getItem().getDescriptionId(), menu.slots.get(menu.resultSlot + 2).getItem().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, null, net.minecraft.world.item.TooltipFlag.NORMAL).size());
+                LOGGER.info("BARELYSTORAGE-SHOTS clicks pattern after encode: blank slot holds {}, next slot holds {} {}", menu.slots.get(TerminalMenu.BLANK).getItem().getItem().getDescriptionId(),
+                        menu.slots.get(TerminalMenu.ENCODED).getItem().getItem().getDescriptionId(), menu.slots.get(TerminalMenu.ENCODED).getItem().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, null, net.minecraft.world.item.TooltipFlag.NORMAL).size());
             }
         }));
         shoot("clicks_pattern_after_encode", 2);
@@ -546,7 +568,7 @@ public final class ShotTour {
             if (p.containerMenu instanceof TerminalMenu menu) {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < TerminalMenu.GRID; i++) {
-                    sb.append(menu.slots.get(menu.viewSlots() + i).getItem().getItem().getDescriptionId()).append(' ');
+                    sb.append(menu.slots.get((menu.tab() == TerminalTab.PATTERN ? TerminalMenu.INPUT : TerminalMenu.CRAFT) + i).getItem().getItem().getDescriptionId()).append(' ');
                 }
                 LOGGER.info("BARELYSTORAGE-SHOTS jei grid after transfer: {}", sb);
             }
@@ -746,7 +768,7 @@ public final class ShotTour {
             if (p.containerMenu instanceof TerminalMenu menu) {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < TerminalMenu.GRID; i++) {
-                    sb.append(menu.slots.get(menu.viewSlots() + i).getItem().getItem().getDescriptionId()).append(' ');
+                    sb.append(menu.slots.get((menu.tab() == TerminalTab.PATTERN ? TerminalMenu.INPUT : TerminalMenu.CRAFT) + i).getItem().getItem().getDescriptionId()).append(' ');
                 }
                 LOGGER.info("BARELYSTORAGE-SHOTS bei grid after click: {}", sb);
             }
@@ -799,23 +821,38 @@ public final class ShotTour {
         if (!(p.containerMenu instanceof TerminalMenu menu)) {
             return;
         }
-        Item[] grid = {Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS, null, Items.STICK, null, null, Items.STICK, null};
-        for (int i = 0; i < 9; i++) {
-            menu.clickMenuButton(p, TerminalMenu.BTN_SET + i * 10000 + (grid[i] == null ? 0 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(grid[i])));
+        List<ItemStack> grid = new java.util.ArrayList<>();
+        for (Item item : new Item[] {Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.AIR, Items.STICK, Items.AIR, Items.AIR, Items.STICK, Items.AIR}) {
+            grid.add(new ItemStack(item));
         }
-        menu.clickMenuButton(p, TerminalMenu.BTN_TAGS);
+        menu.fill(grid, List.of());
+        menu.clickMenuButton(p, TerminalMenu.SUBSTITUTES);
+        menu.slots.get(TerminalMenu.BLANK).set(new ItemStack(ModContent.item("blank_pattern"), 48));
         menu.broadcastChanges();
     }
 
-    /** Sets one grid slot of the open terminal the way a viewer's plus button does. */
+    /** Sets one grid slot of the open terminal and leaves the others as they are. */
     private static void setGrid(int slot, Item item) {
         onServer(server -> {
             ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             if (p.containerMenu instanceof TerminalMenu menu) {
-                menu.clickMenuButton(p, TerminalMenu.BTN_SET + slot * 10000 + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(item));
+                List<ItemStack> grid = new java.util.ArrayList<>();
+                int from = menu.tab() == TerminalTab.PATTERN ? TerminalMenu.INPUT : TerminalMenu.CRAFT;
+                for (int i = 0; i < TerminalMenu.GRID; i++) {
+                    grid.add(i == slot ? new ItemStack(item) : menu.slots.get(from + i).getItem().copy());
+                }
+                menu.fill(grid, List.of());
                 menu.broadcastChanges();
             }
         });
+    }
+
+    private static void terminal(java.util.function.Consumer<com.itmecasey.barelystorage.client.TerminalScreen> with) {
+        if (Minecraft.getInstance().gui.screen() instanceof com.itmecasey.barelystorage.client.TerminalScreen screen) {
+            with.accept(screen);
+        } else {
+            LOGGER.error("BARELYSTORAGE-SHOTS no terminal is open");
+        }
     }
 
     private static void open(BlockPos pos) {
@@ -838,20 +875,6 @@ public final class ShotTour {
         if (minecraft.gui.screen() != null) {
             minecraft.gui.screen().onClose();
         }
-    }
-
-    /** Clicks the open screen at a position relative to the top left of a 184 x 222 panel (a Storage Terminal at its smallest height). */
-    private static void clickPanel(double dx, double dy) {
-        Minecraft minecraft = Minecraft.getInstance();
-        net.minecraft.client.gui.screens.Screen screen = minecraft.gui.screen();
-        if (screen == null) {
-            return;
-        }
-        double x = (screen.width - 184) / 2.0 + dx;
-        double y = (screen.height - 222) / 2.0 + dy;
-        net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
-        screen.mouseClicked(event, false);
-        screen.mouseReleased(event);
     }
 
     private static void typeIntoScreen(String text) {

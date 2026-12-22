@@ -7,6 +7,7 @@ import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.block.NodeBlock;
 import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.TerminalBlock;
+import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.machine.MachineKind;
@@ -141,8 +142,8 @@ public final class Conversion {
             }
         } else if (state.getBlock() instanceof TerminalBlock terminal) {
             Direction side = state.getValue(TerminalBlock.FACING);
-            if (place(level, pos, side, ModContent.part(terminal.kind().id()).create())) {
-                note(level, pos, terminal.kind().id() + " is now a part on the " + side + " side of a Storage Pipe");
+            if (place(level, pos, side, TerminalItem.part(ModContent.part(ModContent.TERMINAL), terminal.tab()))) {
+                note(level, pos, terminal.tab().terminal() + " is now a part on the " + side + " side of a Storage Pipe");
             }
         } else if (level.getBlockEntity(pos) instanceof StoragePipeBlockEntity pipe) {
             // Asking for it made it: older versions saved the pipe as a plain block.

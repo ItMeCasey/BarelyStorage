@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "barelystorage:storage_terminal",
-    "minecraft:crafting_table",
+    "minecraft:iron_ingot",
+    "minecraft:redstone",
+    "minecraft:glass_pane",
     "barelystorage:blank_pattern"
   ],
   "result": {
-    "id": "barelystorage:pattern_terminal",
+    "id": "barelystorage:pattern_module",
     "count": 1
   }
 }

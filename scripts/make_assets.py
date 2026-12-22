@@ -16,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MOD = "barelystorage"
 COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
 ASSETS = os.path.join(COMMON, "assets", MOD)
-VERSIONS = {"26.1.2": "old", "26.2": "old", "26.3": "new"}
+VERSIONS = {"26.3": "new"}  # 26.1.2 and 26.2 ("old") come back when the rebuild is carried to them
 KEEP_MODELS = "--no-models" in sys.argv
 if set(sys.argv[1:]) - {"--no-models"}:
     sys.exit(__doc__)
@@ -33,8 +33,9 @@ def write(path, data):
 
 
 BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler"]
+MODULES = ["crafting_module", "pattern_module", "queue_module"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
-         "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern"]
+         "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES]
 # Each pipe part: its item, model, the turn that shows its face in a slot, and its size there.
 PARTS = {"storage_bus": ("storage_bus", [90, 0, 0], 1.1), "interface_node": ("interface", [90, 0, 0], 1.1), "import_node": ("import_bus", [90, 0, 0], 1.3),
          "export_node": ("export_bus", [90, 0, 0], 1.3), "storage_terminal": ("terminal_items", [0, 180, 0], 1.08), "crafting_terminal": ("terminal_craft", [0, 180, 0], 1.08),
@@ -203,9 +204,9 @@ def recipes():
         "upgrade_efficiency": shaped(["QRQ", "RPR", "QRQ"], {"Q": m("quartz"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_efficiency"),
         "upgrade_filter": shaped(["NRN", "RPR", "NRN"], {"N": m("iron_nugget"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_filter"),
         "storage_terminal": shaped(["IGI", "RBR", "III"], {"I": m("iron_ingot"), "G": m("glass_pane"), "R": m("redstone"), "B": cable}, "storage_terminal"),
-        "crafting_terminal": shapeless([f"{MOD}:storage_terminal", m("crafting_table")], "crafting_terminal"),
-        "queue_terminal": shapeless([f"{MOD}:storage_terminal", m("clock"), m("redstone")], "queue_terminal"),
-        "pattern_terminal": shapeless([f"{MOD}:storage_terminal", m("crafting_table"), f"{MOD}:blank_pattern"], "pattern_terminal"),
+        "crafting_module": shapeless([m("iron_ingot"), m("redstone"), m("glass_pane"), m("crafting_table")], "crafting_module"),
+        "pattern_module": shapeless([m("iron_ingot"), m("redstone"), m("glass_pane"), f"{MOD}:blank_pattern"], "pattern_module"),
+        "queue_module": shapeless([m("iron_ingot"), m("redstone"), m("glass_pane"), m("clock")], "queue_module"),
         "assembler": shaped(["IBI", "ITI", "IRI"], {"I": m("iron_ingot"), "B": cable, "T": m("crafting_table"), "R": m("redstone_block")}, "assembler"),
         "cartridge_iron": shaped(["IRI", "ICI", "III"], {"I": m("iron_ingot"), "R": m("redstone"), "C": m("chest")}, "cartridge_iron"),
         "cartridge_steel": shaped(["IXI", "XCX", "IXI"], {"I": m("iron_block"), "X": m("redstone"), "C": f"{MOD}:cartridge_iron"}, "cartridge_steel"),
@@ -256,6 +257,9 @@ LANG = {
     "block.barelystorage.pattern_terminal": "Pattern Terminal",
     "block.barelystorage.crafting_terminal": "Crafting Terminal",
     "block.barelystorage.queue_terminal": "Crafting Queue Terminal",
+    "item.barelystorage.crafting_module": "Crafting Module",
+    "item.barelystorage.pattern_module": "Pattern Module",
+    "item.barelystorage.queue_module": "Queue Module",
     "block.barelystorage.assembler": "Assembler",
     "item.barelystorage.upgrade_speed": "Speed Upgrade",
     "item.barelystorage.upgrade_capacity": "Capacity Upgrade",
@@ -302,9 +306,7 @@ LANG = {
     "gui.barelystorage.error_depth": "Thread Exhaustion: chain depth %s, max %s",
     "gui.barelystorage.error_ram": "Out of Memory: needs %s RAM, has %s",
     "gui.barelystorage.error_other": "Crafting halted",
-    "gui.barelystorage.search": "Search",
     "gui.barelystorage.tip_height": "Height: %s",
-    "gui.barelystorage.tip_theme": "Theme: %s",
     "gui.barelystorage.tip_sort": "Sort by: %s",
     "gui.barelystorage.tip_order": "Order: %s",
     "gui.barelystorage.tip_view": "View: %s",
@@ -315,47 +317,56 @@ LANG = {
     "gui.barelystorage.sort_full_0": "Quantity",
     "gui.barelystorage.sort_full_1": "Mod name",
     "gui.barelystorage.sort_full_2": "Item name",
-    "gui.barelystorage.height": "Height",
-    "gui.barelystorage.theme": "Theme",
-    "gui.barelystorage.theme_dark": "Dark",
-    "gui.barelystorage.theme_light": "Light",
-    "gui.barelystorage.sort_by": "Sort by",
-    "gui.barelystorage.sort_quantity": "Qty",
-    "gui.barelystorage.sort_mod": "Mod",
-    "gui.barelystorage.sort_name": "Name",
-    "gui.barelystorage.order": "Order",
     "gui.barelystorage.order_asc": "Ascending",
     "gui.barelystorage.order_desc": "Descending",
     "gui.barelystorage.view_both": "Crafting + Available",
     "gui.barelystorage.view_available": "Available only",
     "gui.barelystorage.view_craftable": "Craftable only",
     "gui.barelystorage.start": "Start crafting",
-    "gui.barelystorage.cancel": "Cancel",
-    "gui.barelystorage.tip_add": "Add %s",
-    "gui.barelystorage.tip_remove": "Remove %s",
-    "gui.barelystorage.craft_title": "Craft",
-    "gui.barelystorage.craft_amount": "Amount: %s",
+    "gui.barelystorage.tab.storage": "Storage Terminal",
+    "gui.barelystorage.tab.crafting": "Crafting Terminal",
+    "gui.barelystorage.tab.pattern": "Pattern Terminal",
+    "gui.barelystorage.tab.queue": "Queue Terminal",
+    "gui.barelystorage.size_3": "Full",
+    "gui.barelystorage.pins": "Pinned items",
+    "gui.barelystorage.pin": "Pin",
+    "gui.barelystorage.craft": "Craft",
+    "gui.barelystorage.card.per_minute": "Per min",
+    "gui.barelystorage.card.racks": "Racks",
+    "gui.barelystorage.card.chests": "Chests",
+    "gui.barelystorage.need.stored": "Stored",
+    "gui.barelystorage.need.craft": "Craft",
+    "gui.barelystorage.need.missing": "Missing",
+    "gui.barelystorage.less": "Less",
+    "gui.barelystorage.more": "More",
+    "gui.barelystorage.amount": "Amount",
+    "gui.barelystorage.steps": "Steps",
+    "gui.barelystorage.start": "Start",
+    "gui.barelystorage.threads": "Threads",
+    "gui.barelystorage.pause": "Pause",
+    "gui.barelystorage.resume": "Resume",
+    "gui.barelystorage.sooner": "Move up",
+    "gui.barelystorage.substitutes": "Substitutes",
+    "gui.barelystorage.encode": "Save pattern",
+    "gui.barelystorage.job.no_pattern": "No pattern makes it",
+    "gui.barelystorage.job.missing": "Ingredients are missing",
+    "gui.barelystorage.job.loop": "Its patterns need each other",
+    "gui.barelystorage.job.no_core": "No core in a rack",
+    "gui.barelystorage.job.threads": "Needs %s threads, has %s",
+    "gui.barelystorage.job.depth": "Needs depth %s, has %s",
+    "gui.barelystorage.job.ram": "Needs %s RAM, has %s",
+    "gui.barelystorage.job.paused": "Paused",
+    "gui.barelystorage.job.waiting": "Waiting",
+    "gui.barelystorage.job.done": "Done",
+    "gui.barelystorage.job.needs": "Missing %s %s",
+    "gui.barelystorage.job.no_assembler": "No Assembler",
+    "gui.barelystorage.job.no_interface": "No Interface",
+    "gui.barelystorage.job.full": "Machine is full",
     "gui.barelystorage.offline": "Network offline",
-    "gui.barelystorage.craftable": "Craftable",
     "gui.barelystorage.stored": "Stored: %s",
-    "gui.barelystorage.encode": "Encode",
-    "gui.barelystorage.tags": "Tags",
-    "gui.barelystorage.tags_tip": "Tags",
-    "gui.barelystorage.queue_empty": "No crafting jobs",
-    "gui.barelystorage.queue_running": "Running",
-    "gui.barelystorage.queue_waiting": "Waiting",
-    "gui.barelystorage.queue_halted": "Halted",
-    "gui.barelystorage.queue_cancel": "Cancel job",
-    "gui.barelystorage.error_depth_short": "Thread Exhaustion: chain depth %s, max %s",
-    "gui.barelystorage.missing": "Missing ingredient",
     "gui.barelystorage.clear": "Clear",
     "gui.barelystorage.mode_crafting": "Crafting",
     "gui.barelystorage.mode_processing": "Processing",
-    "gui.barelystorage.inputs": "Inputs",
-    "gui.barelystorage.outputs": "Outputs",
-    "gui.barelystorage.result": "Result",
-    "gui.barelystorage.blank": "Blank",
-    "gui.barelystorage.encoded": "Encoded",
     "smwti.barelystorage.rack_upkeep": "Upkeep: %s FE/t",
     "smwti.barelystorage.rack_drives": "Drives: %s used of %s, %s cartridges",
     "smwti.barelystorage.rack_cpu": "CPU: %s threads, %s RAM, depth %s",
@@ -371,6 +382,8 @@ LANG = {
 def main():
     icons.write_all(os.path.join(ASSETS, "textures", "gui", "icon"))
     blocks, items = art.write_all(os.path.join(ASSETS, "textures", "block"), os.path.join(ASSETS, "textures", "item"))
+    for name in MODULES:
+        shutil.copyfile(os.path.join(ROOT, "art", "icons", "out", name + ".png"), os.path.join(ASSETS, "textures", "item", name + ".png"))
     if not KEEP_MODELS:
         models()
     blockstates()

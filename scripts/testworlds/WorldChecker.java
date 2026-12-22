@@ -17,6 +17,7 @@ import com.itmecasey.barelystorage.machine.AssemblerMachine;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.pipe.MachinePart;
+import com.itmecasey.barelystorage.pipe.TerminalPart;
 import com.itmecasey.barelystorage.pipe.StoragePipeBlock;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -328,7 +329,7 @@ public final class WorldChecker {
             }
             String facing = block.getAsJsonObject("state").get("facing").getAsString();
             SidePart part = level.getBlockEntity(p) instanceof SidePartHost pipe ? pipe.parts().get(net.minecraft.core.Direction.byName(facing)) : null;
-            check(part != null && part.type().id().getPath().equals(id), id + " at " + p + " has no part on its " + facing + " side");
+            check(part != null && (part instanceof TerminalPart terminal ? terminal.tab().terminal().equals(id) && terminal.tab().in(terminal.modules()) : part.type().id().getPath().equals(id)), id + " at " + p + " has no part on its " + facing + " side");
             parts++;
             if (part instanceof MachinePart machine) {
                 CompoundTag was = TagParser.parseCompoundFully(block.get("nbt").getAsString());

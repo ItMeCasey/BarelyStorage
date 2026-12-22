@@ -1,229 +1,100 @@
 package com.itmecasey.barelystorage.client;
 
-import com.itmecasey.barelystorage.item.CartridgeItem;
+import com.itmecasey.barelycore.api.client.Canvas;
+import com.itmecasey.barelycore.api.client.MouseKey;
+import com.itmecasey.barelycore.api.client.SearchBox;
+import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
+import com.itmecasey.barelycore.api.client.widget.GlyphButton;
+import com.itmecasey.barelycore.api.client.widget.ItemGrid;
+import com.itmecasey.barelycore.api.client.widget.TabBar;
+import com.itmecasey.barelycore.api.client.widget.ToggleGlyphButton;
+import com.itmecasey.barelycore.api.client.widget.UpgradeStrip;
+import com.itmecasey.barelycore.api.gui.Glyph;
+import com.itmecasey.barelycore.api.layout.Dock;
+import com.itmecasey.barelycore.api.layout.Rect;
+import com.itmecasey.barelycore.api.theme.Theme.Color;
+import com.itmecasey.barelystorage.menu.TerminalItems;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
+import com.itmecasey.barelystorage.menu.TerminalPackets;
+import com.itmecasey.barelystorage.menu.TerminalPackets.Act;
+import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
+import com.itmecasey.barelystorage.menu.TerminalTab;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * The Storage Terminal: a scrollable, searchable, sortable list of everything in the network. A column of glyph buttons on its left
- * switches height, theme, sort, order and view. Items you can craft but have none of show an outline and a "C"; clicking one opens
- * the craft request window.
- */
-public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
-    private static final int GOLD = 0xFFF2B33D;
-    private static final int TRACK_W = 6;
+/** A terminal. Its height and title belong to the open page, so changing either makes the screen again around the same menu. */
+public class TerminalScreen extends CoreContainerScreen<TerminalMenu> {
+    /** Rows of items next to a crafting grid: small, medium, large. */
+    private static final int[] ROWS = {5, 7, 9};
+    private static final int LEFT = 12;
+    private static final int LIST_WIDTH = 162;
 
+    @Nullable
     private static TerminalScreen open;
-    private EditBox search;
-    private boolean syncSearch;
+
+    private final Inventory inventory;
+    private final TerminalView view;
+    private final TerminalTab tab;
+    private final int rows;
+    private final List<TerminalTab> tabs = new ArrayList<>();
+    private SearchBox search;
+    @Nullable
+    private Grid grid;
+    @Nullable
+    private PinRow pins;
+    private CraftWindow craft;
+    private static boolean syncSearch;
     private String lastViewer = "";
     private String lastTerminal = "";
-    private String sent = "";
-    // Craft request window
-    private int requestSlot = -1;
-    private int amount = 1;
-    private final List<AbstractWidget> requestButtons = new ArrayList<>();
-    private boolean draggingScroll;
-    private int lastScrollSent = -1;
+    private int age;
+    @Nullable
+    private Slot fake;
 
     public TerminalScreen(TerminalMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 184, menu.playerY + 82);
-        this.titleLabelX = 8;
-        this.titleLabelY = 5;
-        this.inventoryLabelX = 8;
-        this.inventoryLabelY = menu.playerY - 10;
+        this(menu, inventory, title, new TerminalView(menu), rows());
     }
 
-    @Override
-    protected void init() {
-        super.init();
-        open = this;
-        ClientSettings.load();
-        requestButtons.clear();
-        search = new EditBox(font, leftPos + 9, topPos + 17, 166, 12, Component.translatable("gui.barelystorage.search"));
-        search.setMaxLength(40);
-        search.addFormatter((text, offset) -> FormattedCharSequence.forward(text, Ui.STYLE));
-        search.setResponder(this::searchChanged);
-        search.setFocused(true);
-        addRenderableWidget(search);
-        setInitialFocus(search);
-        buildGlyphs();
-        buildExtras();
-        buildRequest();
-        updateVisibility();
-        // Bring the server in line with the saved choices.
-        int rowsIndex = 0;
-        for (int i = 0; i < TerminalMenu.ROWS.length; i++) {
-            if (TerminalMenu.ROWS[i] == menu.rows()) {
-                rowsIndex = i;
-            }
-        }
-        if (ClientSettings.height != rowsIndex) {
-            press(TerminalMenu.BTN_HEIGHT + ClientSettings.height);
-            return;
-        }
-        if (ClientSettings.sort != 0) {
-            press(TerminalMenu.BTN_SORT + ClientSettings.sort);
-        }
-        if (ClientSettings.order != 0) {
-            press(TerminalMenu.BTN_ORDER + ClientSettings.order);
-        }
-        if (ClientSettings.view != 0) {
-            press(TerminalMenu.BTN_VIEW + ClientSettings.view);
-        }
+    private TerminalScreen(TerminalMenu menu, Inventory inventory, Component title, TerminalView view, int rows) {
+        super(menu, inventory, title, TerminalMenu.WIDTH, TerminalMenu.height(rows));
+        this.inventory = inventory;
+        this.view = view;
+        this.rows = rows;
+        this.tab = menu.tab();
+        this.titleLabelX = LEFT;
+        this.titleLabelY = 6;
+        menu.layout(rows);
     }
 
-    private GlyphButton add(GlyphButton b) {
-        return addRenderableWidget(b);
+    /** The rows of items that were chosen, or as many as the window has room for. */
+    private static int rows() {
+        int fit = Math.max(1, (Minecraft.getInstance().getWindow().getGuiScaledHeight() - 16 - TerminalMenu.FIXED_HEIGHT) / 18);
+        return ClientSettings.height >= ROWS.length ? fit : Math.min(fit, ROWS[ClientSettings.height]);
     }
 
-    /** The glyph column: height, theme, sort method, order, view. Each click moves to the next state. */
-    private void buildGlyphs() {
-        int x = leftPos - 16;
-        int y = topPos + 5;
-        add(new GlyphButton(x, y, () -> "height_" + ClientSettings.height, () -> {
-            ClientSettings.height = (ClientSettings.height + 1) % 3;
-            ClientSettings.save();
-            press(TerminalMenu.BTN_HEIGHT + ClientSettings.height);
-        }, () -> Component.translatable("gui.barelystorage.tip_height", Component.translatable("gui.barelystorage.size_" + ClientSettings.height))));
-        add(new GlyphButton(x, y + 14, () -> "theme_" + ClientSettings.theme, () -> {
-            ClientSettings.theme = 1 - ClientSettings.theme;
-            ClientSettings.save();
-            Ui.theme(ClientSettings.theme == 1);
-        }, () -> Component.translatable("gui.barelystorage.tip_theme", Component.translatable(ClientSettings.theme == 0 ? "gui.barelystorage.theme_dark" : "gui.barelystorage.theme_light"))));
-        add(new GlyphButton(x, y + 28, () -> "sort_" + ClientSettings.sort, () -> {
-            ClientSettings.sort = (ClientSettings.sort + 1) % 3;
-            ClientSettings.save();
-            press(TerminalMenu.BTN_SORT + ClientSettings.sort);
-        }, () -> Component.translatable("gui.barelystorage.tip_sort", Component.translatable("gui.barelystorage.sort_full_" + ClientSettings.sort))));
-        add(new GlyphButton(x, y + 42, () -> "order_" + ClientSettings.order, () -> {
-            ClientSettings.order = 1 - ClientSettings.order;
-            ClientSettings.save();
-            press(TerminalMenu.BTN_ORDER + ClientSettings.order);
-        }, () -> Component.translatable("gui.barelystorage.tip_order", Component.translatable(ClientSettings.order == 0 ? "gui.barelystorage.order_asc" : "gui.barelystorage.order_desc"))));
-        add(new GlyphButton(x, y + 56, () -> "view_" + ClientSettings.view, () -> {
-            ClientSettings.view = (ClientSettings.view + 1) % 3;
-            ClientSettings.save();
-            press(TerminalMenu.BTN_VIEW + ClientSettings.view);
-        }, () -> Component.translatable("gui.barelystorage.tip_view", Component.translatable(new String[] {"gui.barelystorage.view_both",
-                "gui.barelystorage.view_available", "gui.barelystorage.view_craftable"}[ClientSettings.view]))));
-        if (SearchSync.available()) {
-            add(new GlyphButton(x, y + 70, 12, () -> "sync", () -> {
-                syncSearch = !syncSearch;
-                lastViewer = SearchSync.get();
-                lastTerminal = search.getValue();
-                if (syncSearch) {
-                    SearchSync.set(lastTerminal);
-                }
-            }, () -> Component.translatable("gui.barelystorage.tip_sync"), () -> syncSearch));
-        }
+    /** The terminal that is open, or null. */
+    @Nullable
+    public static TerminalScreen current() {
+        return open;
     }
 
-    /** Icon buttons under the item list: clear for the Crafting Terminal; mode, tags, encode and clear for the Pattern Terminal. */
-    private void buildExtras() {
-        int y = topPos + menu.extrasY;
-        if (menu.kind() == TerminalMenu.Kind.CRAFTING) {
-            add(new GlyphButton(leftPos + 150, y + 40, () -> "clear", () -> press(TerminalMenu.BTN_GRID_CLEAR), () -> Component.translatable("gui.barelystorage.clear")));
-        } else if (menu.kind() == TerminalMenu.Kind.PATTERN) {
-            int row = y + 64;
-            add(new GlyphButton(leftPos + 8, row, 12, () -> "mode_" + (menu.processing() ? 1 : 0), () -> press(TerminalMenu.BTN_MODE),
-                    () -> Component.translatable(menu.processing() ? "gui.barelystorage.mode_processing" : "gui.barelystorage.mode_crafting"), () -> false));
-            add(new GlyphButton(leftPos + 22, row, 12, () -> "tags", () -> press(TerminalMenu.BTN_TAGS),
-                    () -> Component.translatable("gui.barelystorage.tags_tip"), () -> menu.tags()));
-            add(new GlyphButton(leftPos + 36, row, 12, () -> "encode", () -> press(TerminalMenu.BTN_ENCODE),
-                    () -> Component.translatable("gui.barelystorage.encode"), () -> false));
-            add(new GlyphButton(leftPos + 50, row, 12, () -> "clear", () -> press(TerminalMenu.BTN_GRID_CLEAR),
-                    () -> Component.translatable("gui.barelystorage.clear"), () -> false));
-        }
+    public TerminalItems network() {
+        return menu.shown();
     }
 
-    private void drawExtras(GuiGraphicsExtractor g) {
-        if (menu.kind() == TerminalMenu.Kind.STORAGE) {
-            return;
-        }
-        int y = topPos + menu.extrasY;
-        if (menu.kind() == TerminalMenu.Kind.CRAFTING) {
-            Ui.text(g, font, "\u2192", leftPos + 100, y + 22, GOLD);
-            for (int i = 0; i < TerminalMenu.GRID; i++) {
-                if (menu.data(menu.dMissing(i)) != 0) {
-                    Slot s = menu.slots.get(menu.viewSlots() + i);
-                    g.fill(leftPos + s.x, topPos + s.y, leftPos + s.x + 16, topPos + s.y + 16, 0x99FF3030);
-                    g.outline(leftPos + s.x - 1, topPos + s.y - 1, 18, 18, Ui.RED);
-                }
-            }
-            if (menu.data(menu.dResult()) == 2) {
-                g.fill(leftPos + 124, y + 18, leftPos + 140, y + 34, 0x99FF3030);
-            }
-        } else {
-            boolean processing = menu.processing();
-            Ui.text(g, font, "\u2192", leftPos + 90, y + 4, GOLD);
-            if (processing) {
-                g.fill(leftPos + 103, y + 17, leftPos + 121, y + 35, 0xAA0B0A14);
-            } else {
-                g.fill(leftPos + 77, y - 1, leftPos + 95, y + 53, 0xAA0B0A14);
-            }
-        }
-    }
-
-    private void buildRequest() {
-        int x = leftPos + 27;
-        int y = topPos + 52;
-        String[] names = {"minus_100", "minus_10", "minus_1", "plus_1", "plus_10", "plus_100"};
-        int[] deltas = {-100, -10, -1, 1, 10, 100};
-        for (int i = 0; i < 6; i++) {
-            final int d = deltas[i];
-            requestButtons.add(add(new GlyphButton(x + 8 + i * 15, y + 38, 14, () -> names[Math.max(0, Math.min(5, java.util.Arrays.binarySearch(deltas, d)))],
-                    () -> amount = Math.max(1, Math.min(9999, amount + d)),
-                    () -> Component.translatable(d > 0 ? "gui.barelystorage.tip_add" : "gui.barelystorage.tip_remove", Math.abs(d)), () -> false)));
-        }
-        requestButtons.add(add(new GlyphButton(x + 30, y + 58, 15, () -> "start", () -> {
-            if (requestSlot >= 0) {
-                press(TerminalMenu.BTN_CRAFT + requestSlot * 10000 + amount);
-            }
-            closeRequest();
-        }, () -> Component.translatable("gui.barelystorage.start"), () -> false)));
-        requestButtons.add(add(new GlyphButton(x + 82, y + 58, 15, () -> "cancel", this::closeRequest, () -> Component.translatable("gui.barelystorage.cancel"), () -> false)));
-    }
-
-    private void closeRequest() {
-        requestSlot = -1;
-        updateVisibility();
-    }
-
-    private void updateVisibility() {
-        for (AbstractWidget b : requestButtons) {
-            b.visible = requestSlot >= 0;
-            b.active = b.visible;
-        }
-    }
-
-    @Override
-    protected void containerTick() {
-        super.containerTick();
-        if (!syncSearch || !SearchSync.available()) {
-            return;
-        }
-        String viewer = SearchSync.get();
-        String mine = search.getValue();
-        if (!viewer.equals(lastViewer) && !viewer.equals(mine)) {
-            search.setValue(viewer.length() > 40 ? viewer.substring(0, 40) : viewer);
-        } else if (!mine.equals(lastTerminal) && !mine.equals(viewer)) {
-            SearchSync.set(mine);
-        }
-        lastViewer = SearchSync.get();
-        lastTerminal = search.getValue();
+    private void again() {
+        view.scrolled = grid == null ? 0 : grid.scrolled();
+        minecraft.gui.setScreen(new TerminalScreen(menu, inventory, menu.tab().title(), view, rows()));
     }
 
     @Override
@@ -234,30 +105,304 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         }
     }
 
-    /** The Storage-type terminal screen that is open, or null. */
-    public static TerminalScreen current() {
-        return open;
+    @Override
+    protected int rightExtra() {
+        return TerminalMenu.STRIP.right() - TerminalMenu.WIDTH;
     }
 
-    /** Adds what the open list shows (the real stored amounts of the items on screen) to a counter; craftable-only entries count zero. */
-    public void countVisible(java.util.function.BiConsumer<net.minecraft.world.item.Item, Long> out) {
-        for (int i = 0; i < menu.viewSlots(); i++) {
-            Slot s = menu.slots.get(i);
-            if (s.hasItem() && !menu.craftableAt(i)) {
-                out.accept(s.getItem().getItem(), menu.countAt(i));
+    // ---- Widgets ----
+
+    @Override
+    protected void initWidgets() {
+        open = this;
+        int x = leftPos;
+        int y = topPos;
+        int bench = imageHeight - 146;
+        tabs.clear();
+        for (TerminalTab page : TerminalTab.values()) {
+            if (menu.has(page)) {
+                tabs.add(page);
+            }
+        }
+        addRenderableWidget(new TabBar(x + LEFT, y + 19, tabs.size() * TabBar.TAB_WIDTH, tabs.stream().map(page -> new TabBar.Tab(glyph(page), page.title())).toList(),
+                () -> tabs.indexOf(menu.tab()), index -> show(tabs.get(index))));
+        search = addRenderableWidget(new SearchBox(x + 88, y + 18, 86, text -> view.search = text));
+        search.setMaxLength(60);
+        search.setValue(view.search);
+        columnButtons(x - Dock.GAP - GlyphButton.SIZE, y);
+        addRenderableWidget(new UpgradeStrip(x, y, TerminalMenu.STRIP, slot -> menu.modules().getItem(slot),
+                slot -> Arrays.stream(TerminalTab.values()).filter(page -> page != TerminalTab.ITEMS).map(TerminalTab::moduleStack).toList()));
+        grid = null;
+        pins = null;
+        if (tab == TerminalTab.QUEUE) {
+            QueuePanel queue = addRenderableWidget(new QueuePanel(x + LEFT, y + 36, bench - 36, view));
+            int at = x + 162;
+            addRenderableWidget(new ToggleGlyphButton(at, y + bench + 10, GlyphButton.SIZE, () -> queue.watched() != null && queue.watched().paused(), Glyph.PLAY, Glyph.PAUSE,
+                    Component.translatable("gui.barelystorage.resume"), Component.translatable("gui.barelystorage.pause"), () -> {
+                        if (queue.watched() != null) {
+                            view.send(queue.watched().paused() ? Act.RESUME : Act.PAUSE, queue.watched().id(), 0);
+                        }
+                    }));
+            addRenderableWidget(GlyphButton.plain(at, y + bench + 24, GlyphButton.SIZE, Glyph.PRIORITY_UP, () -> false, () -> {
+                if (queue.watched() != null) {
+                    view.send(Act.RAISE, queue.watched().id(), 0);
+                }
+            }, Component.translatable("gui.barelystorage.sooner")));
+        } else {
+            pins = addRenderableWidget(new PinRow(x + LEFT, y + 36, view, this::press));
+            grid = addRenderableWidget(new Grid(x + LEFT, y + TerminalMenu.LIST_TOP, tab == TerminalTab.ITEMS ? rows + 3 : rows));
+            view.update(false);
+            grid.scrollTo(view.scrolled);
+            addRenderableWidget(new ItemCard(x + TerminalMenu.STRIP.right() + Dock.GAP, y, view, item -> craft.open(item)));
+        }
+        if (tab == TerminalTab.CRAFTING) {
+            button(x + 144, y + bench + 20, Glyph.CLEAR, TerminalMenu.CLEAR, "clear");
+        } else if (tab == TerminalTab.PATTERN) {
+            kind(x + 125, y + bench, new ItemStack(Items.CRAFTING_TABLE), false, "mode_crafting");
+            kind(x + 139, y + bench, new ItemStack(Items.FURNACE), true, "mode_processing");
+            addRenderableWidget(GlyphButton.plain(x + 125, y + bench + 42, GlyphButton.SIZE, Glyph.TAG, menu::substitutes,
+                    () -> sendButton(TerminalMenu.SUBSTITUTES), Component.translatable("gui.barelystorage.substitutes")));
+            button(x + 139, y + bench + 42, Glyph.CLEAR, TerminalMenu.CLEAR, "clear");
+            button(x + 159, y + bench + 21, Glyph.SAVE, TerminalMenu.SAVE, "encode");
+        }
+        craft = addRenderableWidget(new CraftWindow(view));
+        setInitialFocus(search);
+    }
+
+    private static Glyph glyph(TerminalTab tab) {
+        return switch (tab) {
+            case ITEMS -> Glyph.ITEMS;
+            case CRAFTING -> Glyph.GRID;
+            case PATTERN -> Glyph.ENCODE;
+            case QUEUE -> Glyph.LIST;
+        };
+    }
+
+    private void button(int x, int y, Glyph glyph, int id, String name) {
+        addRenderableWidget(GlyphButton.plain(x, y, GlyphButton.SIZE, glyph, () -> false, () -> sendButton(id), Component.translatable("gui.barelystorage." + name)));
+    }
+
+    private void kind(int x, int y, ItemStack picture, boolean processing, String name) {
+        addRenderableWidget(new Looks.ItemButton(x, y, picture, () -> menu.processing() == processing,
+                () -> sendButton(processing ? TerminalMenu.MAKES_PROCESSING : TerminalMenu.MAKES_CRAFTING), Component.translatable("gui.barelystorage." + name)));
+    }
+
+    /** Height, sort, order, view and the search of the recipe viewer. Each click goes to the next choice. */
+    private void columnButtons(int x, int y) {
+        column(x, y, Glyph.HEIGHT, "tip_height", "size_" + ClientSettings.height, () -> {
+            ClientSettings.height = (ClientSettings.height + 1) % (ROWS.length + 1);
+            ClientSettings.save();
+            again();
+        });
+        column(x, y + 14, Glyph.SORT, "tip_sort", "sort_full_" + ClientSettings.sort, () -> {
+            ClientSettings.sort = (ClientSettings.sort + 1) % 3;
+            settingsChanged();
+        });
+        column(x, y + 28, ClientSettings.order == 0 ? Glyph.ARROW_DOWN : Glyph.ARROW_UP, "tip_order", ClientSettings.order == 0 ? "order_asc" : "order_desc", () -> {
+            ClientSettings.order = 1 - ClientSettings.order;
+            settingsChanged();
+        });
+        column(x, y + 42, new Glyph[] {Glyph.EYE, Glyph.CHEST, Glyph.CRAFT_ALL}[ClientSettings.view], "tip_view",
+                new String[] {"view_both", "view_available", "view_craftable"}[ClientSettings.view], () -> {
+                    ClientSettings.view = (ClientSettings.view + 1) % 3;
+                    settingsChanged();
+                });
+        if (SearchSync.available()) {
+            addRenderableWidget(GlyphButton.plain(x, y + 56, GlyphButton.SIZE, Glyph.SYNC, () -> syncSearch, this::toggleSync, Component.translatable("gui.barelystorage.tip_sync")));
+        }
+    }
+
+    private void column(int x, int y, Glyph glyph, String name, String value, Runnable press) {
+        addRenderableWidget(GlyphButton.plain(x, y, GlyphButton.SIZE, glyph, () -> false, press,
+                Component.translatable("gui.barelystorage." + name, Component.translatable("gui.barelystorage." + value))));
+        int dx = x - leftPos;
+        int dy = y - topPos;
+        addExtraArea(() -> new Rect(leftPos + dx, topPos + dy, GlyphButton.SIZE, GlyphButton.SIZE));
+    }
+
+    private void settingsChanged() {
+        ClientSettings.save();
+        view.scrolled = grid == null ? 0 : grid.scrolled();
+        rebuildWidgets();
+    }
+
+    private void show(TerminalTab page) {
+        menu.clickMenuButton(minecraft.player, TerminalMenu.SHOW + page.ordinal());
+        sendButton(TerminalMenu.SHOW + page.ordinal());
+        if (page != tab) {
+            again();
+        }
+    }
+
+    // ---- The list ----
+
+    private final class Grid extends ItemGrid {
+        Grid(int x, int y, int rows) {
+            super(x, y, 9, rows, view::entries, (index, key) -> press(view.item(index), key));
+        }
+
+        @Override
+        protected void drawOver(Canvas canvas, Entry entry, int x, int y) {
+            TerminalItems.Item item = view.item(entry);
+            if (item == null) {
+                return;
+            }
+            boolean makes = TerminalView.makes(item);
+            if (makes || item == view.picked()) {
+                canvas.outline(x, y, 18, 18, canvas.color(Color.ACCENT));
+            }
+            if (makes && item.count == 0) {
+                canvas.glyph(Glyph.PLUS, x + 9, y + 9, canvas.color(Color.ACCENT));
+            } else {
+                super.drawOver(canvas, entry, x, y);
+            }
+        }
+
+        @Override
+        protected List<Component> tooltip(Entry entry) {
+            if (!menu.getCarried().isEmpty()) {
+                return List.of();
+            }
+            List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(entry.stack()));
+            lines.add(Component.translatable("gui.barelystorage.stored", String.format("%,d", entry.count())));
+            return lines;
+        }
+    }
+
+    /** A click on an item of the network, or on an empty place when it is null. */
+    private void press(@Nullable TerminalItems.Item item, MouseKey key) {
+        if (!menu.getCarried().isEmpty()) {
+            view.send(key == MouseKey.RIGHT ? Act.PUT_ONE : Act.PUT, 0, 0);
+        } else if (item != null) {
+            if (key == MouseKey.RIGHT) {
+                view.pick(item);
+            } else if (TerminalView.makes(item)) {
+                craft.open(item);
+            } else {
+                view.send(minecraft.hasShiftDown() ? Act.MOVE : Act.TAKE, item.serial, 0);
             }
         }
     }
 
-    /** Dev tour hook: switches the viewer search sync on and returns whether it is on. */
+    /** A slot that stands for an item in the list, so recipe viewers know what the pointer is on. */
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        fake = null;
+        ItemStack stack = ItemStack.EMPTY;
+        if (!craft.isOpen() && grid != null && pins != null) {
+            ItemGrid.Entry entry = grid.hovered(mouseX, mouseY);
+            stack = entry == null ? pins.hovered(mouseX, mouseY) : entry.stack();
+        }
+        if (!stack.isEmpty()) {
+            fake = new Slot(new SimpleContainer(stack), 0, 0, 0);
+            fake.index = -1;
+            hoveredSlot = fake;
+        }
+    }
+
+    @Override
+    protected void slotClicked(@Nullable Slot slot, int slotId, int button, ContainerInput input) {
+        if (slot == null || slot != fake) {
+            super.slotClicked(slot, slotId, button, input);
+        }
+    }
+
+    // ---- Every frame ----
+
+    @Override
+    protected void updateWidgets() {
+        view.update(minecraft.hasShiftDown());
+    }
+
+    @Override
+    protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
+        super.drawBackground(canvas, mouseX, mouseY, partialTick);
+        int y = topPos + imageHeight - 146;
+        int accent = canvas.color(Color.ACCENT);
+        if (tab == TerminalTab.CRAFTING) {
+            canvas.glyph(Glyph.ARROW_RIGHT, leftPos + 91, y + 23, menu.ready() ? accent : canvas.color(Color.TEXT_MUTED));
+            for (int i = 0; i < TerminalMenu.GRID; i++) {
+                if (menu.lacks(i)) {
+                    Slot slot = menu.slots.get(TerminalMenu.CRAFT + i);
+                    int bad = Looks.color(canvas, Tone.BAD);
+                    canvas.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0x60000000 | bad & 0xFFFFFF);
+                    canvas.outline(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18, bad);
+                }
+            }
+        } else if (tab == TerminalTab.PATTERN) {
+            canvas.glyph(Glyph.ARROW_RIGHT, leftPos + 71, y + 23, accent);
+        }
+    }
+
+    @Override
+    protected void drawLabels(Canvas canvas, int mouseX, int mouseY) {
+        super.drawLabels(canvas, mouseX, mouseY);
+        int status = Looks.color(canvas, menu.online() ? Tone.GOOD : Tone.BAD);
+        Looks.right(canvas, Component.literal(menu.filled() + "%"), 143, 6, canvas.color(Color.TEXT_MUTED));
+        canvas.fill(146, 7, 152, 13, status);
+        if (!menu.online() && tab != TerminalTab.QUEUE) {
+            Component text = Component.translatable("gui.barelystorage.offline");
+            canvas.text(text, LEFT + (LIST_WIDTH - canvas.textWidth(text)) / 2, TerminalMenu.LIST_TOP + 24, status);
+        }
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (menu.tab() != tab) {
+            again();
+            return;
+        }
+        if (tabs.size() != Arrays.stream(TerminalTab.values()).filter(menu::has).count()) {
+            settingsChanged();
+        }
+        if (age++ % 20 == 0) {
+            view.sample();
+            view.locate();
+        }
+        sync();
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        super.resize(width, height);
+        if (rows() != rows) {
+            again();
+        }
+    }
+
+    // ---- The recipe viewer's search ----
+
+    private void toggleSync() {
+        syncSearch = !syncSearch;
+        lastViewer = SearchSync.get();
+        lastTerminal = search.getValue();
+        if (syncSearch) {
+            SearchSync.set(lastTerminal);
+        }
+    }
+
+    private void sync() {
+        if (!syncSearch || !SearchSync.available()) {
+            return;
+        }
+        String viewer = SearchSync.get();
+        String mine = search.getValue();
+        if (!viewer.equals(lastViewer) && !viewer.equals(mine)) {
+            search.setValue(viewer);
+        } else if (!mine.equals(lastTerminal) && !mine.equals(viewer)) {
+            SearchSync.set(mine);
+        }
+        lastViewer = SearchSync.get();
+        lastTerminal = search.getValue();
+    }
+
+    // ---- Only for the development tour ----
+
     public boolean devToggleSync() {
         if (SearchSync.available()) {
-            syncSearch = !syncSearch;
-            lastViewer = SearchSync.get();
-            lastTerminal = search.getValue();
-            if (syncSearch) {
-                SearchSync.set(lastTerminal);
-            }
+            toggleSync();
         }
         return syncSearch;
     }
@@ -270,204 +415,31 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         return search.getValue();
     }
 
-    private void press(int id) {
-        if (minecraft != null && minecraft.gameMode != null) {
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
-        }
-    }
-
-    private void searchChanged(String text) {
-        if (text.startsWith(sent)) {
-            for (int i = sent.length(); i < text.length(); i++) {
-                press(TerminalMenu.BTN_CHAR + text.charAt(i));
-            }
-        } else if (sent.startsWith(text) && sent.length() - text.length() <= 3) {
-            for (int i = text.length(); i < sent.length(); i++) {
-                press(TerminalMenu.BTN_BACKSPACE);
-            }
-        } else {
-            press(TerminalMenu.BTN_CLEAR);
-            for (int i = 0; i < text.length(); i++) {
-                press(TerminalMenu.BTN_CHAR + text.charAt(i));
+    /** Clicks the first item with this name in the list, as the pointer would. */
+    public boolean devPress(String id, MouseKey key) {
+        for (TerminalItems.Item item : menu.shown().present()) {
+            if (item.id.equals(id)) {
+                press(item, key);
+                return true;
             }
         }
-        sent = text;
+        return false;
     }
 
-    // ---- Input ----
-
-    @Override
-    protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput containerInput) {
-        if (requestSlot >= 0) {
-            return;
-        }
-        if (slot != null && slot.index < menu.viewSlots() && menu.craftableAt(slot.index) && menu.getCarried().isEmpty()
-                && containerInput == ContainerInput.PICKUP && buttonNum == 0) {
-            requestSlot = slot.index;
-            amount = 1;
-            updateVisibility();
-            return;
-        }
-        super.slotClicked(slot, slotId, buttonNum, containerInput);
+    public void devShow(TerminalTab page) {
+        show(page);
     }
 
-    private int trackX() {
-        return leftPos + TerminalMenu.LIST_X + 162 + 4;
+    public void devPin(String id) {
+        menu.shown().present().stream().filter(item -> item.id.equals(id) && !TerminalView.isPinned(item.stack)).forEach(item -> TerminalView.pin(item.stack));
     }
 
-    private int trackY() {
-        return topPos + TerminalMenu.LIST_Y;
+    public void devKeyEscape() {
+        craft.close();
     }
 
-    private int trackH() {
-        return menu.rows() * 18;
-    }
-
-    private void scrollTo(int row) {
-        row = Math.max(0, Math.min(menu.maxScroll(), row));
-        if (row != lastScrollSent && row != menu.scroll()) {
-            lastScrollSent = row;
-            press(TerminalMenu.BTN_SCROLL + row);
-        }
-    }
-
-    private void scrollFromMouse(double mouseY) {
-        int total = menu.rows() + menu.maxScroll();
-        int handle = Math.max(14, trackH() * menu.rows() / Math.max(1, total));
-        double frac = (mouseY - trackY() - handle / 2.0) / Math.max(1, trackH() - handle);
-        scrollTo((int) Math.round(Math.max(0, Math.min(1, frac)) * menu.maxScroll()));
-    }
-
-    @Override
-    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (requestSlot < 0 && x >= leftPos && x < leftPos + imageWidth && y >= topPos + TerminalMenu.LIST_Y && y < topPos + TerminalMenu.LIST_Y + trackH()) {
-            scrollTo(menu.scroll() + (scrollY > 0 ? -1 : 1));
-            return true;
-        }
-        return super.mouseScrolled(x, y, scrollX, scrollY);
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (requestSlot < 0 && menu.maxScroll() > 0 && event.x() >= trackX() && event.x() < trackX() + TRACK_W
-                && event.y() >= trackY() && event.y() < trackY() + trackH()) {
-            draggingScroll = true;
-            scrollFromMouse(event.y());
-            return true;
-        }
-        return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (draggingScroll) {
-            scrollFromMouse(event.y());
-            return true;
-        }
-        return super.mouseDragged(event, dx, dy);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        draggingScroll = false;
-        return super.mouseReleased(event);
-    }
-
-    // ---- Drawing ----
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractBackground(g, mouseX, mouseY, a);
-        Ui.panel(g, leftPos, topPos, imageWidth, imageHeight);
-        Ui.slots(g, menu.slots, leftPos, topPos);
-        boolean online = menu.online();
-        g.fill(leftPos + 166, topPos + 5, leftPos + 176, topPos + 9, online ? Ui.GREEN : Ui.RED);
-        drawExtras(g);
-        g.fill(trackX(), trackY(), trackX() + TRACK_W, trackY() + trackH(), Ui.SLOT);
-        if (menu.maxScroll() > 0) {
-            int total = menu.rows() + menu.maxScroll();
-            int handle = Math.max(14, trackH() * menu.rows() / total);
-            int hy = trackY() + (trackH() - handle) * menu.scroll() / menu.maxScroll();
-            g.fill(trackX(), hy, trackX() + TRACK_W, hy + handle, Ui.EDGE);
-            g.fill(trackX() + 1, hy + 1, trackX() + TRACK_W - 1, hy + handle - 1, GOLD);
-        }
-        if (!online) {
-            Component off = Ui.t(Component.translatable("gui.barelystorage.offline"));
-            g.text(font, off, leftPos + 92 - font.width(off) / 2, topPos + 80, Ui.RED, false);
-        }
-    }
-
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
-        Ui.label(g, font, title, titleLabelX, titleLabelY, Ui.title());
-        Ui.label(g, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Ui.MUTED);
-    }
-
-    @Override
-    protected void extractSlot(GuiGraphicsExtractor g, Slot slot, int mx, int my) {
-        if (slot.index < menu.viewSlots()) {
-            ItemStack stack = slot.getItem();
-            if (stack.isEmpty()) {
-                return;
-            }
-            boolean craftable = menu.craftableAt(slot.index);
-            g.item(stack, slot.x, slot.y, slot.x + slot.y * imageWidth);
-            if (craftable) {
-                g.outline(slot.x - 1, slot.y - 1, 18, 18, GOLD);
-            }
-            String text = craftable ? "C" : menu.countAt(slot.index) > 1 ? CartridgeItem.fmt(menu.countAt(slot.index)) : "";
-            if (!text.isEmpty()) {
-                Component c = Ui.t(text);
-                g.nextStratum();
-                g.pose().pushMatrix();
-                g.pose().translate(slot.x + 17 - font.width(c) * 0.75F, slot.y + 9);
-                g.pose().scale(0.75F, 0.75F);
-                g.text(font, c, 0, 0, craftable ? GOLD : 0xFFFFFFFF, true);
-                g.pose().popMatrix();
-            }
-            return;
-        }
-        super.extractSlot(g, slot, mx, my);
-    }
-
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractRenderState(g, mouseX, mouseY, a);
-        if (requestSlot >= 0) {
-            drawRequest(g, mouseX, mouseY, a);
-        }
-    }
-
-    private void drawRequest(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        g.nextStratum();
-        int x = leftPos + 27;
-        int y = topPos + 52;
-        Ui.panel(g, x, y, 130, 80);
-        ItemStack stack = menu.slots.get(requestSlot).getItem();
-        g.item(stack, x + 6, y + 6);
-        Ui.label(g, font, Component.translatable("gui.barelystorage.craft_title"), x + 28, y + 6, Ui.title());
-        Component name = Ui.t(stack.getHoverName());
-        g.text(font, name, x + 28, y + 17, Ui.TEXT, false);
-        Component count = Ui.t(Component.translatable("gui.barelystorage.craft_amount", amount));
-        g.text(font, count, x + 65 - font.width(count) / 2, y + 28, GOLD, false);
-        for (AbstractWidget b : requestButtons) {
-            b.extractRenderState(g, mouseX, mouseY, a);
-        }
-    }
-
-    @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mx, int my) {
-        if (requestSlot < 0 && hoveredSlot != null && hoveredSlot.index < menu.viewSlots() && hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
-            ItemStack s = hoveredSlot.getItem();
-            List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(s));
-            if (menu.craftableAt(hoveredSlot.index)) {
-                lines.add(Component.translatable("gui.barelystorage.craftable"));
-            } else {
-                lines.add(Component.translatable("gui.barelystorage.stored", menu.countAt(hoveredSlot.index)));
-            }
-            g.setComponentTooltipForNextFrame(font, lines, mx, my);
-            return;
-        }
-        super.extractTooltip(g, mx, my);
+    public void devHeight(int height) {
+        ClientSettings.height = height;
+        again();
     }
 }

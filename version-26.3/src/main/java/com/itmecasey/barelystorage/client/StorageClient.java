@@ -16,14 +16,14 @@ public final class StorageClient {
     /** Called while the mod is being constructed, after the shared setup. */
     public static void init() {
         StorageConfig.clientLoaded = v -> ClientSettings.apply(v[0], v[1], v[2], v[3], v[4]);
+        StorageConfig.pinsLoaded = pins -> ClientSettings.pins = pins;
         ClientSettings.sink = StorageConfig::storeClient;
         BarelyCoreClient.pipeLook(() -> ModContent.blocks().get(ModContent.PIPE), PipeSkin.STORAGE_TEXTURES.withSuffix("_plug"),
                 PipeSkin.textures(PipeSkin.STORAGE_TEXTURES), List.of());
         BarelyCoreClient.sidePartLook(List.of(), PartModels.all());
         BarelyCoreClient.configScreen(BarelyStorage.MODID);
         BarelyCoreClient.screen(ModContent.RACK_MENU, RackScreen::new);
-        ModContent.terminalMenus().forEach(type -> BarelyCoreClient.screen(type, TerminalScreen::new));
-        BarelyCoreClient.screen(ModContent.QUEUE_MENU, QueueScreen::new);
+        BarelyCoreClient.screen(ModContent.TERMINAL_MENU, TerminalScreen::new);
         BarelyCoreClient.screen(ModContent.INTERFACE_MENU, NodeScreen::new);
         BarelyCoreClient.screen(ModContent.ASSEMBLER_MENU, NodeScreen::new);
         BarelyCoreClient.screen(ModContent.BUS_MENU, NodeScreen::new);

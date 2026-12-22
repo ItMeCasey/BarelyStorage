@@ -24,6 +24,12 @@ public final class CraftPlan {
         }
     }
 
+    /** One line of the ingredient tree: what is taken from stock, what is made and what is not to be had. {@code depth} is 0 for the target's own ingredients. */
+    public record Line(int depth, ItemKey key, long stored, long craft, long missing) {
+    }
+
+    /** The ingredient tree, only in a {@link CraftPlanner#preview preview}. */
+    public final List<Line> tree = new ArrayList<>();
     public final ItemKey target;
     public final long amount;
     public final List<Step> steps = new ArrayList<>();

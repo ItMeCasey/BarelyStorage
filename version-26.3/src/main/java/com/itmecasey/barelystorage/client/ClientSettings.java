@@ -1,5 +1,7 @@
 package com.itmecasey.barelystorage.client;
 
+import com.itmecasey.barelystorage.StorageConfig;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -13,6 +15,8 @@ public final class ClientSettings {
     public static int sort;
     public static int order;
     public static int view;
+    /** The pinned items, as {@link com.itmecasey.barelystorage.ItemKey} texts. */
+    public static List<String> pins = List.of();
     /** Set by the loader: stores {theme, height, sort, order, view} in its config file. */
     public static Consumer<int[]> sink = values -> {
     };
@@ -37,5 +41,6 @@ public final class ClientSettings {
 
     public static void save() {
         sink.accept(new int[] {theme, height, sort, order, view});
+        StorageConfig.storePins(pins);
     }
 }

@@ -4,6 +4,7 @@ import com.itmecasey.barelystorage.Conversion;
 import com.itmecasey.barelystorage.NetNode;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.menu.TerminalMenus;
+import com.itmecasey.barelystorage.menu.TerminalTab;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -22,37 +23,18 @@ import org.jetbrains.annotations.Nullable;
 
 /** A terminal as a block of its own, as it was before pipe parts. Old worlds have them until {@link Conversion} turns them into parts. */
 public class TerminalBlock extends Block implements NetNode {
-    /** The terminals; the name is also that of the item and the pipe part. */
-    public enum Kind {
-        STORAGE("terminal_items"), CRAFTING("terminal_craft"), QUEUE("terminal_queue"), PATTERN("terminal_pattern");
-
-        private final String model;
-
-        Kind(String model) {
-            this.model = model;
-        }
-
-        public String id() {
-            return name().toLowerCase(java.util.Locale.ROOT) + "_terminal";
-        }
-
-        /** The name of its model under {@code block/part}. */
-        public String model() {
-            return model;
-        }
-    }
-
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private final Kind kind;
+    private final TerminalTab tab;
 
-    public TerminalBlock(Kind kind, Properties properties) {
+    public TerminalBlock(TerminalTab tab, Properties properties) {
         super(properties);
-        this.kind = kind;
+        this.tab = tab;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    public Kind kind() {
-        return kind;
+    /** The page it was made for. */
+    public TerminalTab tab() {
+        return tab;
     }
 
 
@@ -90,7 +72,7 @@ public class TerminalBlock extends Block implements NetNode {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer server) {
-            TerminalMenus.open(server, level, pos, kind);
+            TerminalMenus.open(server, level, pos, tab);
         }
         return InteractionResult.SUCCESS;
     }

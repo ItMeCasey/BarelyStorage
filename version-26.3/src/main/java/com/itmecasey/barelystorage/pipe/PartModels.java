@@ -2,7 +2,6 @@ package com.itmecasey.barelystorage.pipe;
 
 import com.itmecasey.barelycore.api.pipe.PipeBox;
 import com.itmecasey.barelystorage.ModContent;
-import com.itmecasey.barelystorage.block.TerminalBlock;
 import com.itmecasey.barelystorage.machine.MachineKind;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +11,7 @@ import net.minecraft.resources.Identifier;
 public final class PartModels {
     /** The post between a pipe and any part. */
     public static final Identifier MOUNT = of("mount");
+    public static final Identifier TERMINAL = of("terminal_items");
     static final PipeBox MOUNT_BOX = new PipeBox(5.6, 1.3, 5.6, 10.4, 5.4, 10.4);
 
     private PartModels() {
@@ -22,11 +22,8 @@ public final class PartModels {
     }
 
     public static List<Identifier> all() {
-        List<Identifier> all = new ArrayList<>(List.of(MOUNT));
+        List<Identifier> all = new ArrayList<>(List.of(MOUNT, TERMINAL));
         for (MachineKind kind : MachineKind.values()) {
-            all.add(of(kind.model()));
-        }
-        for (TerminalBlock.Kind kind : TerminalBlock.Kind.values()) {
             all.add(of(kind.model()));
         }
         return all;

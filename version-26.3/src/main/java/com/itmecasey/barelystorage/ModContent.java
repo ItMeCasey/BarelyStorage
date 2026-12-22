@@ -10,12 +10,13 @@ import com.itmecasey.barelystorage.block.TerminalBlock;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.PatternItem;
+import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.item.UpgradeItem;
 import com.itmecasey.barelystorage.machine.MachineKind;
 import com.itmecasey.barelystorage.menu.NodeMenu;
-import com.itmecasey.barelystorage.menu.QueueMenu;
 import com.itmecasey.barelystorage.menu.RackMenu;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
+import com.itmecasey.barelystorage.menu.TerminalTab;
 import com.itmecasey.barelystorage.pipe.MachinePart;
 import com.itmecasey.barelystorage.pipe.StoragePipeBlock;
 import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
@@ -27,10 +28,8 @@ import com.itmecasey.barelycore.api.pipe.SidePartItem;
 import com.itmecasey.barelycore.api.pipe.SidePartType;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -59,11 +58,12 @@ public final class ModContent {
 
     /** The Storage Pipe, under the id its cable had. */
     public static final String PIPE = "rack_bus_cable";
+    /** The terminal. The other terminals of older versions are this one with a module in it. */
+    public static final String TERMINAL = "storage_terminal";
 
     private static final Map<String, Supplier<Block>> BLOCKS = new LinkedHashMap<>();
     private static final Map<String, Supplier<Item>> ITEMS = new LinkedHashMap<>();
     private static final Map<String, SidePartType> PARTS = new LinkedHashMap<>();
-    private static final Map<String, Supplier<MenuType<TerminalMenu>>> TERMINAL_MENUS = new LinkedHashMap<>();
 
     static {
         block("server_rack", id -> new RackBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL)
@@ -72,8 +72,13 @@ public final class ModContent {
         for (MachineKind kind : MachineKind.values()) {
             node(kind);
         }
-        for (TerminalBlock.Kind kind : TerminalBlock.Kind.values()) {
-            terminal(kind);
+        for (TerminalTab tab : TerminalTab.values()) {
+            terminal(tab);
+        }
+        for (TerminalTab tab : TerminalTab.values()) {
+            if (tab != TerminalTab.ITEMS) {
+                item(tab.module(), Item::new);
+            }
         }
         block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
         for (Tier t : Tier.values()) {
@@ -88,16 +93,12 @@ public final class ModContent {
         item("blank_pattern", p -> new PatternItem(PatternItem.Type.BLANK, p));
         item("crafting_pattern", p -> new PatternItem(PatternItem.Type.CRAFTING, p));
         item("processing_pattern", p -> new PatternItem(PatternItem.Type.PROCESSING, p));
-        for (TerminalMenu.Kind kind : TerminalMenu.Kind.values()) {
-            for (int rows : TerminalMenu.ROWS) {
-                String name = terminalName(kind, rows);
-                TERMINAL_MENUS.put(name, menu(name, (id, inv) -> new TerminalMenu(kind, rows, id, inv)));
-            }
-        }
         BarelyCoreTabs.register(MODID, "main", Component.translatable("itemGroup.barelystorage"), ITEMS.get("server_rack"),
                 output -> ITEMS.forEach((name, item) -> {
                     // Barely Pipes has the same pipe, and bundles take our parts, so only one of the two is shown.
-                    if (!name.equals(PIPE) || !BarelyCoreMods.isLoaded("barelypipes")) {
+                    boolean replaced = name.equals(PIPE) && BarelyCoreMods.isLoaded("barelypipes")
+                            || name.endsWith("_terminal") && !name.equals(TERMINAL);
+                    if (!replaced) {
                         output.accept(item.get());
                     }
                 }));
@@ -115,7 +116,7 @@ public final class ModContent {
 
     public static final Supplier<BlockEntityType<AssemblerBlockEntity>> ASSEMBLER = blockEntity("assembler", AssemblerBlockEntity::new);
     public static final Supplier<MenuType<RackMenu>> RACK_MENU = menu("server_rack", RackMenu::new);
-    public static final Supplier<MenuType<QueueMenu>> QUEUE_MENU = menu("queue_terminal", QueueMenu::new);
+    public static final Supplier<MenuType<TerminalMenu>> TERMINAL_MENU = menu(TERMINAL, TerminalMenu::new);
     public static final Supplier<MenuType<NodeMenu>> INTERFACE_MENU = nodeMenu("interface_node", NodeMenu.Layout.INTERFACE);
     public static final Supplier<MenuType<NodeMenu>> ASSEMBLER_MENU = nodeMenu("assembler", NodeMenu.Layout.ASSEMBLER);
     public static final Supplier<MenuType<NodeMenu>> BUS_MENU = nodeMenu("storage_bus", NodeMenu.Layout.BUS);
@@ -142,11 +143,15 @@ public final class ModContent {
     }
 
     /** A terminal: the pipe part and its item, and the block it was in older versions. */
-    private static void terminal(TerminalBlock.Kind kind) {
-        BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
-                id -> new TerminalBlock(kind, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
+    private static void terminal(TerminalTab tab) {
+        String name = tab.terminal();
+        BLOCKS.put(name, BarelyCoreRegistrations.register(MODID, Registries.BLOCK, name,
+                id -> new TerminalBlock(tab, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
                         .requiresCorrectToolForDrops().lightLevel(s -> 8).noOcclusion())));
-        part(kind.id(), () -> new TerminalPart(kind));
+        item(name, p -> new TerminalItem(tab, () -> PARTS.get(TERMINAL), p.useBlockDescriptionPrefix()));
+        if (tab == TerminalTab.ITEMS) {
+            PARTS.put(name, SidePartType.register(id(name), NetworkPipe.STORAGE, ITEMS.get(name), TerminalPart::new));
+        }
     }
 
     private static void part(String name, Supplier<SidePart> factory) {
@@ -210,15 +215,4 @@ public final class ModContent {
         return out;
     }
 
-    private static String terminalName(TerminalMenu.Kind kind, int rows) {
-        return kind.name().toLowerCase(Locale.ROOT) + "_terminal_" + rows;
-    }
-
-    public static MenuType<TerminalMenu> terminalMenu(TerminalMenu.Kind kind, int rows) {
-        return TERMINAL_MENUS.get(terminalName(kind, rows)).get();
-    }
-
-    public static Collection<Supplier<MenuType<TerminalMenu>>> terminalMenus() {
-        return TERMINAL_MENUS.values();
-    }
 }

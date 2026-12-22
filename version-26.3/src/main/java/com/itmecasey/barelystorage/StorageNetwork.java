@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.machine.ExportMachine;
 import com.itmecasey.barelystorage.machine.ImportMachine;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
@@ -26,6 +27,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -442,6 +444,62 @@ public final class StorageNetwork implements CraftScheduler.Host {
         CraftPlan plan = lead.scheduler().submit(key, amount, pool().view(), patterns(), this);
         lead.setChanged();
         return plan;
+    }
+
+    /** What crafting it would take, whole and without starting it. */
+    public CraftPlan previewCraft(ItemKey key, long amount) {
+        pool().refresh(level.getGameTime(), true);
+        CraftPlan plan = CraftPlanner.preview(key, amount, pool().view(), patterns());
+        plan.fits(hardware());
+        return plan;
+    }
+
+    /** In how many racks and behind how many Storage Buses an item is. */
+    public int[] places(ItemKey key) {
+        java.util.Set<RackBlockEntity> in = new java.util.HashSet<>();
+        int chests = 0;
+        for (StorageProvider holder : pool().holders(key)) {
+            if (holder instanceof DriveProvider drive) {
+                in.add(drive.rack());
+            } else {
+                chests++;
+            }
+        }
+        return new int[] {in.size(), chests};
+    }
+
+    /** What works on a pattern: the Assembler, or the machine its Interface faces. */
+    public Component worker(Pattern pattern) {
+        if (pattern.kind() == Pattern.Kind.CRAFTING) {
+            return Component.translatable("block.barelystorage.assembler");
+        }
+        for (InterfaceMachine node : holders(pattern)) {
+            BlockPos machine = node.site().pos().relative(node.site().facing());
+            if (level.isLoaded(machine) && !level.getBlockState(machine).isAir()) {
+                return level.getBlockState(machine).getBlock().getName();
+            }
+        }
+        return Component.translatable("block.barelystorage.interface_node");
+    }
+
+    /** Why a pattern whose turn it is cannot start. */
+    public TerminalPackets.Status obstacle(Pattern pattern) {
+        for (Pattern.Stack in : pattern.inputs()) {
+            long missing = in.count() - pool().count(in.key());
+            if (missing > 0) {
+                return new TerminalPackets.Status(Component.translatable("gui.barelystorage.job.needs", missing,
+                        Keys.stack(in.key(), 1, registries()).getHoverName()), TerminalPackets.Tone.BAD);
+            }
+        }
+        String reason;
+        if (pattern.kind() == Pattern.Kind.CRAFTING) {
+            boolean any = !assemblers.isEmpty() || holders(pattern).stream().anyMatch(node -> node.assembler() != null && !node.assembler().standalone());
+            reason = any ? "waiting" : "no_assembler";
+        } else {
+            reason = holders(pattern).isEmpty() ? "no_interface" : holders(pattern).stream().anyMatch(node -> node.canLoad(pattern, 1, registries())) ? "waiting" : "full";
+        }
+        return new TerminalPackets.Status(Component.translatable("gui.barelystorage.job." + reason),
+                reason.equals("waiting") ? TerminalPackets.Tone.QUIET : TerminalPackets.Tone.WARNING);
     }
 
     // ---- CraftScheduler.Host ----

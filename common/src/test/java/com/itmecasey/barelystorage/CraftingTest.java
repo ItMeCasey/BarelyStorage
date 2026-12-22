@@ -312,4 +312,41 @@ class CraftingTest {
                 List.of(new Pattern.Stack(PICK, 1)));
         assertEquals(p, Pattern.decode(p.encode()));
     }
+
+    @Test
+    void aPreviewGoesOnAfterAMissingItem() {
+        CraftPlan plan = CraftPlanner.preview(PICK, 1, stock(), all);
+        assertEquals(CraftPlan.Error.MISSING, plan.error);
+        assertFalse(plan.tree.isEmpty());
+        assertTrue(plan.tree.stream().anyMatch(line -> line.key().equals(STICK) && line.craft() > 0));
+        assertTrue(plan.tree.stream().anyMatch(line -> line.key().equals(LOG) && line.missing() > 0));
+        assertTrue(plan.tree.stream().noneMatch(line -> line.key().equals(PICK)));
+    }
+
+    @Test
+    void pausedJobsLetTheNextOneGo() {
+        FakeHost host = new FakeHost();
+        CraftScheduler s = new CraftScheduler();
+        s.setHardware(Hardware.of(0, 0, 1), host);
+        s.submit(PICK, 1, stock(PLANKS, 9, STICK, 9), all, host);
+        s.submit(STICK, 4, stock(PLANKS, 9), all, host);
+        CraftScheduler.Job first = s.jobs().get(0);
+        CraftScheduler.Job second = s.jobs().get(1);
+        s.pause(first.id, true);
+        assertEquals(second, s.head());
+        CraftScheduler loaded = new CraftScheduler();
+        loaded.load(s.save());
+        assertEquals(second.id, loaded.head().id);
+        s.tick(host);
+        assertEquals(CraftScheduler.State.RUNNING, second.state);
+        s.pause(first.id, false);
+        assertEquals(first, s.head());
+        assertEquals(CraftScheduler.State.QUEUED, second.state);
+        s.raise(second.id);
+        assertEquals(second, s.head());
+        // What the second one started before still counts for it.
+        int active = second.steps.get(0).active;
+        s.completed(second.steps.get(0).pattern, active);
+        assertTrue(second.steps.get(0).done());
+    }
 }
