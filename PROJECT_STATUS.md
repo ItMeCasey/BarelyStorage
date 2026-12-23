@@ -5,7 +5,7 @@ Summary: Server-room storage network (racks, drives, bus cables, nodes with upgr
 Spend: none
 
 ## Foundation
-- [x] Layout: shared common/ plus master version-26.2 code synced to 26.1.2 and 26.3, and six loader layers (w:3)
+- [x] Layout: shared common/ plus one copy of the 26.x code in version-26, a small folder per version, and one layer per loader (w:3)
 - [x] Gradle builds compile on Forge and NeoForge for 26.1.2, 26.2 and 26.3 (w:4)
 - [x] 49 unit tests for storage, priority routing, graph, planner (including tag substitutes), scheduler, persistence and power (w:4)
 - [x] Headless server self test, 39 checks, SELFTEST DONE failures=0, with and without the ModJS jar (w:4)
@@ -106,8 +106,8 @@ Spend: none
 - [~] Migration test (`make_worlds.py --check`; the three 26.3 worlds pass) counts every item before and after, on every version and loader, with and without Barely Pipes (w:4)
 - [x] Versions decided by Casey (2026-12-22): Forge, NeoForge and Fabric on 26.1.2, 26.2, 26.3, 26.4, 1.21.1 and 1.20.1 (w:1)
 - [x] Fabric 26.3 build: same shared code, 119 self-test checks pass on a dedicated server; BEI, JEI, REI and Jade plugins compile in, not yet seen in a client (w:3)
-- [ ] Rebuild carried to Forge 26.3 and both loaders on 26.2 and 26.1.2 (w:4)
-- [ ] New Fabric builds for 26.3, 26.2 and 26.1.2 (w:4)
+- [x] Rebuild carried to Forge 26.3 and both loaders on 26.2 and 26.1.2 (w:4)
+- [x] New Fabric builds for 26.3, 26.2 and 26.1.2 (w:4)
 - [ ] New builds for Forge, NeoForge and Fabric 26.4 (w:3)
 - [ ] New builds for Forge, NeoForge and Fabric 1.21.1 (w:5)
 - [ ] New builds for Forge, NeoForge and Fabric 1.20.1 (w:5)
