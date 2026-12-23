@@ -4,7 +4,6 @@ import com.itmecasey.barelystorage.menu.TerminalHost;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
 import com.itmecasey.barelystorage.menu.TerminalTab;
 import com.itmecasey.barelystorage.version.ItemBox;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

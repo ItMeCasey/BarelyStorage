@@ -41,8 +41,5 @@
     "java": ">=21",
     "fabric-api": "*",
     "barelycore": ">=${barelycore_version}"
-  },
-  "breaks": {
-    "barelypipes": "<2026.12.3"
   }
 }

@@ -232,7 +232,7 @@ def recipes():
 
 
 def recipe_1(recipe, version):
-    """A recipe the way 1.x reads it: every ingredient is an object. 1.20.1 also names results and Forge's conditions differently."""
+    """A recipe the way 1.x reads it: every ingredient is an object. 1.20.1 also names results differently."""
     def one(name):
         return {"tag": name[1:]} if name[0] == "#" else {"item": name}
     out = dict(recipe)
@@ -242,9 +242,6 @@ def recipe_1(recipe, version):
         out["ingredients"] = [one(i) for i in out["ingredients"]]
     if version == "1.20.1":
         out["result"] = {"item": out["result"]["id"], "count": out["result"]["count"]}
-        if "forge:condition" in out:
-            del out["neoforge:conditions"]
-            out = {"conditions": [out.pop("forge:condition")], **out}
     return out
 
 
@@ -253,7 +250,11 @@ def data_1(version):
     base = os.path.join(ROOT, f"version-{version}", "src", "main", "resources", "data", MOD)
     folder = FOLDERS[version]
     shutil.rmtree(base, ignore_errors=True)
-    for name, r in recipes().items():
+    made = recipes()
+    # Barely Pipes does not carry our network on 1.x, so our own pipe is always the one to craft.
+    del made["barely_pipes_storage_pipe"]
+    made["rack_bus_cable"] = {k: v for k, v in made["rack_bus_cable"].items() if "condition" not in k}
+    for name, r in made.items():
         write(os.path.join(base, folder["recipe"], name + ".json"), recipe_1(r, version))
     placed = [b for b in BLOCKS if b not in PARTS]
     for b in placed:
