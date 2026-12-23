@@ -20,11 +20,20 @@ public final class ViewerFill {
         return menu.has(TerminalTab.CRAFTING) || menu.has(TerminalTab.PATTERN);
     }
 
+    private static boolean carries(Player player, ItemStack stack) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (ItemStack.isSameItem(player.getInventory().getItem(i), stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Picks which of the acceptable items to put in a slot: one you carry, else one the network has or can make, else the first. */
     public static ItemStack pick(List<ItemStack> candidates, TerminalMenu menu, Player player) {
         List<ItemStack> fits = candidates.stream().filter(stack -> !stack.isEmpty()).toList();
         for (ItemStack stack : fits) {
-            if (player.getInventory().contains(s -> ItemStack.isSameItem(s, stack))) {
+            if (carries(player, stack)) {
                 return stack;
             }
         }

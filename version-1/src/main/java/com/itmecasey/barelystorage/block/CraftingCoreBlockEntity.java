@@ -6,6 +6,7 @@ import com.itmecasey.barelystorage.Hardware;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.item.BladeItem;
+import com.itmecasey.barelystorage.version.ItemBox;
 import com.itmecasey.barelystorage.version.Nbt;
 import com.itmecasey.barelystorage.version.Removable;
 import com.itmecasey.barelystorage.version.StackData;
@@ -16,7 +17,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Containers;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class CraftingCoreBlockEntity extends LookBlockEntity implements Removable {
     public static final int BLADES = 12;
 
-    public final SimpleContainer blades = new SimpleContainer(BLADES) {
+    public final ItemBox blades = new ItemBox(BLADES) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return stack.getItem() instanceof BladeItem;

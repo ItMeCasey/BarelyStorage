@@ -8,6 +8,7 @@ import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.item.UpgradeItem;
 import com.itmecasey.barelystorage.menu.NodeMenu;
+import com.itmecasey.barelystorage.version.ItemBox;
 import com.itmecasey.barelystorage.version.Nbt;
 import com.itmecasey.barelystorage.version.StackData;
 import java.util.ArrayList;
@@ -21,7 +22,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +65,7 @@ public abstract class Machine {
     private int redstone;
     private int mode;
 
-    public final SimpleContainer upgrades = new SimpleContainer(4) {
+    public final ItemBox upgrades = new ItemBox(4) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return stack.getItem() instanceof UpgradeItem card && layout().takes(card.kind());
@@ -78,7 +78,7 @@ public abstract class Machine {
         }
     };
     /** Ghost filter slots: they show items and never hold them. */
-    public final SimpleContainer filter = new SimpleContainer(MAX_ROWS * 9) {
+    public final ItemBox filter = new ItemBox(MAX_ROWS * 9) {
         @Override
         public void setChanged() {
             super.setChanged();
@@ -259,11 +259,11 @@ public abstract class Machine {
     }
 
     /** Saves every stack with its slot. */
-    protected static void save(CompoundTag output, HolderLookup.Provider registries, String name, SimpleContainer from) {
+    protected static void save(CompoundTag output, HolderLookup.Provider registries, String name, ItemBox from) {
         StackData.save(output, name, from.getItems(), registries);
     }
 
-    protected static void load(CompoundTag input, HolderLookup.Provider registries, String name, SimpleContainer into) {
+    protected static void load(CompoundTag input, HolderLookup.Provider registries, String name, ItemBox into) {
         into.getItems().clear();
         StackData.load(input, name, into.getItems(), registries);
     }

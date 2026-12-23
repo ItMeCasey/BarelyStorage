@@ -226,11 +226,6 @@ public final class Stock implements WorldlyContainer {
     }
 
     @Override
-    public int getMaxStackSize(ItemStack stack) {
-        return stack.getMaxStackSize();
-    }
-
-    @Override
     public void setChanged() {
         owner.changed();
     }

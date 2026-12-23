@@ -20,6 +20,7 @@ sourceSets {
         java.srcDir '../version-1/src/main/java'
         java.srcDir '../version-1.21.1/src/main/java'
         // Recipe viewer and Jade plugins, compiled where those mods exist.
+        java.srcDir '../version-1/src/jei/java'
         java.srcDir '../version-1.21.1/src/jei/java'
         java.srcDir '../common/src/main/java'
         // The first folder that has a file wins: common has the pictures and the models without this version's glow.

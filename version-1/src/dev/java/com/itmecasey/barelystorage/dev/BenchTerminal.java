@@ -3,12 +3,12 @@ package com.itmecasey.barelystorage.dev;
 import com.itmecasey.barelystorage.menu.TerminalHost;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
 import com.itmecasey.barelystorage.menu.TerminalTab;
+import com.itmecasey.barelystorage.version.ItemBox;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -19,7 +19,7 @@ final class BenchTerminal {
 
     static void run(ServerLevel level, BlockPos at) {
         ServerPlayer player = Mc.player(level);
-        SimpleContainer modules = new SimpleContainer(TerminalTab.MODULES);
+        ItemBox modules = new ItemBox(TerminalTab.MODULES);
         TerminalMenu menu = new TerminalMenu(1, player.getInventory(), new TerminalHost() {
             @Override
             public Level level() {
