@@ -1,0 +1,104 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'fabric-loom' version '1.9.2'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-fabric-mc${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Shared code lives in ../common and ../version-1 and is compiled into this loader layer.
+sourceSets {
+    test {
+        java.srcDir '../common/src/test/java'
+        resources.srcDir '../common/src/test/resources'
+    }
+    main {
+        java.srcDir '../version-1/src/main/java'
+        java.srcDir '../version-1.21.1/src/main/java'
+        java.srcDir '../common/src/main/java'
+        // The first folder that has a file wins: common has the pictures and the models without this version's glow.
+        resources.srcDir '../version-1.21.1/src/main/resources'
+        resources.srcDir '../version-1/src/main/resources'
+        resources.srcDir '../common/src/main/resources'
+        // Biome modifiers of the other loaders; Fabric adds its world generation in code (StorageMod).
+        resources.exclude 'data/*/neoforge/**', 'data/*/forge/**'
+    }
+}
+
+// Development tools (self test, screenshot tour) live in src/dev folders and only build with -PdevTools, so a normal build and
+// the release jars never contain them.
+if (project.hasProperty('devTools')) {
+    sourceSets.main.java.srcDir '../version-1/src/dev/java'
+}
+
+loom {
+    runs {
+        configureEach {
+            runDir 'run'
+            if (project.hasProperty('devTools')) { vmArg '-Dbarelystorage.dev=true' }
+        }
+        client {
+            // -PwindowSize=1904x1041 opens the dev client at that size (the screenshot checks need the same layout every run).
+            if (project.hasProperty('windowSize')) {
+                def size = project.property('windowSize').split('x')
+                programArgs '--width', size[0], '--height', size[1]
+            }
+        }
+        server {
+            programArg '--nogui'
+        }
+    }
+}
+
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+    // Barely Core and our APIs, from our Maven.
+    maven {
+        name = 'ItMeCasey Maven'
+        url = 'https://itmecasey.com/maven'
+        content { includeGroup 'com.itmecasey' }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    // Barely Core, required: registration, config, storage, menus, screens and widgets.
+    modImplementation "com.itmecasey:barelycore:${minecraft_version}-fabric-${barelycore_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+// fabric.mod.json is a template: this fills in its ${} values from gradle.properties.
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    var values = [
+        minecraft_version: minecraft_version, loader_version: loader_version, barelycore_version: barelycore_version,
+        mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_license: mod_license,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties values
+    filesMatching('fabric.mod.json') {
+        expand values
+    }
+}

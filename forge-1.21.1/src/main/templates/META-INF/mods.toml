@@ -1,0 +1,41 @@
+modLoader = "javafml"
+loaderVersion = "[0,)"
+license = "${mod_license}"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+displayURL = "https://itmecasey.com/wiki/barelystorage/"
+logoFile = "barelystorage_logo.png"
+description = '''${mod_description}'''
+
+[[dependencies.${mod_id}]]
+modId = "forge"
+mandatory = true
+versionRange = "${forge_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "barelycore"
+mandatory = true
+versionRange = "[${barelycore_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Optional: older versions of it do not know this one.
+[[dependencies.${mod_id}]]
+modId = "barelypipes"
+mandatory = false
+versionRange = "[2026.12.3,)"
+ordering = "NONE"
+side = "BOTH"

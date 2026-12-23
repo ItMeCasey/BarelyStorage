@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** A hardware blade that goes into a Server Rack blade slot: a CPU core, a RAM blade or a Quantum Core. */
 public class BladeItem extends ModItem {
+    // Settings is written out: Fabric gives every item an inner class of that name.
     public enum Kind {
         BASIC_CORE("basic_core"), RAM_BLADE("ram_blade"), QUANTUM_CORE("quantum_core");
 
@@ -21,11 +22,11 @@ public class BladeItem extends ModItem {
         }
 
         public int threads() {
-            return Settings.getInt("hardware." + key + ".threads");
+            return com.itmecasey.barelystorage.Settings.getInt("hardware." + key + ".threads");
         }
 
         public int ram() {
-            return Settings.getInt("hardware." + key + ".ram");
+            return com.itmecasey.barelystorage.Settings.getInt("hardware." + key + ".ram");
         }
     }
 

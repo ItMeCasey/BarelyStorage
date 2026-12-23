@@ -66,7 +66,7 @@ public record EtchingRecipe(List<Ingredient> inputs, ItemStack result, int energ
 
     @Override
     public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.copyOf(inputs);
+        return NonNullList.of(Ingredient.EMPTY, inputs.toArray(Ingredient[]::new));
     }
 
     /** Keeps it out of the recipe book, which has no page for an Etcher. */
