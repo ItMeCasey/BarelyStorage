@@ -33,7 +33,7 @@ public class CartridgeItem extends ModItem {
     /** Named by its size, which the settings can change. */
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatable("item.barelystorage.drive", size(tier));
+        return Component.translatable("item.barelystorage.drive", tier.size());
     }
 
     /** Reads the contents of a cartridge stack. */
@@ -93,19 +93,6 @@ public class CartridgeItem extends ModItem {
         }
         out.accept(Component.translatable("tooltip.barelystorage.cartridge_items", fmt(used), fmt(tier.capacity())));
         out.accept(Component.translatable("tooltip.barelystorage.cartridge_types", types, tier.maxTypes()));
-    }
-
-    /** The size a drive is named by, such as 8K or 128M. */
-    public static String size(Tier tier) {
-        long n = tier.capacity();
-        String[] units = {"", "K", "M", "G"};
-        int unit = 0;
-        double value = n;
-        while (value >= 1000 && unit < units.length - 1) {
-            value /= n % 1024 == 0 ? 1024 : 1000;
-            unit++;
-        }
-        return (value < 10 && value != Math.rint(value) ? String.format(java.util.Locale.ROOT, "%.1f", value) : Long.toString(Math.round(value))) + units[unit];
     }
 
     public static String fmt(long n) {

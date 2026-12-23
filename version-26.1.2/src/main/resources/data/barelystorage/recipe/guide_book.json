@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "barelystorage:mnemite_crystal"
+  ],
+  "result": {
+    "id": "barelystorage:guide_book",
+    "count": 1
+  }
+}

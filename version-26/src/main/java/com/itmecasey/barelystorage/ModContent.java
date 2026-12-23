@@ -20,6 +20,7 @@ import com.itmecasey.barelystorage.block.TerminalBlock;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.CoreItem;
+import com.itmecasey.barelystorage.item.GuideBookItem;
 import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.item.TerminalItem;
@@ -133,6 +134,7 @@ public final class ModContent {
         item("blank_pattern", p -> new PatternItem(PatternItem.Type.BLANK, p));
         item("crafting_pattern", p -> new PatternItem(PatternItem.Type.CRAFTING, p));
         item("processing_pattern", p -> new PatternItem(PatternItem.Type.PROCESSING, p));
+        item("guide_book", GuideBookItem::new);
         BarelyCoreTabs.register(MODID, "main", Component.translatable("itemGroup.barelystorage"), ITEMS.get("server_rack"),
                 output -> ITEMS.forEach((name, item) -> {
                     // Barely Pipes has the same pipe, and bundles take our parts, so only one of the two is shown.

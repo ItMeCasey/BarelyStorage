@@ -132,6 +132,8 @@ public class StorageJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
         StorageJeiPlugin.runtime = runtime;
+        com.itmecasey.barelystorage.client.RecipePages.register(com.itmecasey.barelystorage.client.SearchSync.JEI, (stack, uses) -> runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
+                .createFocus(uses ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack)));
         com.itmecasey.barelystorage.client.SearchSync.register(com.itmecasey.barelystorage.client.SearchSync.JEI, () -> runtime.getIngredientFilter().getFilterText(),
                 text -> runtime.getIngredientFilter().setFilterText(text));
     }

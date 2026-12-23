@@ -70,6 +70,13 @@ public class StorageBeiPlugin implements IBeiPlugin {
     @Override
     public void registerSearch(ISearchAccess search) {
         com.itmecasey.barelystorage.client.SearchSync.register(com.itmecasey.barelystorage.client.SearchSync.BEI, search::getText, search::setText);
+        com.itmecasey.barelystorage.client.RecipePages.register(com.itmecasey.barelystorage.client.SearchSync.BEI, (stack, uses) -> {
+            try {
+                Class.forName("com.itmecasey.bei.client.ViewerFacade").getMethod("showRecipes", ItemStack.class, boolean.class).invoke(null, stack, uses);
+            } catch (ReflectiveOperationException e) {
+                org.slf4j.LoggerFactory.getLogger("BarelyStorage").warn("BEI did not open the recipes of {}", stack, e);
+            }
+        });
     }
 
     @Override

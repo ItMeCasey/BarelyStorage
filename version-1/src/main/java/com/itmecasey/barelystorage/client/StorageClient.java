@@ -10,6 +10,7 @@ import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
 import com.itmecasey.barelystorage.block.DriveDockBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
+import com.itmecasey.barelystorage.item.GuideBookItem;
 import com.itmecasey.barelystorage.pipe.PartModels;
 import com.itmecasey.barelystorage.recipe.Etching;
 import java.util.List;
@@ -37,6 +38,7 @@ public final class StorageClient {
         BarelyCoreClient.blockLook(() -> ModContent.blocks().get("drive_dock"), particle, List.of(), DriveDockBlockEntity.models());
         Etching.client = () -> Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getRecipeManager();
         PatternPicture.init();
+        GuideBookItem.opener = () -> Minecraft.getInstance().setScreen(new GuideScreen());
         AssemblerBlockEntity.onItem = AssemblerItem::changed;
         BarelyCoreClient.configScreen(BarelyStorage.MODID);
         BarelyCoreClient.screen(ModContent.ETCHER_MENU, EtcherScreen::new);

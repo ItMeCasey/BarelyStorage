@@ -1,0 +1,1014 @@
+{
+  "chapters": [
+    {
+      "key": "start",
+      "icon": "barelystorage:guide_book",
+      "pages": [
+        {
+          "key": "start.network",
+          "picture": "network"
+        },
+        {
+          "key": "start.first",
+          "settings": [
+            "size:iron"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mnemite",
+      "icon": "barelystorage:mnemite_crystal",
+      "pages": [
+        {
+          "key": "mnemite.monolith",
+          "picture": "monolith"
+        },
+        {
+          "key": "mnemite.crystal",
+          "picture": "mnemite"
+        },
+        {
+          "key": "mnemite.farm"
+        },
+        {
+          "key": "mnemite.etcher",
+          "picture": "etcher",
+          "settings": [
+            "etcher.buffer"
+          ]
+        },
+        {
+          "key": "mnemite.chips"
+        }
+      ]
+    },
+    {
+      "key": "storage",
+      "icon": "barelystorage:server_rack",
+      "pages": [
+        {
+          "key": "storage.rack",
+          "picture": "rack",
+          "settings": [
+            "rack.drive_bays",
+            "rack.blade_slots"
+          ]
+        },
+        {
+          "key": "storage.power",
+          "settings": [
+            "power.buffer",
+            "power.max_receive",
+            "power.base_per_tick",
+            "power.per_cartridge",
+            "power.per_blade"
+          ]
+        },
+        {
+          "key": "storage.drives",
+          "settings": [
+            "size:iron",
+            "tier.iron.capacity",
+            "tier.iron.types",
+            "size:steel",
+            "tier.steel.capacity",
+            "tier.steel.types",
+            "size:gold",
+            "tier.gold.capacity",
+            "tier.gold.types",
+            "size:obsidian",
+            "tier.obsidian.capacity",
+            "tier.obsidian.types",
+            "size:quantum",
+            "tier.quantum.capacity",
+            "tier.quantum.types"
+          ]
+        },
+        {
+          "key": "storage.settings"
+        },
+        {
+          "key": "storage.dock",
+          "picture": "dock",
+          "settings": [
+            "dock.items_per_tick"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "pipes",
+      "icon": "barelystorage:rack_bus_cable",
+      "pages": [
+        {
+          "key": "pipes.pipe",
+          "picture": "pipes"
+        },
+        {
+          "key": "pipes.parts",
+          "picture": "parts"
+        }
+      ]
+    },
+    {
+      "key": "terminal",
+      "icon": "barelystorage:storage_terminal",
+      "pages": [
+        {
+          "key": "terminal.terminal",
+          "picture": "terminal"
+        },
+        {
+          "key": "terminal.clicks"
+        },
+        {
+          "key": "terminal.modules"
+        }
+      ]
+    },
+    {
+      "key": "buses",
+      "icon": "barelystorage:import_node",
+      "pages": [
+        {
+          "key": "buses.import",
+          "picture": "import",
+          "settings": [
+            "nodes.items_per_move",
+            "nodes.interval_ticks"
+          ]
+        },
+        {
+          "key": "buses.export",
+          "picture": "export"
+        },
+        {
+          "key": "buses.storage",
+          "picture": "storage_bus"
+        },
+        {
+          "key": "buses.sensor"
+        },
+        {
+          "key": "buses.filters"
+        }
+      ]
+    },
+    {
+      "key": "crafting",
+      "icon": "barelystorage:crafting_core",
+      "pages": [
+        {
+          "key": "crafting.steps"
+        },
+        {
+          "key": "crafting.patterns"
+        },
+        {
+          "key": "crafting.interface",
+          "picture": "interface"
+        },
+        {
+          "key": "crafting.stock"
+        },
+        {
+          "key": "crafting.block",
+          "picture": "interface_block"
+        },
+        {
+          "key": "crafting.assembler",
+          "picture": "assembler",
+          "settings": [
+            "crafting.assembler_ticks_per_run"
+          ]
+        },
+        {
+          "key": "crafting.blades",
+          "settings": [
+            "hardware.basic_core.threads",
+            "hardware.basic_core.ram",
+            "hardware.ram_blade.threads",
+            "hardware.ram_blade.ram",
+            "hardware.quantum_core.threads",
+            "hardware.quantum_core.ram",
+            "hardware.ram_blade.depth"
+          ]
+        },
+        {
+          "key": "crafting.core",
+          "picture": "crafting_core"
+        },
+        {
+          "key": "crafting.jobs",
+          "settings": [
+            "crafting.job_limit"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "upgrades",
+      "icon": "barelystorage:upgrade_speed",
+      "pages": [
+        {
+          "key": "upgrades.cards",
+          "settings": [
+            "power.efficiency_percent",
+            "power.efficiency_max_percent",
+            "etcher.efficiency_percent"
+          ]
+        },
+        {
+          "key": "upgrades.fits"
+        }
+      ]
+    },
+    {
+      "key": "recipes",
+      "icon": "minecraft:crafting_table",
+      "pages": [
+        {
+          "key": "recipes.etcher",
+          "recipes": [
+            {
+              "result": "barelystorage:mnemite_dust",
+              "count": 2,
+              "cells": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "barelystorage:mnemite_crystal",
+                "",
+                "",
+                ""
+              ],
+              "energy": 800,
+              "time": 40
+            },
+            {
+              "result": "barelystorage:blank_wafer",
+              "count": 1,
+              "cells": [
+                "",
+                "",
+                "",
+                "",
+                "minecraft:glass",
+                "barelystorage:mnemite_dust",
+                "",
+                "",
+                ""
+              ],
+              "energy": 1600,
+              "time": 80
+            }
+          ]
+        },
+        {
+          "key": "recipes.etcher",
+          "recipes": [
+            {
+              "result": "barelystorage:logic_chip",
+              "count": 1,
+              "cells": [
+                "",
+                "",
+                "",
+                "",
+                "barelystorage:blank_wafer",
+                "minecraft:gold_ingot",
+                "",
+                "",
+                ""
+              ],
+              "energy": 2000,
+              "time": 100
+            },
+            {
+              "result": "barelystorage:memory_chip",
+              "count": 1,
+              "cells": [
+                "",
+                "",
+                "",
+                "",
+                "barelystorage:blank_wafer",
+                "minecraft:lapis_lazuli",
+                "",
+                "",
+                ""
+              ],
+              "energy": 2000,
+              "time": 100
+            }
+          ]
+        },
+        {
+          "key": "recipes.etcher",
+          "recipes": [
+            {
+              "result": "barelystorage:quantum_chip",
+              "count": 1,
+              "cells": [
+                "",
+                "",
+                "",
+                "barelystorage:blank_wafer",
+                "minecraft:diamond",
+                "minecraft:ender_pearl",
+                "",
+                "",
+                ""
+              ],
+              "energy": 8000,
+              "time": 200
+            }
+          ]
+        },
+        {
+          "key": "recipes.machines",
+          "recipes": [
+            {
+              "result": "barelystorage:etcher",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:gold_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:gold_ingot",
+                "barelystorage:mnemite_crystal",
+                "minecraft:gold_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:redstone_block",
+                "minecraft:iron_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:living_monolith",
+              "count": 1,
+              "cells": [
+                "",
+                "minecraft:obsidian",
+                "",
+                "minecraft:obsidian",
+                "barelystorage:mnemite_crystal",
+                "minecraft:obsidian",
+                "",
+                "minecraft:obsidian",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.machines",
+          "recipes": [
+            {
+              "result": "barelystorage:server_rack",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:hopper",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:redstone_block",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:hopper",
+                "minecraft:iron_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:crafting_core",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:gold_ingot",
+                "minecraft:iron_ingot",
+                "barelystorage:basic_core",
+                "barelystorage:server_rack",
+                "barelystorage:basic_core",
+                "minecraft:iron_ingot",
+                "barelystorage:memory_chip",
+                "minecraft:iron_ingot"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.machines",
+          "recipes": [
+            {
+              "result": "barelystorage:drive_dock",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:glass_pane",
+                "minecraft:iron_ingot",
+                "minecraft:copper_ingot",
+                "barelystorage:drive_housing",
+                "minecraft:copper_ingot",
+                "minecraft:iron_ingot",
+                "barelystorage:logic_chip",
+                "minecraft:iron_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:assembler",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:glass",
+                "minecraft:iron_ingot",
+                "minecraft:glass",
+                "minecraft:crafting_table",
+                "minecraft:glass",
+                "minecraft:iron_ingot",
+                "barelystorage:logic_chip",
+                "minecraft:iron_ingot"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.machines",
+          "recipes": [
+            {
+              "result": "barelystorage:interface_block",
+              "count": 1,
+              "cells": [
+                "barelystorage:interface_node",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.parts",
+          "recipes": [
+            {
+              "result": "barelystorage:rack_bus_cable",
+              "count": 6,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:emerald",
+                "minecraft:emerald",
+                "minecraft:emerald",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:storage_terminal",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:glass_pane",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "barelystorage:rack_bus_cable",
+                "minecraft:redstone",
+                "minecraft:iron_ingot",
+                "barelystorage:logic_chip",
+                "minecraft:iron_ingot"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.parts",
+          "recipes": [
+            {
+              "result": "barelystorage:storage_bus",
+              "count": 1,
+              "cells": [
+                "",
+                "barelystorage:rack_bus_cable",
+                "",
+                "minecraft:iron_ingot",
+                "minecraft:hopper",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone"
+              ]
+            },
+            {
+              "result": "barelystorage:stock_sensor",
+              "count": 1,
+              "cells": [
+                "",
+                "barelystorage:rack_bus_cable",
+                "",
+                "minecraft:iron_ingot",
+                "minecraft:comparator",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.parts",
+          "recipes": [
+            {
+              "result": "barelystorage:import_node",
+              "count": 1,
+              "cells": [
+                "",
+                "barelystorage:rack_bus_cable",
+                "",
+                "minecraft:iron_ingot",
+                "minecraft:hopper",
+                "minecraft:iron_ingot",
+                "minecraft:lapis_lazuli",
+                "barelystorage:logic_chip",
+                "minecraft:lapis_lazuli"
+              ]
+            },
+            {
+              "result": "barelystorage:export_node",
+              "count": 1,
+              "cells": [
+                "",
+                "barelystorage:rack_bus_cable",
+                "",
+                "minecraft:iron_ingot",
+                "minecraft:hopper",
+                "minecraft:iron_ingot",
+                "minecraft:copper_ingot",
+                "barelystorage:logic_chip",
+                "minecraft:copper_ingot"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.parts",
+          "recipes": [
+            {
+              "result": "barelystorage:interface_node",
+              "count": 1,
+              "cells": [
+                "",
+                "barelystorage:rack_bus_cable",
+                "",
+                "minecraft:iron_ingot",
+                "minecraft:dropper",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.modules",
+          "recipes": [
+            {
+              "result": "barelystorage:crafting_module",
+              "count": 1,
+              "cells": [
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:glass_pane",
+                "minecraft:crafting_table",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "result": "barelystorage:pattern_module",
+              "count": 1,
+              "cells": [
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:glass_pane",
+                "barelystorage:blank_pattern",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.modules",
+          "recipes": [
+            {
+              "result": "barelystorage:queue_module",
+              "count": 1,
+              "cells": [
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:glass_pane",
+                "minecraft:clock",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "result": "barelystorage:blank_pattern",
+              "count": 2,
+              "cells": [
+                "minecraft:paper",
+                "minecraft:redstone",
+                "minecraft:iron_nugget",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.cores",
+          "recipes": [
+            {
+              "result": "barelystorage:drive_housing",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:glass_pane",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "",
+                "minecraft:redstone",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:iron_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:storage_core_iron",
+              "count": 1,
+              "cells": [
+                "minecraft:redstone",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "minecraft:iron_ingot",
+                "minecraft:barrel",
+                "minecraft:iron_ingot",
+                "minecraft:redstone",
+                "minecraft:iron_ingot",
+                "minecraft:redstone"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.cores",
+          "recipes": [
+            {
+              "result": "barelystorage:storage_core_steel",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_block",
+                "minecraft:redstone",
+                "minecraft:iron_block",
+                "barelystorage:storage_core_iron",
+                "barelystorage:memory_chip",
+                "barelystorage:storage_core_iron",
+                "minecraft:iron_block",
+                "barelystorage:storage_core_iron",
+                "minecraft:iron_block"
+              ]
+            },
+            {
+              "result": "barelystorage:storage_core_gold",
+              "count": 1,
+              "cells": [
+                "minecraft:gold_ingot",
+                "minecraft:redstone_block",
+                "minecraft:gold_ingot",
+                "barelystorage:storage_core_steel",
+                "barelystorage:memory_chip",
+                "barelystorage:storage_core_steel",
+                "minecraft:gold_ingot",
+                "barelystorage:storage_core_steel",
+                "minecraft:gold_ingot"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.cores",
+          "recipes": [
+            {
+              "result": "barelystorage:storage_core_obsidian",
+              "count": 1,
+              "cells": [
+                "minecraft:obsidian",
+                "minecraft:gold_block",
+                "minecraft:obsidian",
+                "barelystorage:storage_core_gold",
+                "barelystorage:memory_chip",
+                "barelystorage:storage_core_gold",
+                "minecraft:obsidian",
+                "barelystorage:storage_core_gold",
+                "minecraft:obsidian"
+              ]
+            },
+            {
+              "result": "barelystorage:storage_core_quantum",
+              "count": 1,
+              "cells": [
+                "minecraft:diamond_block",
+                "minecraft:ender_eye",
+                "minecraft:diamond_block",
+                "barelystorage:storage_core_obsidian",
+                "barelystorage:quantum_chip",
+                "barelystorage:storage_core_obsidian",
+                "minecraft:diamond_block",
+                "barelystorage:storage_core_obsidian",
+                "minecraft:diamond_block"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.drives",
+          "recipes": [
+            {
+              "result": "barelystorage:cartridge_iron",
+              "count": 1,
+              "cells": [
+                "barelystorage:drive_housing",
+                "barelystorage:storage_core_iron",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "result": "barelystorage:cartridge_steel",
+              "count": 1,
+              "cells": [
+                "barelystorage:drive_housing",
+                "barelystorage:storage_core_steel",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.drives",
+          "recipes": [
+            {
+              "result": "barelystorage:cartridge_gold",
+              "count": 1,
+              "cells": [
+                "barelystorage:drive_housing",
+                "barelystorage:storage_core_gold",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "result": "barelystorage:cartridge_obsidian",
+              "count": 1,
+              "cells": [
+                "barelystorage:drive_housing",
+                "barelystorage:storage_core_obsidian",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.drives",
+          "recipes": [
+            {
+              "result": "barelystorage:cartridge_quantum",
+              "count": 1,
+              "cells": [
+                "barelystorage:drive_housing",
+                "barelystorage:storage_core_quantum",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.blades",
+          "recipes": [
+            {
+              "result": "barelystorage:basic_core",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_ingot",
+                "minecraft:gold_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:gold_ingot",
+                "barelystorage:logic_chip",
+                "minecraft:gold_ingot",
+                "minecraft:iron_ingot",
+                "minecraft:redstone_block",
+                "minecraft:iron_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:ram_blade",
+              "count": 1,
+              "cells": [
+                "minecraft:lapis_lazuli",
+                "minecraft:quartz",
+                "minecraft:lapis_lazuli",
+                "minecraft:quartz",
+                "barelystorage:basic_core",
+                "minecraft:quartz",
+                "minecraft:lapis_lazuli",
+                "barelystorage:memory_chip",
+                "minecraft:lapis_lazuli"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.blades",
+          "recipes": [
+            {
+              "result": "barelystorage:quantum_core",
+              "count": 1,
+              "cells": [
+                "minecraft:diamond",
+                "minecraft:ender_pearl",
+                "minecraft:diamond",
+                "minecraft:ender_pearl",
+                "barelystorage:ram_blade",
+                "minecraft:ender_pearl",
+                "minecraft:diamond",
+                "barelystorage:quantum_chip",
+                "minecraft:diamond"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.upgrades",
+          "recipes": [
+            {
+              "result": "barelystorage:upgrade_speed",
+              "count": 1,
+              "cells": [
+                "minecraft:gold_ingot",
+                "minecraft:redstone",
+                "minecraft:gold_ingot",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:gold_ingot",
+                "minecraft:redstone",
+                "minecraft:gold_ingot"
+              ]
+            },
+            {
+              "result": "barelystorage:upgrade_capacity",
+              "count": 1,
+              "cells": [
+                "minecraft:lapis_lazuli",
+                "minecraft:redstone",
+                "minecraft:lapis_lazuli",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:lapis_lazuli",
+                "minecraft:redstone",
+                "minecraft:lapis_lazuli"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.upgrades",
+          "recipes": [
+            {
+              "result": "barelystorage:upgrade_efficiency",
+              "count": 1,
+              "cells": [
+                "minecraft:quartz",
+                "minecraft:redstone",
+                "minecraft:quartz",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:quartz",
+                "minecraft:redstone",
+                "minecraft:quartz"
+              ]
+            },
+            {
+              "result": "barelystorage:upgrade_filter",
+              "count": 1,
+              "cells": [
+                "minecraft:iron_nugget",
+                "minecraft:redstone",
+                "minecraft:iron_nugget",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:iron_nugget",
+                "minecraft:redstone",
+                "minecraft:iron_nugget"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.upgrades",
+          "recipes": [
+            {
+              "result": "barelystorage:upgrade_fuzzy",
+              "count": 1,
+              "cells": [
+                "minecraft:string",
+                "minecraft:redstone",
+                "minecraft:string",
+                "minecraft:redstone",
+                "barelystorage:logic_chip",
+                "minecraft:redstone",
+                "minecraft:string",
+                "minecraft:redstone",
+                "minecraft:string"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "recipes.book",
+          "recipes": [
+            {
+              "result": "barelystorage:guide_book",
+              "count": 1,
+              "cells": [
+                "minecraft:book",
+                "barelystorage:mnemite_crystal",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

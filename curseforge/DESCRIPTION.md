@@ -22,6 +22,7 @@ The network has a power bill, and crafting is limited by the threads and RAM you
 - **Import, Export and Storage Buses:** move items in and out, and connect chests, with filters and priorities.
 - **Stock Sensor:** redstone from how much you have.
 - **Upgrades:** Speed, Capacity, Efficiency, Filter and Fuzzy.
+- **Guide book:** every part explained in the game, with pictures and recipes.
 
 ![Settings](https://raw.githubusercontent.com/ItMeCasey/BarelyStorage/main/branding/banners/h_config.png)
 

@@ -16,6 +16,6 @@ public class CoreItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatable("item.barelystorage.core", CartridgeItem.size(tier));
+        return Component.translatable("item.barelystorage.core", tier.size());
     }
 }

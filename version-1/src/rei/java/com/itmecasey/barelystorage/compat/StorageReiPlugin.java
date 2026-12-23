@@ -105,6 +105,10 @@ public class StorageReiPlugin implements REIClientPlugin {
     public void registerTransferHandlers(TransferHandlerRegistry registry) {
         com.itmecasey.barelystorage.client.SearchSync.register(com.itmecasey.barelystorage.client.SearchSync.REI, () -> me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField().getText(),
                 text -> me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField().setText(text));
+        com.itmecasey.barelystorage.client.RecipePages.register(com.itmecasey.barelystorage.client.SearchSync.REI, (stack, uses) -> {
+            var search = me.shedaniel.rei.api.client.view.ViewSearchBuilder.builder();
+            (uses ? search.addUsagesFor(EntryStacks.of(stack)) : search.addRecipesFor(EntryStacks.of(stack))).open();
+        });
         registry.register(context -> {
             if (!(context.getMenu() instanceof TerminalMenu menu) || !ViewerFill.accepts(menu)) {
                 return TransferHandler.Result.createNotApplicable();

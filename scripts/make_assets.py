@@ -8,6 +8,8 @@ import os
 import shutil
 import sys
 
+import guide
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MOD = "barelystorage"
 COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
@@ -37,7 +39,7 @@ NEW_PARTS = {"stock_sensor"}
 MODULES = ["crafting_module", "pattern_module", "queue_module"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "upgrade_fuzzy", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
          "infinity_drive", "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES,
-         "mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing", *(f"storage_core_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum"))]
+         "mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing", *(f"storage_core_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")), "guide_book"]
 # Each pipe part: its item, model, the turn that shows its face in a slot, and its size there.
 PARTS = {"storage_bus": ("storage_bus", [90, 0, 0], 1.1), "interface_node": ("interface", [90, 0, 0], 1.1), "import_node": ("import_bus", [90, 0, 0], 1.3),
          "export_node": ("export_bus", [90, 0, 0], 1.3), "stock_sensor": ("stock_sensor", [90, 0, 0], 1.3), "storage_terminal": ("terminal_items", [0, 180, 0], 1.08), "crafting_terminal": ("terminal_craft", [0, 180, 0], 1.08),
@@ -222,6 +224,7 @@ def recipes():
     out["barely_pipes_storage_pipe"] = when_pipes(True, {"type": "minecraft:crafting_shapeless", "category": "misc",
                                                          "ingredients": [f"{MOD}:rack_bus_cable"], "result": {"id": "barelypipes:storage_pipe", "count": 1}})
     out["interface_from_block"] = shapeless([f"{MOD}:interface_block"], "interface_node")
+    out["guide_book"] = shapeless(["minecraft:book", f"{MOD}:mnemite_crystal"], "guide_book")
     tiers = list(TIERS.values())
     for i, tier in enumerate(tiers):
         out[f"cartridge_{tier}"] = shapeless([f"{MOD}:drive_housing", f"{MOD}:storage_core_{tier}"], f"cartridge_{tier}")
@@ -527,7 +530,9 @@ def main():
     blockstates()
     item_models()
     pipe_and_parts()
-    write(os.path.join(ASSETS, "lang", "en_us.json"), LANG)
+    write(os.path.join(ASSETS, "lang", "en_us.json"), {**LANG, **guide.words()})
+    write(os.path.join(ASSETS, "guide.json"), guide.book(recipes()))
+    guide.pictures(ROOT, os.path.join(ASSETS, "textures", "gui", "guide"))
     tags()
     for v, style in VERSIONS.items():
         item_defs(v)

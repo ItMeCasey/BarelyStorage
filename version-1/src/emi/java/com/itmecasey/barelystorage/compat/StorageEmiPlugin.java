@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage.compat;
 
 import com.itmecasey.barelystorage.ModContent;
+import com.itmecasey.barelystorage.client.RecipePages;
 import com.itmecasey.barelystorage.client.SearchSync;
 import com.itmecasey.barelystorage.client.ViewerFill;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
@@ -44,6 +45,13 @@ public final class StorageEmiPlugin implements EmiPlugin {
         Etching.known().forEach(entry -> registry.addRecipe(new EtchingEmiRecipe(page, entry)));
         registry.addRecipeHandler(ModContent.TERMINAL_MENU.get(), new Fill());
         SearchSync.register(SearchSync.EMI, EmiApi::getSearchText, EmiApi::setSearchText);
+        RecipePages.register(SearchSync.EMI, (stack, uses) -> {
+            if (uses) {
+                EmiApi.displayUses(EmiStack.of(stack));
+            } else {
+                EmiApi.displayRecipes(EmiStack.of(stack));
+            }
+        });
     }
 
     private record EtchingEmiRecipe(EmiRecipeCategory page, Etching.Entry entry) implements EmiRecipe {

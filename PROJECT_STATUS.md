@@ -119,3 +119,10 @@ Spend: none
 - [x] All 18 files approved by CurseForge (w:1)
 - [x] Barely Pipes 2026.12.3 released, which this version needs when both are installed (w:1)
 - [ ] Icon and banner show the new look (w:1)
+
+## Guide book
+- [x] Barely Storage Guide: item, screen on Barely Core, 33 pages of text and pictures taken in the game, 25 pages with every recipe, numbers read from the settings; every page seen on NeoForge 26.3 (w:4)
+- [~] Same book on all 18 builds: self tests and pages seen in a client (w:3)
+- [~] Clicks on an item open JEI, REI, BEI and EMI (w:1)
+- [~] Wiki page (w:1)
+- [ ] Released as 2026.12.2 on GitHub and CurseForge (w:1)

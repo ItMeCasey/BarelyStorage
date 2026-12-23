@@ -22,6 +22,19 @@ public enum Tier {
         return Settings.getInt("tier." + id + ".types");
     }
 
+    /** The size a drive is named by, such as 8K or 128M. */
+    public String size() {
+        long n = capacity();
+        String[] units = {"", "K", "M", "G"};
+        int unit = 0;
+        double value = n;
+        while (value >= 1000 && unit < units.length - 1) {
+            value /= n % 1024 == 0 ? 1024 : 1000;
+            unit++;
+        }
+        return (value < 10 && value != Math.rint(value) ? String.format(java.util.Locale.ROOT, "%.1f", value) : Long.toString(Math.round(value))) + units[unit];
+    }
+
     public static Tier byId(String id) {
         for (Tier t : values()) {
             if (t.id.equals(id)) {

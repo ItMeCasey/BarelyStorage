@@ -155,7 +155,7 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
                 long used = CartridgeItem.load(drive(i))[0];
                 long capacity = item.tier().capacity();
                 long percent = Math.round(used * 100.0 / capacity);
-                canvas.text(Component.literal(CartridgeItem.size(item.tier())), x, y + 2, plain);
+                canvas.text(Component.literal(item.tier().size()), x, y + 2, plain);
                 Looks.right(canvas, Component.literal((used > 0 && percent == 0 ? "<1" : Long.toString(percent)) + "%"), x + 59, y + 2, used >= capacity ? Looks.color(canvas, Tone.BAD) : muted);
                 Looks.bar(canvas, x, y + 12, 59, 3, used, capacity, fill(canvas, used, capacity));
             } else if (InfinityDriveItem.holds(drive(i)) != null) {

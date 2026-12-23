@@ -117,6 +117,15 @@ def circuit(c, die):
             if p[3] > 128 and p[1] > p[0]+14: im.putpixel((x, y), tuple(min(255, int(v*min(k, 1.05))) for v in c)+(255,))
     chip(ImageDraw.Draw(im), (12, 12, 19, 19), die); return im
 ICONS += [(n, tpl(n)) for n in ("mnemite_crystal", "mnemite_dust", "blank_wafer")] + [("logic_chip", circuit((226, 180, 72), (232, 190, 84))), ("memory_chip", circuit((92, 142, 236), (104, 152, 240))), ("quantum_chip", circuit((168, 140, 255), (112, 226, 214)))]
+def book():
+    """The guide book, with its cover light enough to stand out in a dark window."""
+    im = tpl("guide_book")
+    for x in range(32):
+        for y in range(32):
+            p = im.getpixel((x, y))
+            if p[3] > 128 and 20 < lum(p) < 80 and p[1] < p[0]+14: im.putpixel((x, y), tuple(int(v*1.5+22) for v in p[:3])+(255,))
+    return im
+ICONS += [("guide_book", book())]
 ICONS += [("terminal", terminal()), ("item_display", item_display())]
 f = ImageFont.truetype("segoeui.ttf", 18); W = 8; s = Image.new("RGB", (W*190, (len(ICONS)+W-1)//W*196+16), (139, 139, 139)); d = ImageDraw.Draw(s)
 for k, (n, im) in enumerate(ICONS):

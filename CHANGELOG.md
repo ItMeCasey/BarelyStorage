@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.2
+
+- **Barely Storage Guide:** a book in the game with chapters on Mnemite, storage, pipes, the terminal, buses, crafting and upgrades, with pictures and every recipe. Craft it from a book and a Mnemite Crystal. Click an item on a recipe page to open it in BEI, JEI, REI or EMI. The numbers in it follow the config file.
+
 ## 2026.12.1
 
 Barely Storage was rebuilt on Barely Core, with new models, new screens and a faster network. **Make a copy of your world first.** Everything you built and stored is converted in place when its chunk loads; `barelystorage/migration.log` in the world folder lists what changed.

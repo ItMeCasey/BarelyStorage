@@ -20,4 +20,8 @@ final class DevView {
     static RenderTarget frame() {
         return Minecraft.getInstance().getMainRenderTarget();
     }
+
+    static void hud(boolean hidden) {
+        Minecraft.getInstance().options.hideGui = hidden;
+    }
 }

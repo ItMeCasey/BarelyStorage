@@ -69,6 +69,8 @@ public final class ShotTour {
     private static final boolean JEI = "jei".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean REI = "rei".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean STACK = "stack".equals(System.getenv("BARELYSTORAGE_SHOTS"));
+    private static final boolean GUIDE = "guide".equals(System.getenv("BARELYSTORAGE_SHOTS"));
+    private static final boolean BOOK = "book".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean CLICKS = "clicks".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean BSOURCE = "bsource".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final String WORLD = "barelystorage_shots";
@@ -258,6 +260,14 @@ public final class ShotTour {
                 stage = Stage.DONE;
                 minecraft.stop();
             });
+            return;
+        }
+        if (GUIDE) {
+            guideSteps(y);
+            return;
+        }
+        if (BOOK) {
+            bookSteps(y);
             return;
         }
         if (CLICKS) {
@@ -573,6 +583,216 @@ public final class ShotTour {
             stage = Stage.DONE;
             minecraft.stop();
         });
+    }
+
+    /** Every page of the guide book, opened the way a player does. */
+    private static void bookSteps(int y) {
+        then(2, () -> moveTo(new Vec3(4.0, y + 2.4, -8.0), new Vec3(4.0, y + 1.2, 0.5)));
+        then(5, () -> onServer(server -> server.getPlayerList().getPlayers().get(0).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModContent.item("guide_book")))));
+        shoot("book_held", 20);
+        then(2, () -> Minecraft.getInstance().gameMode.useItem(player(), net.minecraft.world.InteractionHand.MAIN_HAND));
+        int pages = com.itmecasey.barelystorage.GuideBook.load().chapters.stream().mapToInt(chapter -> chapter.pages.size()).sum();
+        for (int i = 0; i < pages; i++) {
+            boolean last = i == pages - 1;
+            then(5, () -> guide(book -> LOGGER.info("BARELYSTORAGE-SHOTS page {}", book.devPage())));
+            shoot(String.format(Locale.ROOT, "book_%02d", i), 2);
+            then(2, () -> guide(book -> {
+                if (book.turn(1) == last) {
+                    LOGGER.error("BARELYSTORAGE-SHOTS the book has another number of pages than its file");
+                }
+            }));
+        }
+        // the pages turn back too, and a chapter opens at its first page
+        then(5, () -> guide(book -> {
+            for (int i = 1; i < pages; i++) {
+                book.turn(-1);
+            }
+            LOGGER.info("BARELYSTORAGE-SHOTS back at {}, before it: {}", book.devPage(), book.turn(-1));
+            book.open(3);
+            LOGGER.info("BARELYSTORAGE-SHOTS chapter 4 opens at {}", book.devPage());
+        }));
+        // with a recipe viewer installed, a click on an item opens its recipes, a right click what it is used in
+        for (boolean uses : new boolean[] {false, true}) {
+            then(5, () -> guide(book -> {
+                book.open(8);
+                for (int i = 0; i < 3; i++) {
+                    book.turn(1);
+                }
+            }));
+            then(5, () -> guide(book -> book.devClick(uses ? 4 : 9, uses)));
+            shoot("book_click_" + (uses ? "uses" : "recipes"), 20);
+            then(2, () -> LOGGER.info("BARELYSTORAGE-SHOTS a click on an item opened {}", Screens.current() == null ? "nothing" : Screens.current().getClass().getName()));
+            then(2, ShotTour::close);
+            then(5, () -> Minecraft.getInstance().gameMode.useItem(player(), net.minecraft.world.InteractionHand.MAIN_HAND));
+        }
+        then(5, ShotTour::close);
+        finish();
+    }
+
+    private static void guide(java.util.function.Consumer<com.itmecasey.barelystorage.client.GuideScreen> with) {
+        if (Screens.current() instanceof com.itmecasey.barelystorage.client.GuideScreen screen) {
+            with.accept(screen);
+        } else {
+            LOGGER.error("BARELYSTORAGE-SHOTS the guide book is not open");
+        }
+    }
+
+    private static void finish() {
+        then(20, () -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            minecraft.options.pauseOnLostFocus = pauseOnLostFocus;
+            LOGGER.info("BARELYSTORAGE-SHOTS DONE");
+            stage = Stage.DONE;
+            minecraft.stop();
+        });
+    }
+
+    /** The pictures of the guide book: each thing on a plain floor, square in the middle of the frame. scripts/guide.py cuts them out. */
+    private static void guideSteps(int y) {
+        then(2, () -> {
+            DevView.hud(true);
+            Minecraft.getInstance().options.fov().set(40);
+            server("fill -20 " + (y - 1) + " 34 110 " + (y - 1) + " 46 minecraft:smooth_stone", "fill -20 " + y + " 47 110 " + (y + 9) + " 47 minecraft:white_concrete");
+        });
+        then(5, () -> onServer(server -> {
+            ServerLevel level = server.overworld();
+            BlockPos at = new BlockPos(-16, y, 42);
+            // the network: racks, pipes, a terminal, a chest with a Storage Bus
+            rack(level, at, 6, true);
+            rack(level, at.above(), 3, false);
+            pipe(level, at.west(1));
+            pipe(level, at.west(2), Direction.NORTH, ModContent.TERMINAL);
+            pipe(level, at.west(2).above(), Direction.WEST, "storage_bus");
+            level.setBlock(at.west(3).above(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+            level.setBlock(at.west(3), ModContent.block("crafting_core").defaultBlockState(), 3);
+            blades(level, at.west(3), 8);
+            // Monoliths with Mnemite, and one full cluster close up
+            BlockPos stone = new BlockPos(-4, y, 42);
+            for (int i = 0; i < 11; i++) {
+                level.setBlock(stone.offset(i % 3, i / 3, 0), ModContent.block(i == 4 || i == 0 ? "living_monolith" : "monolith").defaultBlockState(), 3);
+            }
+            grow(level, stone.offset(1, 1, 0), Direction.NORTH, 3);
+            grow(level, stone, Direction.NORTH, 2);
+            grow(level, stone, Direction.EAST, 0);
+            BlockPos living = new BlockPos(6, y, 42);
+            level.setBlock(living, ModContent.block("living_monolith").defaultBlockState(), 3);
+            grow(level, living, Direction.UP, 3);
+            grow(level, living, Direction.NORTH, 2);
+            grow(level, living, Direction.WEST, 1);
+            // Etcher at work
+            BlockPos etch = new BlockPos(14, y, 42);
+            level.setBlock(etch, ModContent.block("etcher").defaultBlockState(), 3);
+            var etcher = (com.itmecasey.barelystorage.block.EtcherBlockEntity) level.getBlockEntity(etch);
+            etcher.battery.set(40000);
+            etcher.slots.setItem(0, new ItemStack(ModContent.item("blank_wafer"), 64));
+            etcher.slots.setItem(1, new ItemStack(Items.DIAMOND, 64));
+            etcher.slots.setItem(2, new ItemStack(Items.ENDER_PEARL, 16));
+            rack(level, new BlockPos(20, y, 42), 8, true);
+            BlockPos dockAt = new BlockPos(26, y, 42);
+            level.setBlock(dockAt, ModContent.block("drive_dock").defaultBlockState(), 3);
+            ((com.itmecasey.barelystorage.block.DriveDockBlockEntity) level.getBlockEntity(dockAt)).drive.setItem(0, new ItemStack(ModContent.item("cartridge_gold")));
+            rack(level, dockAt.west(), 5, true);
+            // pipes that turn and split
+            BlockPos run = new BlockPos(33, y, 42);
+            for (int[] p : new int[][] {{0, 0}, {1, 0}, {2, 0}, {3, 0}, {1, 1}, {1, 2}, {2, 2}, {3, 1}}) {
+                pipe(level, run.offset(p[0], p[1], 0));
+            }
+            BlockPos parts = new BlockPos(41, y + 1, 42);
+            pipe(level, parts, Direction.NORTH, ModContent.TERMINAL, Direction.EAST, "interface_node", Direction.UP, "import_node", Direction.WEST, "export_node");
+            pipe(level, new BlockPos(47, y, 42), Direction.NORTH, ModContent.TERMINAL);
+            rack(level, new BlockPos(46, y, 42), 6, true);
+            // the buses, each on a pipe with the block it faces
+            scene(level, new BlockPos(53, y, 42), "import_node", net.minecraft.world.level.block.Blocks.FURNACE);
+            scene(level, new BlockPos(59, y, 42), "export_node", net.minecraft.world.level.block.Blocks.BLAST_FURNACE);
+            scene(level, new BlockPos(65, y, 42), "storage_bus", net.minecraft.world.level.block.Blocks.BARREL);
+            scene(level, new BlockPos(71, y, 42), "interface_node", net.minecraft.world.level.block.Blocks.SMOKER);
+            BlockPos block = new BlockPos(77, y, 42);
+            level.setBlock(block, ModContent.block("interface_block").defaultBlockState(), 3);
+            level.setBlock(block.west(), net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
+            level.setBlock(block.above(), net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
+            level.setBlock(block.east(), net.minecraft.world.level.block.Blocks.BLAST_FURNACE.defaultBlockState(), 3);
+            BlockPos craft = new BlockPos(83, y, 42);
+            pipe(level, craft.east(), Direction.WEST, "interface_node");
+            level.setBlock(craft, ModContent.block("assembler").defaultBlockState(), 3);
+            AssemblerBlockEntity assembler = (AssemblerBlockEntity) level.getBlockEntity(craft);
+            assembler.setStandalone(false);
+            assembler.begin(PatternItem.read(encoded(Pattern.Kind.CRAFTING, new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.STICK))), 64, Direction.EAST);
+            BlockPos core = new BlockPos(88, y, 42);
+            level.setBlock(core, ModContent.block("crafting_core").defaultBlockState(), 3);
+            blades(level, core, 12);
+            pipe(level, core.east());
+            rack(level, core.east(2), 4, true);
+        }));
+        picture("network", -17, 0.95, 3.7, 0.35);
+        picture("monolith", -2.5, 1.9, 4.3, 0.45);
+        picture("mnemite", 6.5, 0.8, 2.2, 0.5);
+        picture("etcher", 14.5, 0.45, 1.5, 0.5);
+        picture("rack", 20.5, 0.45, 1.5, 0.5);
+        picture("dock", 26.0, 0.4, 1.9, 0.3);
+        picture("pipes", 35, 1.4, 3.6, 0.35);
+        picture("parts", 41.5, 1.45, 1.7, 0.6);
+        picture("terminal", 47.1, 0.5, 1.9, 0.3);
+        picture("import", 53.8, 0.5, 2.0, 0.95);
+        picture("export", 59.8, 0.5, 2.0, 0.95);
+        picture("storage_bus", 65.8, 0.5, 2.0, 0.95);
+        picture("interface", 71.8, 0.5, 2.0, 0.95);
+        picture("interface_block", 77.5, 0.9, 2.9, 0.4);
+        picture("assembler", 83.8, 0.5, 1.9, 0.5);
+        picture("crafting_core", 88.5, 0.45, 1.5, 0.45);
+        finish();
+    }
+
+    /** One picture that shows {@code size} blocks around a point of the row of things, from the front and a little from the side and above. */
+    private static void picture(String name, double x, double up, double size, double side) {
+        Vec3 target = new Vec3(x, ground + up, 42.5);
+        Vec3 from = new Vec3(-side, 0.42, -1).normalize().scale(0.5 + size / 2 / Math.tan(Math.toRadians(20)));
+        then(2, () -> moveTo(target.add(from), target));
+        shoot("guide_" + name, 25);
+    }
+
+    private static void rack(ServerLevel level, BlockPos at, int drives, boolean blades) {
+        String[] tiers = {"obsidian", "gold", "quantum", "steel", "iron"};
+        level.setBlock(at, ModContent.block("server_rack").defaultBlockState(), 3);
+        RackBlockEntity rack = (RackBlockEntity) level.getBlockEntity(at);
+        rack.setEnergy(rack.maxEnergy());
+        for (int i = 0; i < drives; i++) {
+            rack.drives.setItem(i, new ItemStack(ModContent.item("cartridge_" + tiers[i % 5])));
+        }
+        if (blades) {
+            rack.blades.setItem(0, new ItemStack(ModContent.item("basic_core")));
+            rack.blades.setItem(1, new ItemStack(ModContent.item("ram_blade")));
+            rack.blades.setItem(2, new ItemStack(ModContent.item("quantum_core")));
+        }
+    }
+
+    private static void blades(ServerLevel level, BlockPos at, int count) {
+        var core = (com.itmecasey.barelystorage.block.CraftingCoreBlockEntity) level.getBlockEntity(at);
+        String[] kinds = {"quantum_core", "ram_blade", "basic_core"};
+        for (int i = 0; i < count; i++) {
+            core.blades.setItem(i, new ItemStack(ModContent.item(kinds[i % 3])));
+        }
+    }
+
+    private static void grow(ServerLevel level, BlockPos living, Direction side, int times) {
+        for (int i = 0; i < times; i++) {
+            com.itmecasey.barelystorage.block.LivingMonolithBlock.grow(level, living, side);
+        }
+    }
+
+    /** A pipe with parts, given as side, name, side, name. */
+    private static void pipe(ServerLevel level, BlockPos at, Object... parts) {
+        level.setBlock(at, ModContent.block(ModContent.PIPE).defaultBlockState(), 3);
+        for (int i = 0; i < parts.length; i += 2) {
+            ((SidePartHost) level.getBlockEntity(at)).parts().add((Direction) parts[i], ModContent.part((String) parts[i + 1]).create());
+        }
+    }
+
+    /** A machine, a part that faces it, and the pipe to a rack. */
+    private static void scene(ServerLevel level, BlockPos at, String part, net.minecraft.world.level.block.Block machine) {
+        level.setBlock(at.east(), machine.defaultBlockState(), 3);
+        pipe(level, at, Direction.EAST, part);
+        pipe(level, at.west());
+        rack(level, at.west(2), 6, true);
     }
 
     private static void stackSteps(int y) {

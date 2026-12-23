@@ -66,6 +66,7 @@ public final class ShotTour {
     private static final boolean JEI = "jei".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean REI = "rei".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean STACK = "stack".equals(System.getenv("BARELYSTORAGE_SHOTS"));
+    private static final boolean BOOK = "book".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean CLICKS = "clicks".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final boolean BSOURCE = "bsource".equals(System.getenv("BARELYSTORAGE_SHOTS"));
     private static final String WORLD = "barelystorage_shots";
@@ -266,6 +267,10 @@ public final class ShotTour {
                 stage = Stage.DONE;
                 minecraft.stop();
             });
+            return;
+        }
+        if (BOOK) {
+            bookSteps(y);
             return;
         }
         if (CLICKS) {
@@ -574,6 +579,68 @@ public final class ShotTour {
         }));
         shoot("clicks_pattern_after_encode", 2);
         then(2, () -> close());
+        then(20, () -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            minecraft.options.pauseOnLostFocus = pauseOnLostFocus;
+            LOGGER.info("BARELYSTORAGE-SHOTS DONE");
+            stage = Stage.DONE;
+            minecraft.stop();
+        });
+    }
+
+    /** Every page of the guide book, opened the way a player does. */
+    private static void bookSteps(int y) {
+        then(2, () -> moveTo(new Vec3(4.0, y + 2.4, -8.0), new Vec3(4.0, y + 1.2, 0.5)));
+        then(5, () -> onServer(server -> server.getPlayerList().getPlayers().get(0).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModContent.item("guide_book")))));
+        shoot("book_held", 20);
+        then(2, () -> Minecraft.getInstance().gameMode.useItem(player(), net.minecraft.world.InteractionHand.MAIN_HAND));
+        int pages = com.itmecasey.barelystorage.GuideBook.load().chapters.stream().mapToInt(chapter -> chapter.pages.size()).sum();
+        for (int i = 0; i < pages; i++) {
+            boolean last = i == pages - 1;
+            then(5, () -> guide(book -> LOGGER.info("BARELYSTORAGE-SHOTS page {}", book.devPage())));
+            shoot(String.format(Locale.ROOT, "book_%02d", i), 2);
+            then(2, () -> guide(book -> {
+                if (book.turn(1) == last) {
+                    LOGGER.error("BARELYSTORAGE-SHOTS the book has another number of pages than its file");
+                }
+            }));
+        }
+        // the pages turn back too, and a chapter opens at its first page
+        then(5, () -> guide(book -> {
+            for (int i = 1; i < pages; i++) {
+                book.turn(-1);
+            }
+            LOGGER.info("BARELYSTORAGE-SHOTS back at {}, before it: {}", book.devPage(), book.turn(-1));
+            book.open(3);
+            LOGGER.info("BARELYSTORAGE-SHOTS chapter 4 opens at {}", book.devPage());
+        }));
+        // with a recipe viewer installed, a click on an item opens its recipes, a right click what it is used in
+        for (boolean uses : new boolean[] {false, true}) {
+            then(5, () -> guide(book -> {
+                book.open(8);
+                for (int i = 0; i < 3; i++) {
+                    book.turn(1);
+                }
+            }));
+            then(5, () -> guide(book -> book.devClick(uses ? 4 : 9, uses)));
+            shoot("book_click_" + (uses ? "uses" : "recipes"), 20);
+            then(2, () -> LOGGER.info("BARELYSTORAGE-SHOTS a click on an item opened {}", Minecraft.getInstance().screen == null ? "nothing" : Minecraft.getInstance().screen.getClass().getName()));
+            then(2, ShotTour::close);
+            then(5, () -> Minecraft.getInstance().gameMode.useItem(player(), net.minecraft.world.InteractionHand.MAIN_HAND));
+        }
+        then(5, ShotTour::close);
+        finish();
+    }
+
+    private static void guide(java.util.function.Consumer<com.itmecasey.barelystorage.client.GuideScreen> with) {
+        if (Minecraft.getInstance().screen instanceof com.itmecasey.barelystorage.client.GuideScreen screen) {
+            with.accept(screen);
+        } else {
+            LOGGER.error("BARELYSTORAGE-SHOTS the guide book is not open");
+        }
+    }
+
+    private static void finish() {
         then(20, () -> {
             Minecraft minecraft = Minecraft.getInstance();
             minecraft.options.pauseOnLostFocus = pauseOnLostFocus;
