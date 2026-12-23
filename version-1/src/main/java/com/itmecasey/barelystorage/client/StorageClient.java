@@ -11,7 +11,9 @@ import com.itmecasey.barelystorage.block.DriveDockBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.pipe.PartModels;
+import com.itmecasey.barelystorage.recipe.Etching;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
 /** Client-only setup, through Barely Core. Never loaded on a dedicated server. */
@@ -33,6 +35,7 @@ public final class StorageClient {
         BarelyCoreClient.blockLook(() -> ModContent.blocks().get("interface_block"), particle, List.of(), InterfaceBlockEntity.models());
         BarelyCoreClient.blockLook(() -> ModContent.blocks().get("crafting_core"), particle, List.of(), CraftingCoreBlockEntity.models());
         BarelyCoreClient.blockLook(() -> ModContent.blocks().get("drive_dock"), particle, List.of(), DriveDockBlockEntity.models());
+        Etching.client = () -> Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getRecipeManager();
         PatternPicture.init();
         AssemblerBlockEntity.onItem = AssemblerItem::changed;
         BarelyCoreClient.configScreen(BarelyStorage.MODID);

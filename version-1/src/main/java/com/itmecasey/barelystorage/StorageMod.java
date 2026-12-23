@@ -13,7 +13,6 @@ import com.itmecasey.barelycore.api.storage.BarelyCoreEnergyCapabilities;
 import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.menu.TerminalPackets;
-import com.itmecasey.barelystorage.recipe.Etching;
 import com.itmecasey.barelystorage.script.ScriptBridge;
 import com.itmecasey.barelystorage.version.Trades;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +34,6 @@ public final class StorageMod {
         BarelyCoreStorages.exposeItems(ModContent.INTERFACE_BLOCK, (block, side) -> block.machine().stock);
         BarelyCoreStorages.exposeItems(ModContent.ETCHER, (etcher, side) -> etcher.slots);
         BarelyCoreStorages.exposeEnergy(ModContent.ETCHER, (etcher, side) -> etcher.battery);
-        Etching.init();
         Trades.add();
         // NeoForge and Forge read their biome modifier files; this is for Fabric.
         BarelyCoreFlora.registerOreSpawn(ModContent.id("monolith"), BiomeSpawn.inBiomes("#minecraft:is_overworld"));

@@ -9,12 +9,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The search box of the installed recipe viewer, registered by the compat plugins. The terminal can mirror it both ways. When
  * several viewers register (BEI also runs JEI plugins through its bridge), the one with the highest priority wins: BEI, then
- * REI, then JEI.
+ * EMI, then REI, then JEI.
  */
 public final class SearchSync {
     public static final int JEI = 1;
     public static final int REI = 2;
-    public static final int BEI = 3;
+    public static final int EMI = 3;
+    public static final int BEI = 4;
 
     private record Source(Supplier<String> get, Consumer<String> set) {
     }

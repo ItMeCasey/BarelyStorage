@@ -21,6 +21,18 @@
     ],
     "client": [
       "com.itmecasey.barelystorage.fabric.FabricBarelyStorageClient"
+    ],
+    "jei_mod_plugin": [
+      "com.itmecasey.barelystorage.compat.StorageJeiPlugin"
+    ],
+    "rei_client": [
+      "com.itmecasey.barelystorage.compat.StorageReiPlugin"
+    ],
+    "emi": [
+      "com.itmecasey.barelystorage.compat.StorageEmiPlugin"
+    ],
+    "jade": [
+      "com.itmecasey.barelystorage.jade.BarelyStorageJadePlugin"
     ]
   },
   "depends": {
