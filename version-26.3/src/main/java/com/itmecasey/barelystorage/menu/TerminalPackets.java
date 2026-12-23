@@ -164,6 +164,18 @@ public final class TerminalPackets {
         }
     }
 
+    /** Changes an Interface: how much of its item a stock slot keeps, or what a side of an Interface Block does. */
+    public record Set(int menu, boolean side, int index, int value) implements CustomPacketPayload {
+        public static final Type<Set> TYPE = new Type<>(ModContent.id("interface_set"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Set> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Set::menu,
+                ByteBufCodecs.BOOL, Set::side, ByteBufCodecs.VAR_INT, Set::index, ByteBufCodecs.VAR_INT, Set::value, Set::new);
+
+        @Override
+        public Type<Set> type() {
+            return TYPE;
+        }
+    }
+
     /** Sets the crafting or pattern grid. With {@code outputs} it is a processing pattern. */
     public record Fill(int menu, List<ItemStack> grid, List<ItemStack> outputs) implements CustomPacketPayload {
         private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> STACKS = ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(16));
@@ -193,6 +205,11 @@ public final class TerminalPackets {
         });
         BarelyCorePayloads.playToServer(Drive.TYPE, Drive.CODEC, (p, player) -> {
             if (player.containerMenu instanceof RackMenu menu && menu.containerId == p.menu && menu.stillValid(player)) {
+                menu.set(p);
+            }
+        });
+        BarelyCorePayloads.playToServer(Set.TYPE, Set.CODEC, (p, player) -> {
+            if (player.containerMenu instanceof NodeMenu menu && menu.containerId == p.menu && menu.stillValid(player)) {
                 menu.set(p);
             }
         });

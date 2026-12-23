@@ -93,6 +93,9 @@ public class AssemblerBlockEntity extends LookBlockEntity implements Machine.Sit
     @Nullable
     private InterfaceMachine feeder(Direction side) {
         BlockPos at = worldPosition.relative(side);
+        if (level != null && level.isLoaded(at) && level.getBlockEntity(at) instanceof InterfaceBlockEntity block) {
+            return block.machine().givesOut(side.getOpposite()) ? block.machine() : null;
+        }
         return level != null && level.isLoaded(at) && level.getBlockEntity(at) instanceof SidePartHost pipe
                 && pipe.parts().get(side.getOpposite()) instanceof MachinePart part && part.machine() instanceof InterfaceMachine feeder ? feeder : null;
     }

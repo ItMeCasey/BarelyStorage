@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.look.BlockLook;
 import com.itmecasey.barelycore.api.pipe.PipeBox;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.machine.MachineKind;
 import com.itmecasey.barelystorage.menu.NodeMenu;
@@ -13,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -64,6 +66,11 @@ public class MachinePart extends SidePart implements Machine.Site {
     public boolean open(ServerPlayer player) {
         NodeMenu.open(player, kind.layout(), machine, Component.translatable("block.barelystorage." + kind.id()));
         return true;
+    }
+
+    @Override
+    public Container container() {
+        return machine instanceof InterfaceMachine feeder ? feeder.stock : null;
     }
 
     @Override

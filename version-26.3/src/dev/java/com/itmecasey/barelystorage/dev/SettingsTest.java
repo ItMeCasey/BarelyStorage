@@ -1,9 +1,12 @@
 package com.itmecasey.barelystorage.dev;
 
+import com.itmecasey.barelystorage.ExternalInventory;
+import com.itmecasey.barelystorage.Inventories;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.machine.BusMachine;
@@ -60,6 +63,8 @@ final class SettingsTest {
         test.storageBus();
         test.feeder();
         test.assembler();
+        test.stock();
+        test.interfaceBlock();
         SelfTest.clear(from, to);
     }
 
@@ -211,6 +216,92 @@ final class SettingsTest {
                 "rows=" + menu.rows());
         SelfTest.clear(pipe, pipe);
         SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void stock() {
+        BlockPos pipe = at.east();
+        SelfTest.placeNode(pipe, "interface_node", Direction.UP);
+        InterfaceMachine feeder = SelfTest.machine(pipe, Direction.UP);
+        NodeMenu menu = menu(NodeMenu.Layout.INTERFACE, feeder);
+        net().insert(new ItemStack(Items.COPPER_INGOT, 64));
+        net().insert(new ItemStack(Items.COPPER_INGOT, 64));
+        net().insert(new ItemStack(Items.COPPER_INGOT, 22));
+        menu.setCarried(new ItemStack(Items.COPPER_INGOT, 5));
+        menu.clicked(menu.stockStart() + 2, 0, ContainerInput.PICKUP, player);
+        boolean set = menu.target(2) == 5 && menu.getCarried().getCount() == 5;
+        menu.setCarried(ItemStack.EMPTY);
+        menu.set(new TerminalPackets.Set(1, false, 2, 100));
+        for (int i = 0; i < 400; i++) {
+            feeder.tick();
+        }
+        boolean full = feeder.stock.amount(2) == 100 && stored(Items.COPPER_INGOT) == 50;
+        ExternalInventory seen = Inventories.at(level, pipe, Direction.UP);
+        ItemStack out = seen == null ? ItemStack.EMPTY : seen.extract(2, 10, false);
+        ItemStack rest = seen == null ? ItemStack.EMPTY : seen.insert(new ItemStack(Items.BRICK, 12), false);
+        boolean other = Inventories.at(level, pipe, Direction.NORTH) == null;
+        for (int i = 0; i < 100; i++) {
+            feeder.tick();
+        }
+        SelfTest.verdict("an_interface_keeps_a_stock_and_stores_what_is_put_in", set && full && out.getCount() == 10 && rest.isEmpty() && other
+                        && stored(Items.BRICK) == 12 && feeder.stock.amount(2) == 100 && stored(Items.COPPER_INGOT) == 40,
+                "set=" + set + " full=" + full + " out=" + out + " bricks=" + stored(Items.BRICK) + " other=" + other + " stock=" + feeder.stock.amount(2));
+        CompoundTag saved = ((net.minecraft.world.level.block.entity.BlockEntity) level.getBlockEntity(pipe)).saveWithoutMetadata(level.registryAccess());
+        com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity copy = new com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity(pipe, level.getBlockState(pipe));
+        copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        InterfaceMachine again = (InterfaceMachine) ((com.itmecasey.barelystorage.pipe.MachinePart) copy.parts().get(Direction.UP)).machine();
+        SelfTest.verdict("a_stock_of_more_than_a_stack_is_saved", again.stock.amount(2) == 100 && again.stock.target(2) == 100 && again.stock.wanted(2) != null, "amount=" + again.stock.amount(2));
+        menu.clicked(menu.stockStart() + 2, 1, ContainerInput.PICKUP, player);
+        for (int i = 0; i < 400; i++) {
+            feeder.tick();
+        }
+        SelfTest.verdict("a_cleared_stock_goes_back", feeder.stock.isEmpty() && stored(Items.COPPER_INGOT) == 140, "copper=" + stored(Items.COPPER_INGOT));
+        SelfTest.clear(pipe, pipe);
+        SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void interfaceBlock() {
+        BlockPos pos = at.east(2);
+        SelfTest.clear(pos, pos.east());
+        SelfTest.place(pos, "interface_block");
+        InterfaceMachine feeder = ((InterfaceBlockEntity) level.getBlockEntity(pos)).machine();
+        for (Direction side : new Direction[] {Direction.EAST, Direction.UP}) {
+            SelfTest.place(pos.relative(side), "assembler");
+            ((AssemblerBlockEntity) level.getBlockEntity(pos.relative(side))).setStandalone(false);
+        }
+        Pattern sticks = SelfTest.pattern(Pattern.Kind.CRAFTING, new ItemStack(Items.STICK, 4), new ItemStack(Items.OAK_PLANKS, 2));
+        feeder.patterns.setItem(0, SelfTest.encoded(sticks));
+        net().insert(new ItemStack(Items.OAK_PLANKS, 40));
+        int first = net().start(sticks, 10);
+        int second = net().start(sticks, 10 - first);
+        SelfTest.verdict("assemblers_on_an_interface_block_share_the_runs", net().interfaces.size() == 1 && net().fed.size() == 2 && first == 5 && second == 5 && stored(Items.OAK_PLANKS) == 20,
+                "fed=" + net().fed.size() + " first=" + first + " second=" + second);
+        NodeMenu menu = menu(NodeMenu.Layout.INTERFACE_BLOCK, feeder);
+        menu.set(new TerminalPackets.Set(1, true, Direction.UP.get3DDataValue(), InterfaceMachine.Side.BLOCKED.ordinal()));
+        boolean one = net().fed.size() == 1;
+        menu.set(new TerminalPackets.Set(1, true, Direction.WEST.get3DDataValue(), InterfaceMachine.Side.BLOCKED.ordinal()));
+        boolean off = net().interfaces.isEmpty();
+        menu.set(new TerminalPackets.Set(1, true, Direction.WEST.get3DDataValue(), InterfaceMachine.Side.BOTH.ordinal()));
+        SelfTest.verdict("a_blocked_side_joins_nothing", one && off && net().interfaces.size() == 1, "one=" + one + " off=" + off);
+        SelfTest.clear(pos.above(), pos.above());
+        SelfTest.clear(pos.east(), pos.east());
+        // Two chests take turns, a job each.
+        for (Direction side : new Direction[] {Direction.EAST, Direction.SOUTH}) {
+            level.setBlock(pos.relative(side), Blocks.BARREL.defaultBlockState(), 3);
+        }
+        Pattern glass = SelfTest.pattern(Pattern.Kind.PROCESSING, new ItemStack(Items.GLASS), new ItemStack(Items.SAND));
+        feeder.patterns.setItem(1, SelfTest.encoded(glass));
+        net().insert(new ItemStack(Items.SAND, 8));
+        int runs = 0;
+        for (int i = 0; i < 400; i++) {
+            if (feeder.buffer.isEmpty() && runs < 8 && i % 40 == 0) {
+                runs += net().start(glass, 8 - runs);
+            }
+            feeder.tick();
+        }
+        int east = ((Container) level.getBlockEntity(pos.east())).countItem(Items.SAND);
+        int south = ((Container) level.getBlockEntity(pos.south())).countItem(Items.SAND);
+        SelfTest.verdict("machines_on_an_interface_block_take_turns", east + south == 8 && east > 0 && south > 0, "east=" + east + " south=" + south);
+        SelfTest.clear(pos.offset(0, 0, 0), pos.offset(1, 1, 1));
     }
 
     private void assembler() {

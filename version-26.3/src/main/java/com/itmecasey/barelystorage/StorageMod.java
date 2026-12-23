@@ -6,6 +6,7 @@ import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
 import com.itmecasey.barelycore.api.pipe.NetworkPipe;
 import com.itmecasey.barelycore.api.pipe.PipeNetworks;
+import com.itmecasey.barelycore.api.pipe.SideParts;
 import com.itmecasey.barelycore.api.storage.BarelyCoreEnergyCapabilities;
 import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
@@ -26,6 +27,8 @@ public final class StorageMod {
         ModContent.init();
         TerminalPackets.register();
         BarelyCoreStorages.exposeEnergyStorage(ModContent.RACK, (rack, side) -> new RackEnergy(rack));
+        SideParts.exposeItems(ModContent.STORAGE_PIPE);
+        BarelyCoreStorages.exposeItems(ModContent.INTERFACE_BLOCK, (block, side) -> block.machine().stock);
         Inventories.loaderFinder = (level, pos, face) -> {
             BarelyCoreItemStorage items = BarelyCoreTransfers.items(level, pos, face);
             return items == null ? null : new StorageView(items);

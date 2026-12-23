@@ -8,14 +8,23 @@ import com.itmecasey.barelycore.api.client.widget.GlyphButton;
 import com.itmecasey.barelycore.api.client.widget.NumberStepper;
 import com.itmecasey.barelycore.api.client.widget.RedstoneButton;
 import com.itmecasey.barelycore.api.client.widget.UpgradeStrip;
+import com.itmecasey.barelycore.api.client.widget.SideConfig;
+import com.itmecasey.barelycore.api.client.widget.SidePanel;
+import com.itmecasey.barelycore.api.gui.FaceState;
 import com.itmecasey.barelycore.api.gui.Glyph;
+import com.itmecasey.barelycore.api.gui.GuiMath;
 import com.itmecasey.barelycore.api.layout.Dock;
+import com.itmecasey.barelycore.api.layout.FaceLabel;
 import com.itmecasey.barelycore.api.layout.Rect;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import com.itmecasey.barelystorage.Priority;
+import com.itmecasey.barelystorage.machine.Stock;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.NodeMenu.Layout;
+import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -32,11 +41,16 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
     private final Inventory inventory;
     private final int rows;
     private int mode = -1;
+    /** The picked stock slot; -1 for none. */
+    private int picked = -1;
+    /** The way the player looked when it opened, which says what is left and right. */
+    private final Direction looking;
 
     public NodeScreen(NodeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, NodeMenu.WIDTH, menu.height(menu.rows()));
         this.inventory = inventory;
         this.rows = menu.rows();
+        this.looking = inventory.player.getDirection();
         this.titleLabelX = LEFT;
         this.titleLabelY = 6;
         menu.layout(rows);
@@ -57,14 +71,20 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
         Glyph[] glyphs = switch (layout) {
             case EXPORT -> ORDERS;
             case BUS -> FLOWS;
-            case INTERFACE -> JOBS;
+            case INTERFACE, INTERFACE_BLOCK -> JOBS;
             default -> null;
         };
         if (glyphs != null) {
             String name = layout == Layout.EXPORT ? "order_" : layout == Layout.BUS ? "flow_" : "jobs_";
             addRenderableWidget(GlyphButton.plain(leftPos - Dock.GAP - GlyphButton.SIZE, topPos, GlyphButton.SIZE, glyphs[Math.floorMod(mode, glyphs.length)],
-                    () -> layout == Layout.INTERFACE && menu.mode() == 1, () -> sendButton(NodeMenu.MODE), Component.translatable("gui.barelystorage." + name + mode)));
+                    () -> layout.stocks() && menu.mode() == 1, () -> sendButton(NodeMenu.MODE), Component.translatable("gui.barelystorage." + name + mode)));
             addExtraArea(() -> new Rect(leftPos - Dock.GAP - GlyphButton.SIZE, topPos, GlyphButton.SIZE, GlyphButton.SIZE));
+        }
+        if (layout.stocks() && picked >= 0) {
+            addRenderableWidget(new NumberStepper(leftPos + 100, topPos + menu.stockTop(rows) + 23, 74, 0, Stock.LIMIT, () -> menu.target(picked), wanted -> {
+                int now = menu.target(picked);
+                send(false, picked, Math.clamp(now + (wanted - now) * (minecraft.hasShiftDown() ? 10L : 1L), 0, Stock.LIMIT));
+            }, Component.translatable("gui.barelystorage.stock")));
         }
         if (layout == Layout.BUS) {
             addRenderableWidget(new NumberStepper(leftPos + 100, topPos + 40, 74, -Priority.LIMIT, Priority.LIMIT, menu::priority, wanted -> {
@@ -80,7 +100,7 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
-        if (menu.layout() != Layout.INTERFACE) {
+        if (!menu.layout().stocks()) {
             Panels.button(canvas, leftPos + LEFT, topPos + 18, 18, 18, false, false);
             ItemStack faced = new ItemStack(menu.faced().getBlock());
             if (!faced.isEmpty()) {
@@ -94,19 +114,111 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
     }
 
     @Override
+    protected void drawOver(Canvas canvas, int mouseX, int mouseY) {
+        if (menu.layout().stocks()) {
+            drawStock(canvas);
+        }
+    }
+
+    /** The stock: how much there is of each item, dimmed when there is none, and a bar that is green when it is all there. */
+    private void drawStock(Canvas canvas) {
+        int y = menu.stockTop(rows);
+        for (int i = 0; i < Stock.SLOTS; i++) {
+            int x = 12 + i * 18;
+            int target = menu.target(i);
+            int amount = menu.amount(i);
+            if (target > 0 && amount == 0) {
+                canvas.fill(x + 1, y + 1, x + 17, y + 17, 0xA0000000 | canvas.color(Color.SLOT) & 0xFFFFFF);
+            }
+            if (amount > 0) {
+                canvas.smallText(Component.literal(GuiMath.compact(amount)), x + 17, y + 17, 0xFFFFFFFF);
+            }
+            if (target > 0) {
+                Looks.bar(canvas, x + 1, y + 18, 16, 2, Math.min(amount, target), target, amount >= target ? Looks.color(canvas, Tone.GOOD) : canvas.color(Color.ACCENT));
+            }
+            if (i == picked) {
+                canvas.outline(x, y, 18, 18, canvas.color(Color.ACCENT));
+            }
+        }
+    }
+
+    /** A click on a stock slot picks it, for its amount; the slot itself gets the click too. */
+    @Override
+    protected boolean onClick(double x, double y, MouseKey key) {
+        if (menu.layout().stocks()) {
+            Rect row = new Rect(leftPos + 12, topPos + menu.stockTop(rows), Stock.SLOTS * 18, 18);
+            if (row.contains(x, y)) {
+                picked = (int) (x - row.x()) / 18;
+                rebuildWidgets();
+            }
+        }
+        return super.onClick(x, y, key);
+    }
+
+    private void send(boolean side, int index, int value) {
+        BarelyCorePayloads.sendToServer(new TerminalPackets.Set(menu.containerId, side, index, value));
+    }
+
+    /** The six sides of an Interface Block, as seen by the player who opened it. */
+    @Override
+    protected SidePanel.Content settings() {
+        if (menu.layout() != Layout.INTERFACE_BLOCK) {
+            return null;
+        }
+        return new SideConfig(new SideConfig.Sides() {
+            @Override
+            public FaceState state(FaceLabel face) {
+                return switch (menu.side(direction(face))) {
+                    case BOTH -> FaceState.BOTH;
+                    case IN -> FaceState.IMPORT;
+                    case OUT -> FaceState.EXPORT;
+                    case BLOCKED -> FaceState.BLOCKED;
+                };
+            }
+
+            @Override
+            public ItemStack neighbor(FaceLabel face) {
+                return new ItemStack(menu.neighbor(direction(face)).getBlock());
+            }
+
+            @Override
+            public void cycle(FaceLabel face, boolean backwards) {
+                Direction side = direction(face);
+                send(true, side.get3DDataValue(), menu.side(side).ordinal() + (backwards ? 3 : 1));
+            }
+        });
+    }
+
+    private Direction direction(FaceLabel face) {
+        return switch (face) {
+            case TOP -> Direction.UP;
+            case BOTTOM -> Direction.DOWN;
+            case FRONT -> looking.getOpposite();
+            case BACK -> looking;
+            case LEFT -> looking.getCounterClockWise();
+            case RIGHT -> looking.getClockWise();
+        };
+    }
+
+    @Override
     protected void drawLabels(Canvas canvas, int mouseX, int mouseY) {
         super.drawLabels(canvas, mouseX, mouseY);
         int muted = canvas.color(Color.TEXT_MUTED);
         boolean alone = menu.layout() == Layout.ASSEMBLER && menu.faced().isAir();
         canvas.fill(146, 7, 152, 13, Looks.color(canvas, alone ? Tone.WARNING : menu.online() ? Tone.GOOD : Tone.BAD));
         switch (menu.layout()) {
-            case INTERFACE -> {
+            case INTERFACE, INTERFACE_BLOCK -> {
                 int used = 0;
                 for (int i = 0; i < rows * 9; i++) {
                     used += menu.slots.get(menu.areaStart() + i).hasItem() ? 1 : 0;
                 }
                 Looks.head(canvas, "patterns", 18, Component.literal(used + "/" + rows * 9));
-                Looks.head(canvas, "waiting", menu.areaTop() + rows * 18 + 4, null);
+                int y = menu.stockTop(rows);
+                Looks.head(canvas, "stock", y - 10, null);
+                Looks.head(canvas, "waiting", y + 40, null);
+                if (picked >= 0 && menu.target(picked) > 0) {
+                    canvas.text(Looks.cut(canvas, menu.slots.get(menu.stockStart() + picked).getItem().getHoverName(), 84), 12, y + 25, canvas.color(Color.TEXT));
+                }
             }
             case ASSEMBLER -> canvas.text(alone ? Component.translatable("gui.barelystorage.job.no_interface") : menu.faced().getBlock().getName(), 34, 23, canvas.color(Color.TEXT));
             default -> {
@@ -130,10 +242,19 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
     protected void containerTick() {
         super.containerTick();
         if (menu.rows() != rows) {
-            minecraft.gui.setScreen(new NodeScreen(menu, inventory, title));
+            NodeScreen next = new NodeScreen(menu, inventory, title);
+            next.picked = picked;
+            minecraft.gui.setScreen(next);
         } else if (menu.mode() != mode) {
             rebuildWidgets();
         }
+    }
+
+    /** Only for the development tour. */
+    public void devOpen(int stockSlot) {
+        picked = stockSlot;
+        rebuildWidgets();
+        children().stream().filter(SidePanel.class::isInstance).map(SidePanel.class::cast).findFirst().ifPresent(panel -> panel.setOpen(true));
     }
 
     /** Only for the development tour. */

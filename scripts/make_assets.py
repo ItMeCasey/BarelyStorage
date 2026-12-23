@@ -24,7 +24,7 @@ def write(path, data):
             f.write("\n")
 
 
-BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler"]
+BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block"]
 MODULES = ["crafting_module", "pattern_module", "queue_module"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
          "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES]
@@ -44,6 +44,7 @@ def blockstates():
     # These draw themselves from their contents (LookBlockEntity); the file only has to be there for every state.
     write(os.path.join(bs, "server_rack.json"), {"variants": {"": {"model": model_ref("server_rack_off")}}})
     write(os.path.join(bs, "assembler.json"), {"variants": {"": {"model": model_ref("assembler_off")}}})
+    write(os.path.join(bs, "interface_block.json"), {"variants": {"": {"model": model_ref("interface_block_off")}}})
     write(os.path.join(bs, "rack_bus_cable.json"), {"variants": {"": {"model": model_ref("storage_pipe")}}})
     # Blocks of older versions, until their chunk turns them into a pipe with a part.
     turns = {"down": {}, "up": {"x": 180}, "north": {"x": 270}, "east": {"x": 270, "y": 90}, "south": {"x": 270, "y": 180}, "west": {"x": 270, "y": 270}}
@@ -55,7 +56,7 @@ def blockstates():
 def machine_models():
     """The approved models of the machines, from art/models."""
     art = os.path.join(ROOT, "art", "models", "out", "assets", MOD, "models", "block")
-    names = [f"{b}_{s}" for b in ("server_rack", "assembler") for s in ("on", "off")] + ["assembler/port"]
+    names = [f"{b}_{s}" for b in ("server_rack", "assembler", "interface_block") for s in ("on", "off")] + ["assembler/port"]
     names += [f"rack/drive_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")] + [f"rack/light_{n}" for n in ("ok", "types", "full", "off")]
     names += [f"rack/blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
     for name in names:
@@ -89,8 +90,8 @@ def item_defs(version):
         model = f"{MOD}:block/{b}"
         if b == "server_rack":
             model = f"{MOD}:block/server_rack_on"
-        elif b == "assembler":
-            model = f"{MOD}:block/assembler_on"
+        elif b in ("assembler", "interface_block"):
+            model = f"{MOD}:block/{b}_on"
         elif b == "rack_bus_cable" or b in PARTS:
             model = f"{MOD}:item/{b}"
         write(os.path.join(base, b + ".json"), {"model": {"type": "minecraft:model", "model": model}})
@@ -137,6 +138,8 @@ def recipes():
                                                        "ingredients": [f"{MOD}:rack_bus_cable"], "result": {"id": "barelypipes:storage_pipe", "count": 1}}),
         "storage_bus": shaped([" C ", "IHI", " R "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone")}, "storage_bus"),
         "interface_node": shaped([" C ", "IDI", " R "], {"C": cable, "I": m("iron_ingot"), "D": m("dropper"), "R": m("redstone")}, "interface_node"),
+        "interface_block": shapeless([f"{MOD}:interface_node"], "interface_block"),
+        "interface_from_block": shapeless([f"{MOD}:interface_block"], "interface_node"),
         "import_node": shaped([" C ", "IHI", " Q "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "Q": m("quartz")}, "import_node"),
         "export_node": shaped([" C ", "IHI", " G "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "G": m("gold_ingot")}, "export_node"),
         "upgrade_speed": shaped(["GRG", "RPR", "GRG"], {"G": m("gold_ingot"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_speed"),
@@ -191,6 +194,7 @@ LANG = {
     "block.barelystorage.rack_bus_cable": "Storage Pipe",
     "block.barelystorage.storage_bus": "Storage Bus",
     "block.barelystorage.interface_node": "Interface",
+    "block.barelystorage.interface_block": "Interface Block",
     "block.barelystorage.import_node": "Import Bus",
     "block.barelystorage.export_node": "Export Bus",
     "block.barelystorage.storage_terminal": "Storage Terminal",
@@ -302,6 +306,7 @@ LANG = {
     "gui.barelystorage.flow_2": "Out only",
     "gui.barelystorage.jobs_0": "Any number of jobs",
     "gui.barelystorage.jobs_1": "One job at a time",
+    "gui.barelystorage.stock": "Stock",
     "gui.barelystorage.waiting": "Waiting",
     "gui.barelystorage.offline": "Network offline",
     "gui.barelystorage.stored": "Stored: %s",

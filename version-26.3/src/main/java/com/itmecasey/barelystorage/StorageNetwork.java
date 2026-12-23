@@ -8,6 +8,7 @@ import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelycore.api.pipe.SidePartHost;
+import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.machine.BusMachine;
@@ -175,6 +176,8 @@ public final class StorageNetwork implements CraftScheduler.Host {
                 racks.add(rack);
             } else if (entity instanceof NodeBlockEntity node) {
                 add(node.machine());
+            } else if (entity instanceof InterfaceBlockEntity block) {
+                add(block.machine());
             } else if (entity instanceof SidePartHost pipe) {
                 List<SidePart> parts = pipe.parts().all();
                 for (SidePart part : parts) {
@@ -203,9 +206,10 @@ public final class StorageNetwork implements CraftScheduler.Host {
             case BusMachine bus -> buses.add(bus);
             case InterfaceMachine feeder -> {
                 interfaces.add(feeder);
-                AssemblerBlockEntity assembler = feeder.assembler();
-                if (assembler != null && !assembler.standalone() && !fed.contains(assembler)) {
-                    fed.add(assembler);
+                for (AssemblerBlockEntity assembler : feeder.assemblers()) {
+                    if (!fed.contains(assembler)) {
+                        fed.add(assembler);
+                    }
                 }
             }
             case ImportMachine bus -> imports.add(bus);
@@ -324,8 +328,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
             holders.clear();
             if (online()) {
                 for (InterfaceMachine node : interfaces) {
-                    AssemblerBlockEntity assembler = node.assembler();
-                    boolean crafts = assembler != null && !assembler.standalone();
+                    boolean crafts = !node.assemblers().isEmpty();
                     for (int i = 0; i < node.patternRows() * 9; i++) {
                         Pattern p = PatternItem.read(node.patterns.getItem(i));
                         if (p != null && (crafts || p.kind() != Pattern.Kind.CRAFTING)) {
@@ -474,9 +477,11 @@ public final class StorageNetwork implements CraftScheduler.Host {
             return Component.translatable("block.barelystorage.assembler");
         }
         for (InterfaceMachine node : holders(pattern)) {
-            BlockPos machine = node.site().pos().relative(node.site().facing());
-            if (level.isLoaded(machine) && !level.getBlockState(machine).isAir()) {
-                return level.getBlockState(machine).getBlock().getName();
+            for (Direction side : node.site().faces()) {
+                BlockPos machine = node.site().pos().relative(side);
+                if (node.givesOut(side) && level.isLoaded(machine) && !level.getBlockState(machine).isAir() && !NetLink.member(level, machine)) {
+                    return level.getBlockState(machine).getBlock().getName();
+                }
             }
         }
         return Component.translatable("block.barelystorage.interface_node");
@@ -493,7 +498,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
         }
         String reason;
         if (pattern.kind() == Pattern.Kind.CRAFTING) {
-            boolean any = !assemblers.isEmpty() || holders(pattern).stream().anyMatch(node -> node.assembler() != null && !node.assembler().standalone());
+            boolean any = !assemblers.isEmpty() || holders(pattern).stream().anyMatch(node -> !node.assemblers().isEmpty());
             reason = any ? "waiting" : "no_assembler";
         } else {
             reason = holders(pattern).isEmpty() ? "no_interface" : holders(pattern).stream().anyMatch(node -> node.canLoad(pattern, 1, registries())) ? "waiting" : "full";
@@ -515,13 +520,16 @@ public final class StorageNetwork implements CraftScheduler.Host {
         }
         if (pattern.kind() == Pattern.Kind.CRAFTING) {
             for (InterfaceMachine feeder : holders(pattern)) {
-                AssemblerBlockEntity a = feeder.assembler();
-                if (a != null && !a.standalone() && !a.busy()) {
-                    int r = (int) fit;
+                List<AssemblerBlockEntity> free = feeder.assemblers().stream().filter(a -> !a.busy()).toList();
+                if (!free.isEmpty()) {
+                    // They share the runs, so an Interface with more Assemblers is done sooner.
+                    int r = (int) Math.ceilDiv(fit, (long) free.size());
                     if (!takeInputs(pattern, r)) {
                         return 0;
                     }
-                    a.begin(pattern, r, feeder.site().facing().getOpposite());
+                    AssemblerBlockEntity a = free.getFirst();
+                    BlockPos off = feeder.site().pos().subtract(a.getBlockPos());
+                    a.begin(pattern, r, Direction.getNearest(off.getX(), off.getY(), off.getZ(), Direction.UP));
                     return r;
                 }
             }
@@ -538,7 +546,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
             return 0;
         }
         for (InterfaceMachine node : holders(pattern)) {
-            for (int r = (int) fit; r >= 1; r--) {
+            for (int r = (int) Math.ceilDiv(fit, (long) node.workers()); r >= 1; r--) {
                 if (node.canLoad(pattern, r, registries())) {
                     if (!takeInputs(pattern, r)) {
                         return 0;

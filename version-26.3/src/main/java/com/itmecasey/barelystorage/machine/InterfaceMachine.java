@@ -3,22 +3,28 @@ package com.itmecasey.barelystorage.machine;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.ExternalInventory;
 import com.itmecasey.barelystorage.Keys;
+import com.itmecasey.barelystorage.NetLink;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.Settings;
+import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * An Interface: holds the patterns of what it faces, and a 1x9 buffer the network fills with that machine's ingredients, which it
- * feeds into the machine. Processing patterns run in the machine it faces; crafting patterns run in the Assembler it faces.
+ * feeds into the machine. Processing patterns run in the machine it faces; crafting patterns run in the Assembler it faces. It also
+ * keeps a {@link Stock} ready for its neighbors. An Interface Block does all of this on six sides, each with its own setting.
  */
 public class InterfaceMachine extends Machine {
     public final SimpleContainer buffer = new SimpleContainer(9) {
@@ -41,7 +47,62 @@ public class InterfaceMachine extends Machine {
             configured();
         }
     };
+    public final Stock stock = new Stock(this);
+    private final Side[] sides = new Side[6];
+    /** The side that gets what is in the buffer, until the buffer is empty, so one job stays in one machine. */
+    private int turn;
+    private boolean begun;
     private int age;
+
+    /** What a side of an Interface Block does. */
+    public enum Side {
+        BOTH, IN, OUT, BLOCKED
+    }
+
+    public InterfaceMachine() {
+        java.util.Arrays.fill(sides, Side.BOTH);
+    }
+
+    public Side side(Direction side) {
+        return sides[side.get3DDataValue()];
+    }
+
+    public void setSide(Direction side, Side to) {
+        sides[side.get3DDataValue()] = to;
+        configured();
+    }
+
+    /** Whether a neighbor may put things in through a side, to be stored. */
+    boolean takesIn(Direction side) {
+        return site().faces().contains(side) && side(side).ordinal() <= Side.IN.ordinal();
+    }
+
+    /** Whether a side gives out the stock and works on patterns. */
+    public boolean givesOut(Direction side) {
+        return site().faces().contains(side) && (side(side) == Side.BOTH || side(side) == Side.OUT);
+    }
+
+    boolean hasRoom(ItemStack stack) {
+        StorageNetwork net = level() == null ? null : StorageNetwork.find(level(), site().pos());
+        return net != null && net.online() && net.pool().insert(Keys.of(stack, net.registries()), 1, true) > 0;
+    }
+
+    /** The sides with a machine that patterns can run in. */
+    private List<Direction> machines() {
+        List<Direction> out = new ArrayList<>();
+        for (Direction side : site().faces()) {
+            BlockPos at = site().pos().relative(side);
+            if (givesOut(side) && !(level().getBlockEntity(at) instanceof AssemblerBlockEntity) && !NetLink.member(level(), at) && inventory(side) != null) {
+                out.add(side);
+            }
+        }
+        return out;
+    }
+
+    /** How many machines share the work of a pattern; at least 1. */
+    public int workers() {
+        return Math.max(1, site().faces().size() == 1 ? 1 : machines().size());
+    }
 
     /** How many items wait to go into the machine. */
     public int waiting() {
@@ -96,14 +157,29 @@ public class InterfaceMachine extends Machine {
             return;
         }
         int speed = speed();
-        if (++age % Math.max(1, Settings.getInt("nodes.interval_ticks") / speed) != 0 || buffer.isEmpty()) {
-            return;
-        }
-        ExternalInventory inv = inventory();
-        if (inv == null) {
+        if (++age % Math.max(1, Settings.getInt("nodes.interval_ticks") / speed) != 0) {
             return;
         }
         int budget = Settings.getInt("nodes.items_per_move") * speed;
+        stock.work(StorageNetwork.find(level(), site().pos()), budget);
+        if (buffer.isEmpty()) {
+            if (begun) {
+                begun = false;
+                turn++;
+            }
+            return;
+        }
+        ExternalInventory inv;
+        if (site().faces().size() == 1) {
+            inv = inventory();
+        } else {
+            List<Direction> machines = machines();
+            inv = machines.isEmpty() ? null : inventory(machines.get(Math.floorMod(turn, machines.size())));
+        }
+        if (inv == null) {
+            return;
+        }
+        boolean fed = false;
         for (int i = 0; i < buffer.getContainerSize() && budget > 0; i++) {
             ItemStack s = buffer.getItem(i);
             if (s.isEmpty()) {
@@ -115,16 +191,29 @@ public class InterfaceMachine extends Machine {
             if (moved > 0) {
                 s.shrink(moved);
                 budget -= moved;
+                fed = true;
                 buffer.setChanged();
             }
         }
+        if (fed) {
+            begun = true;
+        } else if (!begun) {
+            // This machine takes nothing now; another may.
+            turn++;
+        }
     }
 
-    /** The Assembler it faces, or {@code null}. */
-    @Nullable
-    public AssemblerBlockEntity assembler() {
+    /** The Assemblers that work for it. */
+    public List<AssemblerBlockEntity> assemblers() {
         Level level = level();
-        return level != null && level.getBlockEntity(site().pos().relative(site().facing())) instanceof AssemblerBlockEntity assembler ? assembler : null;
+        List<AssemblerBlockEntity> out = new ArrayList<>();
+        for (Direction side : level == null ? List.<Direction>of() : site().faces()) {
+            BlockPos at = site().pos().relative(side);
+            if (givesOut(side) && level.isLoaded(at) && level.getBlockEntity(at) instanceof AssemblerBlockEntity assembler && !assembler.standalone()) {
+                out.add(assembler);
+            }
+        }
+        return out;
     }
 
     @Override
@@ -132,6 +221,9 @@ public class InterfaceMachine extends Machine {
         super.save(output);
         save(output, "buffer", buffer);
         save(output, "patterns", patterns);
+        output.putInt("game", Keys.gameVersion());
+        stock.save(output);
+        output.putIntArray("sides", java.util.Arrays.stream(sides).mapToInt(Side::ordinal).toArray());
     }
 
     @Override
@@ -139,6 +231,11 @@ public class InterfaceMachine extends Machine {
         super.load(input);
         load(input, "buffer", buffer);
         load(input, "patterns", patterns);
+        stock.load(input, Keys.since(input.getIntOr("game", Keys.FIRST_VERSION)));
+        int[] saved = input.getIntArray("sides").orElse(new int[0]);
+        for (int i = 0; i < sides.length; i++) {
+            sides[i] = i < saved.length ? Side.values()[Math.floorMod(saved[i], Side.values().length)] : Side.BOTH;
+        }
     }
 
     @Override
@@ -146,6 +243,7 @@ public class InterfaceMachine extends Machine {
         super.contents(into);
         empty(buffer, into);
         empty(patterns, into);
+        stock.contents(into);
     }
 
     @Override

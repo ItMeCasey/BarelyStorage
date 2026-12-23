@@ -2,6 +2,8 @@ package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelystorage.block.AssemblerBlock;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.block.InterfaceBlock;
+import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.NodeBlock;
 import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlock;
@@ -81,6 +83,7 @@ public final class ModContent {
             }
         }
         block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+        block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
         for (Tier t : Tier.values()) {
             item("cartridge_" + t.id(), p -> new CartridgeItem(t, p));
         }
@@ -115,9 +118,11 @@ public final class ModContent {
     }
 
     public static final Supplier<BlockEntityType<AssemblerBlockEntity>> ASSEMBLER = blockEntity("assembler", AssemblerBlockEntity::new);
+    public static final Supplier<BlockEntityType<InterfaceBlockEntity>> INTERFACE_BLOCK = blockEntity("interface_block", InterfaceBlockEntity::new);
     public static final Supplier<MenuType<RackMenu>> RACK_MENU = menu("server_rack", RackMenu::new);
     public static final Supplier<MenuType<TerminalMenu>> TERMINAL_MENU = menu(TERMINAL, TerminalMenu::new);
     public static final Supplier<MenuType<NodeMenu>> INTERFACE_MENU = nodeMenu("interface_node", NodeMenu.Layout.INTERFACE);
+    public static final Supplier<MenuType<NodeMenu>> INTERFACE_BLOCK_MENU = nodeMenu("interface_block", NodeMenu.Layout.INTERFACE_BLOCK);
     public static final Supplier<MenuType<NodeMenu>> ASSEMBLER_MENU = nodeMenu("assembler", NodeMenu.Layout.ASSEMBLER);
     public static final Supplier<MenuType<NodeMenu>> BUS_MENU = nodeMenu("storage_bus", NodeMenu.Layout.BUS);
     public static final Supplier<MenuType<NodeMenu>> IMPORT_MENU = nodeMenu("import_node", NodeMenu.Layout.IMPORT);

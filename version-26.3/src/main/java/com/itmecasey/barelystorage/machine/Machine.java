@@ -40,6 +40,11 @@ public abstract class Machine {
         /** The way it faces: the block there is what it works on. */
         Direction facing();
 
+        /** Every way it works. Only an Interface Block works more than one way. */
+        default List<Direction> faces() {
+            return List.of(facing());
+        }
+
         /** Its contents changed and have to be saved. */
         void changed();
 
@@ -110,8 +115,14 @@ public abstract class Machine {
     /** The inventory it faces, or {@code null}. */
     @Nullable
     public final ExternalInventory inventory() {
+        return site == null ? null : inventory(site.facing());
+    }
+
+    /** The inventory on one of its sides, or {@code null}. */
+    @Nullable
+    protected final ExternalInventory inventory(Direction side) {
         Level level = level();
-        return level == null ? null : Inventories.at(level, site.pos().relative(site.facing()), site.facing().getOpposite());
+        return level == null || !level.isLoaded(site.pos().relative(side)) ? null : Inventories.at(level, site.pos().relative(side), side.getOpposite());
     }
 
     /** The screen it has, which also says what cards it takes. */

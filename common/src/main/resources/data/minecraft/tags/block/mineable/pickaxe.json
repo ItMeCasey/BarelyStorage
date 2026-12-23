@@ -11,6 +11,7 @@
     "barelystorage:crafting_terminal",
     "barelystorage:queue_terminal",
     "barelystorage:pattern_terminal",
-    "barelystorage:assembler"
+    "barelystorage:assembler",
+    "barelystorage:interface_block"
   ]
 }

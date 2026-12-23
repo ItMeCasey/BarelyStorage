@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "barelystorage:block/interface_block_off"
+    }
+  }
+}
