@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "barelystorage:rack_bus_cable",
+    {
+      "id": "barelypipes:storage_pipe",
+      "required": false
+    }
+  ]
+}

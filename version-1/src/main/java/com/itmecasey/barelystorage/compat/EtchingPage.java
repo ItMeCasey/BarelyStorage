@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage.compat;
 
 import com.itmecasey.barelystorage.recipe.Etching;
+import com.itmecasey.barelystorage.version.Ids;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -8,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 /** How the Etcher's page looks in every recipe viewer. */
 public final class EtchingPage {
     /** Viewers ask for this while mods still load, so it must not touch ModContent. */
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("barelystorage", "etching");
+    public static final ResourceLocation ID = Ids.of("barelystorage", "etching");
     public static final int WIDTH = 140;
     public static final int HEIGHT = 40;
     public static final int ARROW = 68;

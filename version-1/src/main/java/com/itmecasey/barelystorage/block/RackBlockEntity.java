@@ -14,6 +14,7 @@ import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.DriveSettings;
 import com.itmecasey.barelystorage.item.InfinityDriveItem;
+import com.itmecasey.barelystorage.version.ItemBox;
 import com.itmecasey.barelystorage.version.Nbt;
 import com.itmecasey.barelystorage.version.Removable;
 import com.itmecasey.barelystorage.version.StackData;
@@ -25,7 +26,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Containers;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,7 +38,7 @@ public class RackBlockEntity extends LookBlockEntity implements Removable {
     private static final int FORMAT = 2;
 
     public final Drives drives = new Drives(DRIVES, this::onDrivesChanged);
-    public final SimpleContainer blades = new SimpleContainer(BLADES) {
+    public final ItemBox blades = new ItemBox(BLADES) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return stack.getItem() instanceof BladeItem;
@@ -332,7 +332,7 @@ public class RackBlockEntity extends LookBlockEntity implements Removable {
     }
 
     /** Moves blades of a stack into the free slots. What finds no slot stays in the stack. */
-    private static void spread(SimpleContainer blades) {
+    private static void spread(ItemBox blades) {
         for (int free = 0; free < blades.getContainerSize(); free++) {
             for (int from = 0; from < blades.getContainerSize() && blades.getItem(free).isEmpty(); from++) {
                 if (blades.getItem(from).getCount() > 1) {
@@ -353,7 +353,7 @@ public class RackBlockEntity extends LookBlockEntity implements Removable {
     }
 
     /** The drive bays: a container whose cartridge stacks stay in step with the cartridges the network works on. */
-    public static final class Drives extends SimpleContainer {
+    public static final class Drives extends ItemBox {
         private final Runnable changed;
         final Cartridge[] carts;
         final boolean[] dirty;

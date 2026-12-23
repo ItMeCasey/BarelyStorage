@@ -6,6 +6,7 @@ import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelystorage.menu.TerminalHost;
 import com.itmecasey.barelystorage.menu.TerminalMenus;
 import com.itmecasey.barelystorage.menu.TerminalTab;
+import com.itmecasey.barelystorage.version.ItemBox;
 import com.itmecasey.barelystorage.version.Nbt;
 import com.itmecasey.barelystorage.version.StackData;
 import java.util.List;
@@ -13,14 +14,13 @@ import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** A terminal on one side of a pipe. Its modules give it more pages. */
 public class TerminalPart extends SidePart implements TerminalHost {
-    private final SimpleContainer modules = new SimpleContainer(TerminalTab.MODULES) {
+    private final ItemBox modules = new ItemBox(TerminalTab.MODULES) {
         @Override
         public void setChanged() {
             super.setChanged();
@@ -39,7 +39,7 @@ public class TerminalPart extends SidePart implements TerminalHost {
     }
 
     @Override
-    public SimpleContainer modules() {
+    public ItemBox modules() {
         return modules;
     }
 

@@ -9,6 +9,7 @@ import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.menu.NodeMenu;
+import com.itmecasey.barelystorage.version.ItemBox;
 import com.itmecasey.barelystorage.version.Nbt;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -27,7 +27,7 @@ import net.minecraft.world.level.Level;
  * keeps a {@link Stock} ready for its neighbors. An Interface Block does all of this on six sides, each with its own setting.
  */
 public class InterfaceMachine extends Machine {
-    public final SimpleContainer buffer = new SimpleContainer(9) {
+    public final ItemBox buffer = new ItemBox(9) {
         @Override
         public void setChanged() {
             super.setChanged();
@@ -35,7 +35,7 @@ public class InterfaceMachine extends Machine {
         }
     };
     /** The patterns for what it faces; rows beyond {@link #patternRows()} are locked until Capacity cards open them. */
-    public final SimpleContainer patterns = new SimpleContainer(MAX_ROWS * 9) {
+    public final ItemBox patterns = new ItemBox(MAX_ROWS * 9) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return slot < patternRows() * 9 && stack.getItem() instanceof PatternItem item && item.type() != PatternItem.Type.BLANK;
@@ -123,7 +123,7 @@ public class InterfaceMachine extends Machine {
         if (!running() || mode() == 1 && !buffer.isEmpty()) {
             return false;
         }
-        SimpleContainer copy = new SimpleContainer(9);
+        ItemBox copy = new ItemBox(9);
         for (int i = 0; i < 9; i++) {
             copy.setItem(i, buffer.getItem(i).copy());
         }
@@ -135,7 +135,7 @@ public class InterfaceMachine extends Machine {
         changed();
     }
 
-    private static boolean add(SimpleContainer target, Pattern pattern, int runs, HolderLookup.Provider reg) {
+    private static boolean add(ItemBox target, Pattern pattern, int runs, HolderLookup.Provider reg) {
         for (Pattern.Stack in : pattern.inputs()) {
             long left = (long) in.count() * runs;
             int max = Keys.maxStack(in.key(), reg);

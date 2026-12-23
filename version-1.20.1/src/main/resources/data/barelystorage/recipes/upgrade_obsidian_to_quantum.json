@@ -1,0 +1,16 @@
+{
+  "type": "barelystorage:drive_upgrade",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "barelystorage:cartridge_obsidian"
+    },
+    {
+      "item": "barelystorage:storage_core_quantum"
+    }
+  ],
+  "result": {
+    "item": "barelystorage:cartridge_quantum",
+    "count": 1
+  }
+}

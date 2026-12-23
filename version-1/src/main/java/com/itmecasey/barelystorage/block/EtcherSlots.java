@@ -2,16 +2,16 @@ package com.itmecasey.barelystorage.block;
 
 import com.itmecasey.barelystorage.recipe.Etching;
 import com.itmecasey.barelystorage.recipe.EtchingRecipe;
+import com.itmecasey.barelystorage.version.ItemBox;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
 
 /** The Etcher's slots: what goes in, which only takes what some recipe uses together, and what comes out. */
-public class EtcherSlots extends SimpleContainer implements WorldlyContainer {
+public class EtcherSlots extends ItemBox implements WorldlyContainer {
     public static final int OUT = EtchingRecipe.INPUTS;
     private static final int[] ALL = {0, 1, 2, OUT};
 

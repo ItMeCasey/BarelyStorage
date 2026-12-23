@@ -564,7 +564,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
             return 0;
         }
         for (InterfaceMachine node : holders(pattern)) {
-            for (int r = (int) Math.ceilDiv(fit, (long) node.workers()); r >= 1; r--) {
+            for (int r = (int) -Math.floorDiv(-fit, (long) node.workers()); r >= 1; r--) {
                 if (node.canLoad(pattern, r, registries())) {
                     if (!takeInputs(pattern, r)) {
                         return 0;

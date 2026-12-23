@@ -35,7 +35,7 @@ import snownee.jade.api.config.IPluginConfig;
  */
 @WailaPlugin
 public class BarelyStorageJadePlugin implements IWailaPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath("barelystorage", "machines");
+    private static final ResourceLocation UID = com.itmecasey.barelystorage.version.Ids.of("barelystorage", "machines");
 
     @Override
     public void register(IWailaCommonRegistration registration) {

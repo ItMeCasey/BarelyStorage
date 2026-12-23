@@ -5,13 +5,14 @@ import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.client.ViewerFill;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
 import com.itmecasey.barelystorage.recipe.Etching;
+import com.itmecasey.barelystorage.version.Ids;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
-import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
@@ -35,8 +36,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 
 /** JEI: the plus button of a crafting recipe fills the grid of a Crafting or Pattern Terminal. Loaded only when JEI is installed. */
@@ -48,7 +47,7 @@ public class StorageJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
         // JEI asks for this while mods are still loading; touching ModContent here would build the blocks too early.
-        return ResourceLocation.fromNamespaceAndPath("barelystorage", "jei");
+        return Ids.of("barelystorage", "jei");
     }
 
     private static final RecipeType<Etching.Entry> ETCHING = RecipeType.create(EtchingPage.ID.getNamespace(), EtchingPage.ID.getPath(), Etching.Entry.class);
@@ -147,10 +146,16 @@ public class StorageJeiPlugin implements IModPlugin {
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
         // One handler for every terminal menu: JEI keeps one handler per menu class and recipe type, so six handlers (one per menu
         // type) would replace each other and only the last would ever answer.
-        registration.addRecipeTransferHandler(new Handler(registration.getTransferHelper()), RecipeTypes.CRAFTING);
+        IRecipeTransferHandlerHelper helper = registration.getTransferHelper();
+        JeiCrafting.with(helper, new JeiCrafting.Handling() {
+            @Override
+            public <R> void of(RecipeType<R> type, Function<R, Set<Integer>> places) {
+                registration.addRecipeTransferHandler(new Handler<>(helper, type, places), type);
+            }
+        });
     }
 
-    private record Handler(IRecipeTransferHandlerHelper helper) implements IRecipeTransferHandler<TerminalMenu, RecipeHolder<CraftingRecipe>> {
+    private record Handler<R>(IRecipeTransferHandlerHelper helper, RecipeType<R> type, Function<R, Set<Integer>> places) implements IRecipeTransferHandler<TerminalMenu, R> {
         @Override
         public Class<? extends TerminalMenu> getContainerClass() {
             return TerminalMenu.class;
@@ -162,13 +167,13 @@ public class StorageJeiPlugin implements IModPlugin {
         }
 
         @Override
-        public RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
-            return RecipeTypes.CRAFTING;
+        public RecipeType<R> getRecipeType() {
+            return type;
         }
 
         @Nullable
         @Override
-        public IRecipeTransferError transferRecipe(TerminalMenu menu, RecipeHolder<CraftingRecipe> recipe, IRecipeSlotsView slots, Player player, boolean maxTransfer, boolean doTransfer) {
+        public IRecipeTransferError transferRecipe(TerminalMenu menu, R recipe, IRecipeSlotsView slots, Player player, boolean maxTransfer, boolean doTransfer) {
             if (!ViewerFill.accepts(menu)) {
                 return helper.createInternalError();
             }
@@ -176,8 +181,7 @@ public class StorageJeiPlugin implements IModPlugin {
                 return null;
             }
             List<IRecipeSlotView> inputs = slots.getSlotViews(RecipeIngredientRole.INPUT);
-            Map<Integer, ?> positions = helper.getGuiSlotIndexToIngredientMap(recipe);
-            List<Integer> keys = new ArrayList<>(positions.keySet());
+            List<Integer> keys = new ArrayList<>(places.apply(recipe));
             java.util.Collections.sort(keys);
             ItemStack[] grid = new ItemStack[TerminalMenu.GRID];
             for (int i = 0; i < inputs.size(); i++) {

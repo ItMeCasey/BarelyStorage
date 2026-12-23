@@ -1,5 +1,6 @@
 package com.itmecasey.barelystorage.block;
 
+import com.itmecasey.barelycore.api.look.SyncedBlockEntity;
 import com.itmecasey.barelycore.api.storage.BarelyCoreBattery;
 import com.itmecasey.barelystorage.ExternalInventory;
 import com.itmecasey.barelystorage.Inventories;
@@ -10,6 +11,7 @@ import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.recipe.Etching;
 import com.itmecasey.barelystorage.recipe.EtchingInput;
 import com.itmecasey.barelystorage.recipe.EtchingRecipe;
+import com.itmecasey.barelystorage.version.ItemBox;
 import com.itmecasey.barelystorage.version.Nbt;
 import com.itmecasey.barelystorage.version.Removable;
 import com.itmecasey.barelystorage.version.StackData;
@@ -19,17 +21,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** The Etcher at work: spends energy to turn what lies in it into the result, and hands that to what stands next to it. */
-public class EtcherBlockEntity extends BlockEntity implements Removable {
+public class EtcherBlockEntity extends SyncedBlockEntity implements Removable {
     private static final int HAND_OVER = 8;
 
     public final EtcherSlots slots = new EtcherSlots() {
@@ -44,7 +44,7 @@ public class EtcherBlockEntity extends BlockEntity implements Removable {
             contentsChanged();
         }
     };
-    public final SimpleContainer upgrades = new SimpleContainer(4) {
+    public final ItemBox upgrades = new ItemBox(4) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return takes(stack);
@@ -207,6 +207,11 @@ public class EtcherBlockEntity extends BlockEntity implements Removable {
                 }
             }
         }
+    }
+
+    /** Its look is its block state, so clients need nothing. */
+    @Override
+    protected void saveForClients(CompoundTag output, HolderLookup.Provider registries) {
     }
 
     @Override

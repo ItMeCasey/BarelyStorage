@@ -42,6 +42,7 @@ import com.itmecasey.barelystorage.pipe.TerminalPart;
 import com.itmecasey.barelystorage.recipe.DriveUpgradeRecipe;
 import com.itmecasey.barelystorage.recipe.EtchingRecipe;
 import com.itmecasey.barelystorage.version.Game;
+import com.itmecasey.barelystorage.version.Ids;
 import com.itmecasey.barelystorage.world.MonolithFeature;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -224,7 +225,7 @@ public final class ModContent {
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+        return Ids.of(MODID, path);
     }
 
     /** A pipe part by the name of its item. */

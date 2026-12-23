@@ -23,6 +23,7 @@ sourceSets {
         java.srcDir '../version-1/src/main/java'
         java.srcDir '../version-1.21.1/src/main/java'
         // Recipe viewer and Jade plugins, compiled where those mods exist.
+        java.srcDir '../version-1/src/jei/java'
         java.srcDir '../version-1.21.1/src/jei/java'
         java.srcDir '../version-1/src/rei/java'
         java.srcDir '../version-1/src/emi/java'
@@ -42,7 +43,7 @@ sourceSets {
 // Development tools (self test, screenshot tour) live in src/dev folders and only build with -PdevTools, so a normal build and
 // the release jars never contain them.
 if (project.hasProperty('devTools')) {
-    sourceSets.main.java.srcDir '../version-1/src/dev/java'
+    sourceSets.main.java.srcDirs '../version-1/src/dev/java', '../version-1.21.1/src/dev/java'
 }
 
 loom {

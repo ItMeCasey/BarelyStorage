@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage.dev;
 
 import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelystorage.Cartridge;
 import com.itmecasey.barelystorage.Dev;
 import com.itmecasey.barelystorage.ItemKey;
 import com.itmecasey.barelystorage.Keys;
@@ -8,6 +9,7 @@ import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.Tier;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlock;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
@@ -25,6 +27,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +83,7 @@ public final class SelfTest {
             scriptApi(new BlockPos(x, y + 30, z));
             liveNetwork(new BlockPos(x, y + 54, z));
             savedKeys();
+            itemData();
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST error", e);
             verdict("selftest_ran_clean", false, e.toString());
@@ -175,9 +179,9 @@ public final class SelfTest {
             tick(r);
         }
         verdict("rack_uses_power_each_tick", r.energy() == before - 20 * r.upkeep(), "used=" + (before - r.energy()) + " upkeep=" + r.upkeep());
-        CompoundTag saved = r.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(r, level);
         RackBlockEntity copy = new RackBlockEntity(p, level.getBlockState(p));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         verdict("rack_survives_saving_and_loading", copy.energy() == r.energy() && copy.cart(0) != null && copy.cart(0).count(key(Items.COBBLESTONE)) == 32,
                 "energy=" + copy.energy() + " cobble=" + (copy.cart(0) == null ? -1 : copy.cart(0).count(key(Items.COBBLESTONE))));
         r.setEnergy(0);
@@ -502,14 +506,14 @@ public final class SelfTest {
         verdict("five_parts_on_one_pipe_all_work", in.isEmpty() && out.countItem(Items.IRON_INGOT) == 20 && net(p).pool().count(key(Items.DIAMOND)) == 7
                         && fed.countItem(Items.SAND) == 3, "in=" + in.countItem(Items.IRON_INGOT) + " out=" + out.countItem(Items.IRON_INGOT)
                         + " mapped=" + net(p).pool().count(key(Items.DIAMOND)) + " fed=" + fed.countItem(Items.SAND));
-        CompoundTag saved = pipe.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(pipe, level);
         StoragePipeBlockEntity copy = new StoragePipeBlockEntity(p, level.getBlockState(p));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         ExportMachine again = (ExportMachine) ((MachinePart) copy.parts().get(Direction.NORTH)).machine();
         InterfaceMachine feeder = (InterfaceMachine) ((MachinePart) copy.parts().get(Direction.UP)).machine();
         verdict("parts_keep_cards_filters_and_patterns_in_their_slots", copy.parts().all().size() == 5 && again.speed() == 3 && !again.upgrades.getItem(3).isEmpty()
                         && again.filter.getItem(5).is(Items.IRON_INGOT) && !feeder.patterns.getItem(4).isEmpty()
-                        && copy.saveWithoutMetadata(level.registryAccess()).equals(saved), "parts=" + copy.parts().all().size() + " speed=" + again.speed());
+                        && Mc.save(copy, level).equals(saved), "parts=" + copy.parts().all().size() + " speed=" + again.speed());
         verdict("our_pipe_has_its_recipe_without_barely_pipes", recipe(ModContent.PIPE) && recipe("interface_node") && !recipe("barely_pipes_storage_pipe"), "");
         verdict("a_side_with_a_part_joins_nothing", !pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.EAST)
                 && pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.WEST), "east taken, west open");
@@ -607,9 +611,30 @@ public final class SelfTest {
     /** Items saved as text by an older Minecraft version are brought up to date like the game's own. */
     private static void savedKeys() {
         ItemKey sword = new ItemKey("minecraft:diamond_sword", "{\"minecraft:damage\":7}");
-        verdict("saved_items_follow_the_game_version", Keys.since(3465).apply(ItemKey.of("minecraft:grass")).equals(ItemKey.of("minecraft:short_grass")),
-                Keys.since(3465).apply(ItemKey.of("minecraft:grass")).id());
+        // The path block got its name in 1.17, short grass in 1.20.3, so 1.20.1 still has the old name of the second.
+        ItemKey path = Keys.since(2586).apply(ItemKey.of("minecraft:grass_path"));
+        ItemKey grass = Keys.since(3465).apply(ItemKey.of("minecraft:grass"));
+        verdict("saved_items_follow_the_game_version", path.equals(ItemKey.of("minecraft:dirt_path"))
+                && grass.equals(ItemKey.of(Keys.gameVersion() > 3465 ? "minecraft:short_grass" : "minecraft:grass")), path.id() + " " + grass.id());
         verdict("saved_items_of_the_first_release_stay_the_same", Keys.since(Keys.FIRST_VERSION).apply(sword).equals(sword), Keys.since(Keys.FIRST_VERSION).apply(sword).data());
+    }
+
+    /** What is written on an item goes into a drive and comes out again, and a drive keeps its own name. */
+    private static void itemData() {
+        ItemStack named = new ItemStack(Items.IRON_PICKAXE);
+        named.setDamageValue(7);
+        Mc.name(named, Component.literal("It's \"Bob\""));
+        ItemKey key = Keys.of(named, level.registryAccess());
+        ItemStack drive = new ItemStack(ModContent.item("cartridge_iron"));
+        Mc.name(drive, Component.literal("Tools"));
+        Cartridge contents = CartridgeItem.read(drive, Tier.IRON);
+        contents.insert(key, 3, false);
+        contents.insert(key(Items.IRON_PICKAXE), 2, false);
+        CartridgeItem.write(drive, contents);
+        Cartridge again = CartridgeItem.read(drive, Tier.IRON);
+        ItemStack back = Keys.stack(again.view().keySet().stream().filter(one -> !one.data().isEmpty()).findFirst().orElse(key), 1, level.registryAccess());
+        verdict("items_keep_their_data_in_a_drive", again.types() == 2 && again.count(key) == 3 && again.count(ItemKey.of("minecraft:iron_pickaxe")) == 2
+                && ItemStack.matches(back, named) && Keys.of(back, level.registryAccess()).equals(key) && Mc.named(drive, "Tools"), key.data());
     }
 
     private static boolean recipe(String name) {

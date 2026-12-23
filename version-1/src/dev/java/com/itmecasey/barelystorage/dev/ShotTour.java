@@ -26,7 +26,6 @@ import java.util.Locale;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,8 +43,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -134,8 +131,7 @@ public final class ShotTour {
         stage = Stage.LOADING_WORLD;
         idle = 0;
         LOGGER.info("BARELYSTORAGE-SHOTS creating world");
-        minecraft.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(0L, false, false),
-                registries -> registries.lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), new TitleScreen());
+        McClient.flatWorld(minecraft, WORLD, settings);
     }
 
     private static void waitForWorld(Minecraft minecraft) {
@@ -573,7 +569,7 @@ public final class ShotTour {
             ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             if (p.containerMenu instanceof TerminalMenu menu) {
                 LOGGER.info("BARELYSTORAGE-SHOTS clicks pattern after encode: blank slot holds {}, next slot holds {} {}", menu.slots.get(TerminalMenu.BLANK).getItem().getItem().getDescriptionId(),
-                        menu.slots.get(TerminalMenu.ENCODED).getItem().getItem().getDescriptionId(), menu.slots.get(TerminalMenu.ENCODED).getItem().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, null, net.minecraft.world.item.TooltipFlag.NORMAL).size());
+                        menu.slots.get(TerminalMenu.ENCODED).getItem().getItem().getDescriptionId(), menu.slots.get(TerminalMenu.ENCODED).getItem().getHoverName().getString());
             }
         }));
         shoot("clicks_pattern_after_encode", 2);
@@ -1033,7 +1029,7 @@ public final class ShotTour {
                 SidePart part = pipe.parts().all().get(0);
                 point = point.add(Vec3.atLowerCornerOf(part.side().getNormal()).scale(0.4));
             }
-            var result = level.getBlockState(pos).useWithoutItem(level, p, new BlockHitResult(point, Direction.NORTH, pos, false));
+            var result = McClient.click(level.getBlockState(pos), level, p, new BlockHitResult(point, Direction.NORTH, pos, false));
             LOGGER.info("BARELYSTORAGE-SHOTS open {} block={} result={} menu={}", pos, level.getBlockState(pos).getBlock().getDescriptionId(), result, p.containerMenu.getClass().getSimpleName());
         });
     }

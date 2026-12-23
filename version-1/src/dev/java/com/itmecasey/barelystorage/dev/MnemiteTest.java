@@ -26,7 +26,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -142,9 +141,9 @@ final class MnemiteTest {
         SelfTest.verdict("no_energy_no_etching", etcher.slots.getItem(EtcherSlots.OUT).isEmpty() && !etcher.getBlockState().getValue(EtcherBlock.ONLINE), "");
         etcher.battery.set(20000);
         work(etcher, 100);
-        CompoundTag saved = etcher.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(etcher, level);
         EtcherBlockEntity copy = new EtcherBlockEntity(at, etcher.getBlockState());
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         SelfTest.verdict("an_etcher_goes_on_after_a_restart", copy.done() == 100 && copy.battery.amount() == 16000 && copy.slots.getItem(1).getCount() == 64, "done=" + copy.done() + " energy=" + copy.battery.amount());
         etcher.setGives(false);
         work(etcher, 100);
@@ -156,7 +155,7 @@ final class MnemiteTest {
         SelfTest.verdict("etcher_cards_save_time_and_energy", etcher.slots.getItem(EtcherSlots.OUT).getCount() == 2 && etcher.battery.amount() == 5200, "energy=" + etcher.battery.amount());
         int taken = pipe.extract(1, 1, true).getCount();
         SelfTest.verdict("pipes_take_only_results_from_an_etcher", taken == 0 && pipe.extract(EtcherSlots.OUT, 1, true).getCount() == 1, "");
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "selftest"), ClientInformation.createDefault());
+        ServerPlayer player = Mc.player(level);
         EtcherMenu menu = EtcherMenu.server(1, player.getInventory(), etcher);
         player.getInventory().setItem(9, new ItemStack(item("upgrade_speed"), 5));
         player.getInventory().setItem(10, new ItemStack(Items.STONE, 5));

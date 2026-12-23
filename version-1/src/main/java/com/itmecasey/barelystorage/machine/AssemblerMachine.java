@@ -2,10 +2,10 @@ package com.itmecasey.barelystorage.machine;
 
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.menu.NodeMenu;
+import com.itmecasey.barelystorage.version.ItemBox;
 import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 public class AssemblerMachine extends Machine {
     /** Whether it still works the old way: on the network by itself, with its own patterns. */
     public boolean standalone;
-    public final SimpleContainer patterns = new SimpleContainer(MAX_ROWS * 9) {
+    public final ItemBox patterns = new ItemBox(MAX_ROWS * 9) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return standalone && slot < patternRows() * 9 && stack.getItem() instanceof PatternItem item && item.type() == PatternItem.Type.CRAFTING;

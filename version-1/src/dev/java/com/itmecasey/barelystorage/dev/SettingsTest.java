@@ -25,7 +25,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -46,7 +45,7 @@ final class SettingsTest {
         this.level = level;
         this.at = at;
         this.rack = SelfTest.rack(at);
-        this.player = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "selftest"), ClientInformation.createDefault());
+        this.player = Mc.player(level);
         rack.setEnergy(rack.maxEnergy());
         rack.drives.setItem(0, drive("iron"));
         rack.drives.setItem(9, drive("steel"));
@@ -106,14 +105,14 @@ final class SettingsTest {
         net().insert(new ItemStack(Items.DIRT, 3));
         SelfTest.verdict("a_drive_filter_takes_all_but_these", in(0, Items.DIAMOND) == 3 && in(9, Items.DIRT) == 3, "diamonds=" + in(0, Items.DIAMOND));
         rack.blades.setItem(3, new ItemStack(ModContent.item("ram_blade")));
-        CompoundTag saved = rack.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(rack, level);
         RackBlockEntity copy = new RackBlockEntity(at, level.getBlockState(at));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         SelfTest.verdict("a_rack_keeps_slots_and_drive_settings", copy.driveSettings(9).priority() == 5 && copy.driveSettings(9).denies() && copy.driveSettings(9).filter().get(4) != null
                 && copy.drives.getItem(9).is(ModContent.item("cartridge_steel")) && copy.drives.getItem(1).isEmpty() && !copy.blades.getItem(3).isEmpty()
                 && copy.blades.getItem(0).isEmpty(), copy.driveSettings(9).toString());
         rack.refreshLook();
-        CompoundTag sent = rack.getUpdateTag(level.registryAccess());
+        CompoundTag sent = Mc.update(rack, level);
         SelfTest.verdict("players_get_the_look_of_a_rack_and_not_its_contents", !sent.contains("drives") && rack.look().pieces().size() == 6, sent.toString());
         menu.set(new TerminalPackets.Drive(1, 40, TerminalPackets.Drive.PRIORITY, 5, ItemStack.EMPTY));
         menu.set(new TerminalPackets.Drive(1, 9, 77, 5, ItemStack.EMPTY));
@@ -251,9 +250,9 @@ final class SettingsTest {
         SelfTest.verdict("an_interface_keeps_a_stock_and_stores_what_is_put_in", set && full && out.getCount() == 10 && rest.isEmpty() && other
                         && stored(Items.BRICK) == 12 && feeder.stock.amount(2) == 100 && stored(Items.COPPER_INGOT) == 40,
                 "set=" + set + " full=" + full + " out=" + out + " bricks=" + stored(Items.BRICK) + " other=" + other + " stock=" + feeder.stock.amount(2));
-        CompoundTag saved = ((net.minecraft.world.level.block.entity.BlockEntity) level.getBlockEntity(pipe)).saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(level.getBlockEntity(pipe), level);
         com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity copy = new com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity(pipe, level.getBlockState(pipe));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         InterfaceMachine again = (InterfaceMachine) ((com.itmecasey.barelystorage.pipe.MachinePart) copy.parts().get(Direction.UP)).machine();
         SelfTest.verdict("a_stock_of_more_than_a_stack_is_saved", again.stock.amount(2) == 100 && again.stock.target(2) == 100 && again.stock.wanted(2) != null, "amount=" + again.stock.amount(2));
         menu.clicked(menu.stockStart() + 2, 1, ClickType.PICKUP, player);
@@ -325,9 +324,9 @@ final class SettingsTest {
         run(dock);
         long filled = dock.cart().used();
         boolean full = filled > 0 && net().totalUsed() + filled == all && dock.mode() == DriveDockBlockEntity.STOP && stored(Items.SLIME_BALL) < slime;
-        CompoundTag saved = dock.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(dock, level);
         DriveDockBlockEntity copy = new DriveDockBlockEntity(pos, level.getBlockState(pos));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         boolean kept = copy.cart() != null && copy.cart().used() == filled;
         menu.clickMenuButton(player, DriveDockBlockEntity.EMPTY);
         run(dock);
@@ -373,9 +372,9 @@ final class SettingsTest {
         SelfTest.verdict("a_crafting_core_adds_its_blades", net().hardware().threads() == 13 && net().hardware().ram() == 168 && net().hardware().maxDepth() == Integer.MAX_VALUE,
                 net().hardware().toString());
         SelfTest.verdict("the_rack_pays_for_a_crafting_core", rack.upkeep() == before + 20, before + " -> " + rack.upkeep());
-        CompoundTag saved = core.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(core, level);
         CraftingCoreBlockEntity copy = new CraftingCoreBlockEntity(pos, level.getBlockState(pos));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         SelfTest.verdict("a_crafting_core_keeps_its_slots", copy.hardware().equals(core.hardware()) && !copy.blades.getItem(11).isEmpty(), copy.hardware().toString());
         SelfTest.clear(pos, pos);
         rack.refreshEfficiency();

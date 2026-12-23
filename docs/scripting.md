@@ -30,7 +30,7 @@ BarelyStorage adds a global `BarelyStorage` to ModJS server scripts when ModJS i
 
 `BarelyStorage.infinityDrive(itemId)` returns an Infinity Drive as an item stack. In a rack it always holds 2,147,483,647 of that item and never runs out. The mod has no recipe for it and does not list it.
 
-A recipe in a datapack or in KubeJS makes one by its data: a result with the id `barelystorage:infinity_drive` and the component `minecraft:custom_data` set to `{"infinity": "minecraft:cobblestone"}`. Other mods call `InfinityDriveItem.of(stack, registries)`.
+A recipe in a datapack or in KubeJS makes one by its data: a result with the id `barelystorage:infinity_drive` and the component `minecraft:custom_data` set to `{"infinity": "minecraft:cobblestone"}`. On Minecraft 1.20.1 the same data goes in the item's own tag instead (`{infinity: "minecraft:cobblestone"}`). Other mods call `InfinityDriveItem.of(stack, registries)`.
 
 ## Recipes
 
@@ -39,6 +39,8 @@ Every recipe is datapack JSON, so ModJS, KubeJS and datapacks can add, change an
 ```json
 {"type": "barelystorage:etching", "ingredients": ["barelystorage:blank_wafer", "minecraft:redstone"], "result": {"id": "barelystorage:logic_chip", "count": 1}, "energy": 2000, "time": 100}
 ```
+
+On Minecraft 1.x each ingredient is an object (`{"item": "minecraft:redstone"}` or `{"tag": "..."}`), and on 1.20.1 the result names its item with `item` instead of `id`.
 
 It takes one to three ingredients. `energy` is for one result and `time` is in ticks.
 

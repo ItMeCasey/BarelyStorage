@@ -2,3 +2,4 @@
 version-*/src/main/java/**/menu/TerminalPackets.java network Core's own playToClient and playToServer take CustomPacketPayload records; every packet is registered and sent through Core
 version-*/src/main/java/**/menu/TerminalMenu.java network Passes those packets to Core, or to a test that reads them
 version-*/src/main/java/**/recipe/Etching.java network The recipe packet, registered and sent through Core
+version-1.21.1/src/main/java/**/version/Packets.java network The payload type Core's own playToClient and playToServer take in this version; every packet is registered and sent through Core
