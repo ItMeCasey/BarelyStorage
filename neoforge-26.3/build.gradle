@@ -21,6 +21,10 @@ sourceSets {
     }
     main {
         java.srcDir '../version-26/src/main/java'
+        // Recipe viewer and Jade plugins, compiled where those mods exist.
+        java.srcDir '../version-26/src/jei/java'
+        java.srcDir '../version-26/src/rei/java'
+        java.srcDir '../version-26/src/jade/java'
         java.srcDir "../common/src/main/java"
         resources.srcDir '../version-26.3/src/main/resources'
         resources.srcDir "../common/src/main/resources"

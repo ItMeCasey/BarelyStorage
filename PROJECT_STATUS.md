@@ -105,6 +105,7 @@ Spend: none
 - [~] Migration (cables, nodes, terminals, Assemblers, cards and crafts done on 26.3; rack and drives follow with the engine): every released block, item, drive, pattern, card, craft and setting converts in place with nothing lost (w:5)
 - [~] Migration test (`make_worlds.py --check`; the three 26.3 worlds pass) counts every item before and after, on every version and loader, with and without Barely Pipes (w:4)
 - [x] Versions decided by Casey (2026-12-22): Forge, NeoForge and Fabric on 26.1.2, 26.2, 26.3, 26.4, 1.21.1 and 1.20.1 (w:1)
+- [x] Fabric 26.3 build: same shared code, 119 self-test checks pass on a dedicated server; BEI, JEI, REI and Jade plugins compile in, not yet seen in a client (w:3)
 - [ ] Rebuild carried to Forge 26.3 and both loaders on 26.2 and 26.1.2 (w:4)
 - [ ] New Fabric builds for 26.3, 26.2 and 26.1.2 (w:4)
 - [ ] New builds for Forge, NeoForge and Fabric 26.4 (w:3)
