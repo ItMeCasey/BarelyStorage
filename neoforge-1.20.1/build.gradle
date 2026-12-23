@@ -67,6 +67,8 @@ repositories {
 }
 
 processResources {
+    // The light of a model element has another name on Forge, and on NeoForge in this version.
+    filesMatching('assets/*/models/**/*.json') { filter { line -> line.replace('"neoforge_data"', '"forge_data"') } }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
