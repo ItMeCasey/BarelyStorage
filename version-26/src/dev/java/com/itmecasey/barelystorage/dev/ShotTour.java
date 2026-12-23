@@ -352,6 +352,11 @@ public final class ShotTour {
         then(2, () -> open(new BlockPos(18, y, 3)));
         shoot("gui_crafting_core", 30);
         then(2, () -> close());
+        then(2, () -> moveTo(new Vec3(18.0, y + 1.7, 1.2), new Vec3(17.5, y + 0.5, 3.4)));
+        shoot("drive_dock", 20);
+        then(2, () -> open(new BlockPos(17, y, 3)));
+        shoot("gui_drive_dock", 30);
+        then(2, () -> close());
         then(2, () -> onServer(server -> mnemite(server.overworld(), new BlockPos(30, y, 0))));
         then(40, () -> moveTo(new Vec3(30.2, y + 2.2, -4.6), new Vec3(30.5, y + 0.6, 1.0)));
         shoot("mnemite_and_etchers", 30);
@@ -959,6 +964,10 @@ public final class ShotTour {
         for (int i = 0; i < blades.length; i++) {
             core.blades.setItem(i, new ItemStack(ModContent.item(blades[i])));
         }
+        level.setBlock(block.west(3), ModContent.block("drive_dock").defaultBlockState(), 3);
+        var dock = (com.itmecasey.barelystorage.block.DriveDockBlockEntity) level.getBlockEntity(block.west(3));
+        dock.drive.setItem(0, new ItemStack(ModContent.item("cartridge_gold")));
+        dock.setMode(com.itmecasey.barelystorage.block.DriveDockBlockEntity.FILL);
         BlockPos pipe = at.offset(1, 0, 0);
         level.setBlock(pipe, ModContent.blocks().get(ModContent.PIPE).defaultBlockState(), 3);
         for (Direction side : new Direction[] {Direction.EAST, Direction.UP}) {

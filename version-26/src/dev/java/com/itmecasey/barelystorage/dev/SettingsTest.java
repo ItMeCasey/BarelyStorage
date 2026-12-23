@@ -7,6 +7,7 @@ import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
+import com.itmecasey.barelystorage.block.DriveDockBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
@@ -15,6 +16,8 @@ import com.itmecasey.barelystorage.machine.ExportMachine;
 import com.itmecasey.barelystorage.machine.ImportMachine;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.machine.SensorMachine;
+import com.itmecasey.barelystorage.menu.DriveDockMenu;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.RackMenu;
 import com.itmecasey.barelystorage.menu.TerminalPackets;
@@ -67,6 +70,9 @@ final class SettingsTest {
         test.stock();
         test.interfaceBlock();
         test.craftingCore();
+        test.fuzzy();
+        test.stockSensor();
+        test.driveDock();
         SelfTest.clear(from, to);
     }
 
@@ -259,6 +265,83 @@ final class SettingsTest {
         SelfTest.verdict("a_cleared_stock_goes_back", feeder.stock.isEmpty() && stored(Items.COPPER_INGOT) == 140, "copper=" + stored(Items.COPPER_INGOT));
         SelfTest.clear(pipe, pipe);
         SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private static ItemStack worn(int damage) {
+        ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+        pick.setDamageValue(damage);
+        return pick;
+    }
+
+    private void fuzzy() {
+        BlockPos pipe = at.east();
+        Container to = barrel(Direction.DOWN);
+        SelfTest.placeNode(pipe, "export_node", Direction.DOWN);
+        ExportMachine out = SelfTest.machine(pipe, Direction.DOWN);
+        out.filter.setItem(0, worn(0));
+        net().insert(worn(5));
+        net().insert(worn(9));
+        work(out);
+        boolean exact = to.countItem(Items.IRON_PICKAXE) == 0;
+        out.upgrades.setItem(0, new ItemStack(ModContent.item("upgrade_fuzzy")));
+        work(out);
+        SelfTest.verdict("a_fuzzy_card_ignores_damage", exact && to.countItem(Items.IRON_PICKAXE) == 2, "exact=" + exact + " moved=" + to.countItem(Items.IRON_PICKAXE));
+        SelfTest.clear(pipe.below(), pipe);
+        SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void stockSensor() {
+        BlockPos pipe = at.east();
+        SelfTest.placeNode(pipe, "stock_sensor", Direction.UP);
+        SensorMachine sensor = SelfTest.machine(pipe, Direction.UP);
+        NodeMenu menu = menu(NodeMenu.Layout.SENSOR, sensor);
+        menu.setCarried(new ItemStack(Items.CLAY_BALL, 3));
+        menu.clicked(menu.areaStart(), 0, ContainerInput.PICKUP, player);
+        menu.setCarried(ItemStack.EMPTY);
+        menu.set(new TerminalPackets.Set(1, false, 0, 10));
+        work(sensor);
+        int low = level.getSignal(pipe, Direction.DOWN);
+        int side = level.getSignal(pipe, Direction.EAST);
+        net().insert(new ItemStack(Items.CLAY_BALL, 10));
+        work(sensor);
+        int enough = level.getSignal(pipe, Direction.DOWN);
+        menu.clickMenuButton(player, NodeMenu.MODE);
+        work(sensor);
+        int atLeast = level.getSignal(pipe, Direction.DOWN);
+        SelfTest.verdict("a_stock_sensor_gives_redstone_at_its_amount", low == 15 && side == 0 && enough == 0 && atLeast == 15 && menu.target(0) == 10,
+                "low=" + low + " side=" + side + " enough=" + enough + " at_least=" + atLeast + " limit=" + menu.target(0));
+        SelfTest.clear(pipe, pipe);
+        SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void driveDock() {
+        BlockPos pos = at.east(2);
+        SelfTest.place(pos, "drive_dock");
+        DriveDockBlockEntity dock = (DriveDockBlockEntity) level.getBlockEntity(pos);
+        dock.drive.setItem(0, new ItemStack(ModContent.item("cartridge_iron")));
+        net().insert(new ItemStack(Items.SLIME_BALL, 50));
+        long all = net().totalUsed();
+        long slime = stored(Items.SLIME_BALL);
+        DriveDockMenu menu = new DriveDockMenu(1, player.getInventory(), dock);
+        menu.clickMenuButton(player, DriveDockBlockEntity.FILL);
+        run(dock);
+        long filled = dock.cart().used();
+        boolean full = filled > 0 && net().totalUsed() + filled == all && dock.mode() == DriveDockBlockEntity.STOP && stored(Items.SLIME_BALL) < slime;
+        CompoundTag saved = dock.saveWithoutMetadata(level.registryAccess());
+        DriveDockBlockEntity copy = new DriveDockBlockEntity(pos, level.getBlockState(pos));
+        copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        boolean kept = copy.cart() != null && copy.cart().used() == filled;
+        menu.clickMenuButton(player, DriveDockBlockEntity.EMPTY);
+        run(dock);
+        SelfTest.verdict("a_drive_dock_fills_and_empties_a_drive", full && kept && dock.cart().used() == 0 && net().totalUsed() == all && stored(Items.SLIME_BALL) == slime,
+                "filled=" + filled + " full=" + full + " kept=" + kept + " left=" + dock.cart().used() + " all=" + all + " now=" + net().totalUsed());
+        SelfTest.clear(pos, pos);
+    }
+
+    private void run(DriveDockBlockEntity dock) {
+        for (int i = 0; i < 200 && dock.mode() != DriveDockBlockEntity.STOP; i++) {
+            dock.work();
+        }
     }
 
     private void craftingCore() {

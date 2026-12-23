@@ -338,7 +338,7 @@ public final class SelfTest {
                     bad.append(' ').append(d.key()).append('=').append(inFile).append('/').append(com.itmecasey.barelystorage.Settings.getInt(d.key()));
                 }
             }
-            verdict("config_toml_values_are_the_values_the_game_reads", bad.length() == 0 && toml.size() == 35, toml.size() + " values" + bad);
+            verdict("config_toml_values_are_the_values_the_game_reads", bad.length() == 0 && toml.size() == 36, toml.size() + " values" + bad);
         } catch (java.io.IOException e) {
             verdict("config_toml_values_are_the_values_the_game_reads", false, "cannot read " + file.toAbsolutePath() + ": " + e);
         }

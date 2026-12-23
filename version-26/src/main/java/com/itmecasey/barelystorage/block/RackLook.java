@@ -81,6 +81,24 @@ final class RackLook {
         return names.stream().map(name -> ModContent.id("block/" + name)).toList();
     }
 
+    /** A Drive Dock, with the drive in it; {@code tier} is -1 for none. */
+    static BlockLook dock(boolean on, int tier, Direction facing) {
+        List<BlockLook.Piece> pieces = new ArrayList<>();
+        pieces.add(model("drive_dock_" + (on ? "on" : "off"), facing));
+        if (tier >= 0 && tier < Tier.values().length) {
+            pieces.add(model("rack/dock_" + Tier.values()[tier].id(), facing));
+        }
+        return new BlockLook(pieces);
+    }
+
+    static List<Identifier> dockModels() {
+        List<String> names = new ArrayList<>(List.of("drive_dock_on", "drive_dock_off"));
+        for (Tier tier : Tier.values()) {
+            names.add("rack/dock_" + tier.id());
+        }
+        return names.stream().map(name -> ModContent.id("block/" + name)).toList();
+    }
+
     private static BlockLook.Model model(String name, Direction facing) {
         return BlockLook.Model.fromNorth(ModContent.id("block/" + name), facing);
     }

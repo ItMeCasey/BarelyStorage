@@ -107,7 +107,7 @@ class ConfigMigrationTest {
                 List<String> log = new ArrayList<>();
                 assertTrue(seed(old, toml, Settings.defs(), log), release + " " + kind);
                 Map<String, Integer> want = expected(bytes, Settings.defs());
-                assertEquals(35, want.size());
+                assertEquals(36, want.size());
                 assertMigrated(old, toml, bytes, want, release + " " + kind);
                 String line = log.get(log.size() - 1);
                 assertTrue(line.contains(old.toString()) && line.contains(old + ".back") && line.contains(toml.toString()), line);
@@ -302,7 +302,7 @@ class ConfigMigrationTest {
         assertTrue(toml.contains("[tier.iron]\n"));
         assertTrue(toml.contains("\t# Range: > 1\n"));
         assertTrue(toml.contains("\t# Range: 4 ~ 10\n"));
-        assertEquals(35, ConfigMigration.parseToml(toml).size());
+        assertEquals(36, ConfigMigration.parseToml(toml).size());
         // A table is written once: TOML does not allow reopening one.
         assertEquals(1, toml.split("\\[tier\\.iron\\]", -1).length - 1);
         assertEquals(5, ConfigMigration.parseToml(ConfigMigration.toml(ConfigMigration.CLIENT, new LinkedHashMap<>())).size());

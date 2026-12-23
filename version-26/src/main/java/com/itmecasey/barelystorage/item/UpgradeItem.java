@@ -8,10 +8,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
-/** An upgrade card for an Assembler or a node: Speed, Capacity, Efficiency or Filter. */
+/** An upgrade card for an Assembler or a node: Speed, Capacity, Efficiency, Filter or Fuzzy. */
 public class UpgradeItem extends Item {
     public enum Kind {
-        SPEED("speed"), CAPACITY("capacity"), EFFICIENCY("efficiency"), FILTER("filter");
+        SPEED("speed"), CAPACITY("capacity"), EFFICIENCY("efficiency"), FILTER("filter"), FUZZY("fuzzy");
 
         private final String key;
 
