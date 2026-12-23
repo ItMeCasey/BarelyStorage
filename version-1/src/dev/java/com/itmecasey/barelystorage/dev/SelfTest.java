@@ -607,8 +607,11 @@ public final class SelfTest {
     /** Items saved as text by an older Minecraft version are brought up to date like the game's own. */
     private static void savedKeys() {
         ItemKey sword = new ItemKey("minecraft:diamond_sword", "{\"minecraft:damage\":7}");
-        verdict("saved_items_follow_the_game_version", Keys.since(3465).apply(ItemKey.of("minecraft:grass")).equals(ItemKey.of("minecraft:short_grass")),
-                Keys.since(3465).apply(ItemKey.of("minecraft:grass")).id());
+        // The path block got its name in 1.17, short grass in 1.20.3, so 1.20.1 still has the old name of the second.
+        ItemKey path = Keys.since(2586).apply(ItemKey.of("minecraft:grass_path"));
+        ItemKey grass = Keys.since(3465).apply(ItemKey.of("minecraft:grass"));
+        verdict("saved_items_follow_the_game_version", path.equals(ItemKey.of("minecraft:dirt_path"))
+                && grass.equals(ItemKey.of(Keys.gameVersion() > 3465 ? "minecraft:short_grass" : "minecraft:grass")), path.id() + " " + grass.id());
         verdict("saved_items_of_the_first_release_stay_the_same", Keys.since(Keys.FIRST_VERSION).apply(sword).equals(sword), Keys.since(Keys.FIRST_VERSION).apply(sword).data());
     }
 
