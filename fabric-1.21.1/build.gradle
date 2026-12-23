@@ -73,6 +73,8 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    // Fabric has no energy standard of its own; Barely Core uses this one and carries it in its jar.
+    modLocalRuntime "teamreborn:energy:4.1.0"
     // Barely Core, required: registration, config, storage, menus, screens and widgets.
     modImplementation "com.itmecasey:barelycore:${minecraft_version}-fabric-${barelycore_version}"
 
