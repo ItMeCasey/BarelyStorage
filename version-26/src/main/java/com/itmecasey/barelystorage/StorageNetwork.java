@@ -8,6 +8,7 @@ import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelycore.api.pipe.SidePartHost;
+import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
@@ -46,6 +47,7 @@ public final class StorageNetwork implements CraftScheduler.Host {
 
     public final Level level;
     public final List<RackBlockEntity> racks = new ArrayList<>();
+    public final List<CraftingCoreBlockEntity> cores = new ArrayList<>();
     public final List<BusMachine> buses = new ArrayList<>();
     public final List<InterfaceMachine> interfaces = new ArrayList<>();
     public final List<ImportMachine> imports = new ArrayList<>();
@@ -174,6 +176,8 @@ public final class StorageNetwork implements CraftScheduler.Host {
             BlockEntity entity = level.getBlockEntity(at);
             if (entity instanceof RackBlockEntity rack) {
                 racks.add(rack);
+            } else if (entity instanceof CraftingCoreBlockEntity core) {
+                cores.add(core);
             } else if (entity instanceof NodeBlockEntity node) {
                 add(node.machine());
             } else if (entity instanceof InterfaceBlockEntity block) {
@@ -298,7 +302,20 @@ public final class StorageNetwork implements CraftScheduler.Host {
                 hw = hw.plus(r.hardware());
             }
         }
+        for (CraftingCoreBlockEntity core : online() ? cores : List.<CraftingCoreBlockEntity>of()) {
+            hw = hw.plus(core.hardware());
+        }
         return hw;
+    }
+
+    /** Energy a tick for the blades in Crafting Cores, before Efficiency cards. */
+    public int coreBlades() {
+        int cost = 0;
+        for (CraftingCoreBlockEntity core : cores) {
+            Hardware blades = core.hardware();
+            cost += PowerModel.blades(blades.basicCores(), blades.ramBlades(), blades.quantumCores());
+        }
+        return cost;
     }
 
     /** Everything stored. A new one takes its place when drives, buses or their settings change. */

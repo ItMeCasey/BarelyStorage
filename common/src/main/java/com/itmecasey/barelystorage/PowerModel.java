@@ -6,11 +6,14 @@ public final class PowerModel {
     }
 
     public static int perTick(int cartridges, int basicCores, int ramBlades, int quantumCores) {
-        int blade = Settings.getInt("power.per_blade");
         return Settings.getInt("power.base_per_tick")
                 + cartridges * Settings.getInt("power.per_cartridge")
-                + (basicCores + ramBlades) * blade
-                + quantumCores * blade * 3;
+                + blades(basicCores, ramBlades, quantumCores);
+    }
+
+    /** What blades use, in a rack or a Crafting Core. */
+    public static int blades(int basicCores, int ramBlades, int quantumCores) {
+        return (basicCores + ramBlades + quantumCores * 3) * Settings.getInt("power.per_blade");
     }
 
     /** Upkeep after Efficiency cards: each card in the network takes off a share, up to a cap, and a rack always pays at least 1 FE per tick. */
