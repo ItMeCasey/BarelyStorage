@@ -16,6 +16,7 @@
     "barelystorage:monolith",
     "barelystorage:living_monolith",
     "barelystorage:etcher",
+    "barelystorage:crafting_core",
     "barelystorage:mnemite"
   ]
 }

@@ -2,6 +2,8 @@ package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelystorage.block.AssemblerBlock;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.block.CraftingCoreBlock;
+import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
 import com.itmecasey.barelystorage.block.EtcherBlock;
 import com.itmecasey.barelystorage.block.EtcherBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlock;
@@ -20,6 +22,7 @@ import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.item.UpgradeItem;
 import com.itmecasey.barelystorage.machine.MachineKind;
+import com.itmecasey.barelystorage.menu.CraftingCoreMenu;
 import com.itmecasey.barelystorage.menu.EtcherMenu;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.RackMenu;
@@ -96,6 +99,8 @@ public final class ModContent {
         }
         block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
         block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
+        block("crafting_core", id -> new CraftingCoreBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
+                .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(CraftingCoreBlock.ONLINE) ? 6 : 0).noOcclusion()));
         block("monolith", id -> new Block(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE).requiresCorrectToolForDrops()));
         block("living_monolith", id -> new LivingMonolithBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE)
                 .requiresCorrectToolForDrops().lightLevel(s -> 5)));
@@ -157,6 +162,8 @@ public final class ModContent {
     public static final Supplier<RecipeSerializer<DriveUpgradeRecipe>> DRIVE_UPGRADE =
             BarelyCoreRegistrations.register(MODID, Registries.RECIPE_SERIALIZER, "drive_upgrade", id -> DriveUpgradeRecipe.serializer());
     public static final Supplier<MenuType<EtcherMenu>> ETCHER_MENU = menu("etcher", EtcherMenu::client);
+    public static final Supplier<BlockEntityType<CraftingCoreBlockEntity>> CRAFTING_CORE = blockEntity("crafting_core", CraftingCoreBlockEntity::new);
+    public static final Supplier<MenuType<CraftingCoreMenu>> CRAFTING_CORE_MENU = menu("crafting_core", CraftingCoreMenu::new);
     public static final Supplier<MenuType<RackMenu>> RACK_MENU = menu("server_rack", RackMenu::new);
     public static final Supplier<MenuType<TerminalMenu>> TERMINAL_MENU = menu(TERMINAL, TerminalMenu::new);
     public static final Supplier<MenuType<NodeMenu>> INTERFACE_MENU = nodeMenu("interface_node", NodeMenu.Layout.INTERFACE);

@@ -24,7 +24,6 @@ import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** The Server Rack: its drives and blades, power, and beside it the settings of a picked drive or the crafting queue. */
@@ -32,7 +31,6 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
     private static final int SIDE = RackMenu.WIDTH + Dock.GAP;
     private static final int SIDE_WIDTH = 92;
     private static final int DRIVE_HEIGHT = 157;
-    private static final int JOB = 19;
     private static final int JOBS = 8;
 
     /** The picked drive's slot; -1 for none. */
@@ -85,7 +83,7 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
     }
 
     private int sideHeight() {
-        return queue ? 22 + JOBS * JOB : DRIVE_HEIGHT;
+        return queue ? 22 + JOBS * Looks.JOB : DRIVE_HEIGHT;
     }
 
     private DriveSettings driveSettings() {
@@ -126,17 +124,8 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
-        for (Slot slot : menu.slots) {
-            if (slot.index < RackBlockEntity.DRIVES + RackBlockEntity.BLADES && slot.isActive() && !slot.hasItem()) {
-                canvas.fakeItem(new ItemStack(ModContent.item(slot.index < RackBlockEntity.DRIVES ? "cartridge_iron" : "basic_core")), leftPos + slot.x, topPos + slot.y);
-            }
-        }
-        canvas.nextLayer();
-        for (Slot slot : menu.slots) {
-            if (slot.index < RackBlockEntity.DRIVES + RackBlockEntity.BLADES && slot.isActive() && !slot.hasItem()) {
-                canvas.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xC8000000 | canvas.color(Color.SLOT) & 0xFFFFFF);
-            }
-        }
+        Looks.empty(canvas, menu, 0, RackBlockEntity.DRIVES, new ItemStack(ModContent.item("cartridge_iron")), leftPos, topPos);
+        Looks.empty(canvas, menu, RackBlockEntity.DRIVES, RackBlockEntity.DRIVES + RackBlockEntity.BLADES, new ItemStack(ModContent.item("basic_core")), leftPos, topPos);
         if (picked >= 0) {
             canvas.outline(leftPos + RackMenu.driveX(picked), topPos + RackMenu.driveY(picked), 18, 18, canvas.color(Color.ACCENT));
         }
@@ -171,7 +160,7 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
                 canvas.fill(x - 1, y + 8, x + 57, y + 9, canvas.color(Color.SLOT_BORDER));
             }
         }
-        TerminalPackets.Queue jobs = menu.queue;
+        TerminalPackets.Queue jobs = menu.queue();
         load(canvas, "threads", 117, jobs == null ? 0 : jobs.threads(), jobs == null ? 0 : jobs.maxThreads());
         load(canvas, "ram", 127, jobs == null ? 0 : jobs.ram(), jobs == null ? 0 : jobs.maxRam());
         int energy = menu.value(RackMenu.ENERGY);
@@ -181,7 +170,7 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
         canvas.text(Component.literal(GuiMath.compact(energy) + " / " + GuiMath.compact(most)), 80, 141, plain);
         Looks.right(canvas, Component.literal("-" + menu.value(RackMenu.UPKEEP) + "/t"), 174, 141, muted);
         if (queue) {
-            jobs(canvas, jobs);
+            Looks.jobs(canvas, jobs, SIDE + 5, JOBS);
         } else if (drive(picked).getItem() instanceof CartridgeItem item) {
             drawSettings(canvas, item);
         }
@@ -208,23 +197,6 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
         canvas.text(Component.translatable("gui.barelystorage.filter"), x, 69, muted);
         Looks.bar(canvas, x, 142, 82, 3, load[0], capacity, fill(canvas, load[0], capacity));
         canvas.text(Component.translatable("gui.barelystorage.free", GuiMath.compact(Math.max(0, capacity - load[0]))), x, 147, muted);
-    }
-
-    private static void jobs(Canvas canvas, TerminalPackets.Queue queue) {
-        int x = SIDE + 5;
-        canvas.text(Component.translatable("gui.barelystorage.crafting"), x, 8, canvas.color(Color.TEXT_MUTED));
-        if (queue == null) {
-            return;
-        }
-        Looks.right(canvas, Component.literal(Integer.toString(queue.jobs().size())), x + 82, 8, canvas.color(Color.TEXT));
-        for (int i = 0; i < Math.min(JOBS, queue.jobs().size()); i++) {
-            TerminalPackets.Job job = queue.jobs().get(i);
-            int y = 20 + i * JOB;
-            canvas.itemIn(job.stack(), x, y, 14);
-            canvas.text(Looks.cut(canvas, job.stack().getHoverName(), 66), x + 17, y, canvas.color(Color.TEXT));
-            boolean stuck = job.status().tone().ordinal() >= Tone.WARNING.ordinal();
-            Looks.bar(canvas, x + 17, y + 11, 65, 2, stuck ? 1 : job.done(), stuck ? 1 : Math.max(1, job.total()), stuck ? Looks.color(canvas, job.status().tone()) : canvas.color(Color.ACCENT));
-        }
     }
 
     @Override

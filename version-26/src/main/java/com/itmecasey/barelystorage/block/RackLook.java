@@ -56,6 +56,31 @@ final class RackLook {
         return new BlockLook(pieces);
     }
 
+    /** A Crafting Core: online, then per slot 0 for empty or 1 + the blade. */
+    static BlockLook core(int[] shown, Direction facing) {
+        List<BlockLook.Piece> pieces = new ArrayList<>();
+        String on = shown[0] != 0 ? "_on" : "_off";
+        pieces.add(model("crafting_core" + on, facing));
+        for (int i = 1; i < shown.length; i++) {
+            int blade = shown[i] - 1;
+            if (blade >= 0 && blade < BLADES.length) {
+                pieces.add(model("rack/core_blade_" + BLADES[blade] + on, facing).moved(-1.95 * ((i - 1) % 6), -6.4 * ((i - 1) / 6), 0));
+            }
+        }
+        return new BlockLook(pieces);
+    }
+
+    static List<Identifier> coreModels() {
+        List<String> names = new ArrayList<>();
+        for (String on : new String[] {"_on", "_off"}) {
+            names.add("crafting_core" + on);
+            for (String blade : BLADES) {
+                names.add("rack/core_blade_" + blade + on);
+            }
+        }
+        return names.stream().map(name -> ModContent.id("block/" + name)).toList();
+    }
+
     private static BlockLook.Model model(String name, Direction facing) {
         return BlockLook.Model.fromNorth(ModContent.id("block/" + name), facing);
     }

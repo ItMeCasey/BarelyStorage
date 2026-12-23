@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /** The Server Rack: drives with their settings, blades, power, and the crafting queue of its network. */
-public class RackMenu extends StorageMenu {
+public class RackMenu extends StorageMenu implements QueueShower {
     public static final int WIDTH = 186;
     public static final int HEIGHT = 242;
     public static final int BLADES_Y = 117;
@@ -42,9 +42,8 @@ public class RackMenu extends StorageMenu {
     private final RackBlockEntity rack;
     private final Player owner;
     private int age;
-    /** Client: the crafting queue; null until it came. */
     @Nullable
-    public TerminalPackets.Queue queue;
+    private TerminalPackets.Queue queue;
 
     /** Client side. */
     public RackMenu(int id, Inventory inventory) {
@@ -100,6 +99,17 @@ public class RackMenu extends StorageMenu {
         public int getMaxStackSize() {
             return 1;
         }
+    }
+
+    @Nullable
+    @Override
+    public TerminalPackets.Queue queue() {
+        return queue;
+    }
+
+    @Override
+    public void show(TerminalPackets.Queue queue) {
+        this.queue = queue;
     }
 
     public int value(int index) {

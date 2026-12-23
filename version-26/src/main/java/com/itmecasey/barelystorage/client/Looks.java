@@ -8,14 +8,20 @@ import com.itmecasey.barelycore.api.client.widget.ToggleGlyphButton;
 import com.itmecasey.barelycore.api.gui.Glyph;
 import com.itmecasey.barelycore.api.gui.GuiMath;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
+import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** Small things the screens draw alike. */
 final class Looks {
+    /** The height of a job in {@link #jobs}. */
+    static final int JOB = 19;
+
     private Looks() {
     }
 
@@ -61,6 +67,40 @@ final class Looks {
             end -= canvas.textWidth(right) + 4;
         }
         canvas.fill(16 + canvas.textWidth(text), y + 4, end, y + 5, canvas.color(Color.BORDER));
+    }
+
+    /** The crafting queue in a panel beside a window. */
+    static void jobs(Canvas canvas, TerminalPackets.Queue queue, int x, int most) {
+        canvas.text(Component.translatable("gui.barelystorage.crafting"), x, 8, canvas.color(Color.TEXT_MUTED));
+        if (queue == null) {
+            return;
+        }
+        right(canvas, Component.literal(Integer.toString(queue.jobs().size())), x + 82, 8, canvas.color(Color.TEXT));
+        for (int i = 0; i < Math.min(most, queue.jobs().size()); i++) {
+            TerminalPackets.Job job = queue.jobs().get(i);
+            int y = 20 + i * JOB;
+            canvas.itemIn(job.stack(), x, y, 14);
+            canvas.text(cut(canvas, job.stack().getHoverName(), 66), x + 17, y, canvas.color(Color.TEXT));
+            boolean stuck = job.status().tone().ordinal() >= Tone.WARNING.ordinal();
+            bar(canvas, x + 17, y + 11, 65, 2, stuck ? 1 : job.done(), stuck ? 1 : Math.max(1, job.total()), stuck ? color(canvas, job.status().tone()) : canvas.color(Color.ACCENT));
+        }
+    }
+
+    /** Dim pictures of what belongs in the empty slots from..to. */
+    static void empty(Canvas canvas, AbstractContainerMenu menu, int from, int to, ItemStack picture, int left, int top) {
+        for (int i = from; i < to; i++) {
+            Slot slot = menu.slots.get(i);
+            if (slot.isActive() && !slot.hasItem()) {
+                canvas.fakeItem(picture, left + slot.x, top + slot.y);
+            }
+        }
+        canvas.nextLayer();
+        for (int i = from; i < to; i++) {
+            Slot slot = menu.slots.get(i);
+            if (slot.isActive() && !slot.hasItem()) {
+                canvas.fill(left + slot.x, top + slot.y, left + slot.x + 16, top + slot.y + 16, 0xC8000000 | canvas.color(Color.SLOT) & 0xFFFFFF);
+            }
+        }
     }
 
     /** Switches a filter between only these and all but these. */

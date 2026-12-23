@@ -1,8 +1,10 @@
 package com.itmecasey.barelystorage.item;
 
+import com.itmecasey.barelystorage.Hardware;
 import com.itmecasey.barelystorage.Settings;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -37,6 +39,23 @@ public class BladeItem extends Item {
 
     public Kind kind() {
         return kind;
+    }
+
+    /** What the blades in the first slots of a container add up to. */
+    public static Hardware hardware(Container blades, int slots) {
+        int basic = 0;
+        int ram = 0;
+        int quantum = 0;
+        for (int i = 0; i < slots; i++) {
+            if (blades.getItem(i).getItem() instanceof BladeItem b) {
+                switch (b.kind()) {
+                    case BASIC_CORE -> basic++;
+                    case RAM_BLADE -> ram++;
+                    case QUANTUM_CORE -> quantum++;
+                }
+            }
+        }
+        return Hardware.of(basic, ram, quantum);
     }
 
     @Override
