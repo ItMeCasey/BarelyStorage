@@ -143,7 +143,8 @@ def models_1():
             glowing = [e for e in model.get("elements", []) if "light_emission" in e]
             for e in glowing:
                 e.pop("light_emission")
-                e["neoforge_data"] = e["forge_data"] = {"block_light": 15, "sky_light": 15}
+                # NeoForge 1.21.1 refuses a model with "forge_data"; the builds that read that key rename this one.
+                e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
             for e in model.get("elements", []):
                 turn = e.get("rotation")
                 assert not turn or turn.get("angle") in (-45, -22.5, 0, 22.5, 45) and turn.get("axis") in ("x", "y", "z"), f"{name}: 1.x cannot turn {turn}"
