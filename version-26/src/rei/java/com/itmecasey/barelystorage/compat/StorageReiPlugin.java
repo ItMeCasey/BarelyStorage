@@ -30,11 +30,9 @@ import me.shedaniel.rei.api.common.display.Display;
 import me.shedaniel.rei.api.common.display.SimpleGridMenuDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.entry.EntryStack;
-import me.shedaniel.rei.forge.REIPluginClient;
 import net.minecraft.world.item.ItemStack;
 
 /** REI: the plus button of a crafting recipe fills the grid of a Crafting or Pattern Terminal. Loaded only when REI is installed. */
-@REIPluginClient
 public class StorageReiPlugin implements REIClientPlugin {
     private static final CategoryIdentifier<EtchingDisplay> ETCHING = CategoryIdentifier.of(EtchingPage.ID);
 
