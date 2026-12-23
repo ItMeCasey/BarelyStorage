@@ -7,6 +7,8 @@ import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
 import com.itmecasey.barelycore.api.client.widget.GlyphButton;
 import com.itmecasey.barelycore.api.client.widget.NumberStepper;
 import com.itmecasey.barelycore.api.client.widget.RedstoneButton;
+import com.itmecasey.barelycore.api.client.TextField;
+import com.itmecasey.barelycore.api.client.widget.TextButton;
 import com.itmecasey.barelycore.api.client.widget.UpgradeStrip;
 import com.itmecasey.barelycore.api.client.widget.SideConfig;
 import com.itmecasey.barelycore.api.client.widget.SidePanel;
@@ -19,6 +21,7 @@ import com.itmecasey.barelycore.api.layout.Rect;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import com.itmecasey.barelystorage.Priority;
+import com.itmecasey.barelystorage.machine.SensorMachine;
 import com.itmecasey.barelystorage.machine.Stock;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.NodeMenu.Layout;
@@ -41,6 +44,8 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
     private final Inventory inventory;
     private final int rows;
     private int mode = -1;
+    /** The amount of a Stock Sensor. */
+    private TextField limit;
     /** The picked stock slot; -1 for none. */
     private int picked = -1;
     /** The way the player looked when it opened, which says what is left and right. */
@@ -66,7 +71,9 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
         Layout layout = menu.layout();
         addRenderableWidget(new UpgradeStrip(leftPos, topPos, NodeMenu.STRIP, slot -> menu.slots.get(slot).getItem(), slot -> layout.cards()));
         Rect redstone = NodeMenu.STRIP.button();
-        addRenderableWidget(new RedstoneButton(leftPos + redstone.x(), topPos + redstone.y(), redstone.width(), menu::redstone, () -> sendButton(NodeMenu.REDSTONE)));
+        if (layout != Layout.SENSOR) {
+            addRenderableWidget(new RedstoneButton(leftPos + redstone.x(), topPos + redstone.y(), redstone.width(), menu::redstone, () -> sendButton(NodeMenu.REDSTONE)));
+        }
         mode = menu.mode();
         Glyph[] glyphs = switch (layout) {
             case EXPORT -> ORDERS;
@@ -92,7 +99,18 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
                 sendButton(minecraft.hasShiftDown() ? up ? NodeMenu.MUCH_HIGHER : NodeMenu.MUCH_LOWER : up ? NodeMenu.HIGHER : NodeMenu.LOWER);
             }, Component.translatable("gui.barelystorage.priority")));
         }
-        if (layout.filters()) {
+        if (layout == Layout.SENSOR) {
+            addRenderableWidget(new TextButton(leftPos + LEFT, topPos + 42, 60, Component.translatable("gui.barelystorage.sensor_" + mode), () -> sendButton(NodeMenu.MODE)));
+            limit = new TextField(leftPos + 78, topPos + 42, 96, Component.translatable("gui.barelystorage.amount"), text -> {
+                String digits = text.replaceAll("[^0-9]", "");
+                if (!digits.isEmpty() && limit != null && limit.isFocused()) {
+                    send(false, 0, (int) Math.clamp(Long.parseLong(digits), 1, SensorMachine.MOST));
+                }
+            });
+            limit.setMaxLength(10);
+            limit.setValue(Integer.toString(menu.target(0)));
+            addRenderableWidget(limit);
+        } else if (layout.filters()) {
             addRenderableWidget(Looks.filterButton(leftPos + 162, topPos + menu.areaTop() - 14, menu::denies, () -> sendButton(NodeMenu.DENIES)));
         }
     }
@@ -100,7 +118,12 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
-        if (!menu.layout().stocks()) {
+        if (menu.layout() == Layout.SENSOR) {
+            canvas.outline(leftPos + LEFT, topPos + 18, 18, 18, canvas.color(Color.ACCENT));
+            boolean on = menu.signal() > 0;
+            canvas.glyph(Glyph.REDSTONE, leftPos + 164, topPos + 23, canvas.color(on ? Color.ACCENT : Color.TEXT_MUTED));
+            Looks.bar(canvas, leftPos + LEFT, topPos + 60, RIGHT - LEFT, 3, Math.min(menu.amount(0), menu.target(0)), Math.max(1, menu.target(0)), canvas.color(Color.ACCENT));
+        } else if (!menu.layout().stocks()) {
             Panels.button(canvas, leftPos + LEFT, topPos + 18, 18, 18, false, false);
             ItemStack faced = new ItemStack(menu.faced().getBlock());
             if (!faced.isEmpty()) {
@@ -220,6 +243,13 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
                     canvas.text(Looks.cut(canvas, menu.slots.get(menu.stockStart() + picked).getItem().getHoverName(), 84), 12, y + 25, canvas.color(Color.TEXT));
                 }
             }
+            case SENSOR -> {
+                ItemStack item = menu.slots.get(menu.areaStart()).getItem();
+                Component name = item.isEmpty() ? Component.translatable("gui.barelystorage.nothing") : item.getHoverName();
+                canvas.text(Looks.cut(canvas, name, 106), 34, 19, canvas.color(Color.TEXT));
+                canvas.text(Component.literal(String.format("%,d", menu.amount(0))), 34, 28, canvas.color(Color.ACCENT));
+                Looks.right(canvas, Component.literal(Integer.toString(menu.signal())), 160, 23, canvas.color(Color.TEXT));
+            }
             case ASSEMBLER -> canvas.text(alone ? Component.translatable("gui.barelystorage.job.no_interface") : menu.faced().getBlock().getName(), 34, 23, canvas.color(Color.TEXT));
             default -> {
                 Component rate = menu.layout() == Layout.BUS ? Component.translatable("gui.barelystorage.types", menu.rate())
@@ -247,6 +277,8 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
             Screens.open(next);
         } else if (menu.mode() != mode) {
             rebuildWidgets();
+        } else if (limit != null && !limit.isFocused() && !limit.getValue().equals(Integer.toString(menu.target(0)))) {
+            limit.setValue(Integer.toString(menu.target(0)));
         }
     }
 

@@ -56,6 +56,8 @@ public abstract class Machine {
     private Site site;
     @Nullable
     private Set<ItemKey> filterKeys;
+    /** The ids in the filter, for a Fuzzy card; made together with {@link #filterKeys}. */
+    private Set<String> filterIds = Set.of();
     /** Cards that have no place here since a world was converted; they go to the network's storage. */
     private final List<ItemStack> returned = new ArrayList<>();
     public static final int MAX_ROWS = 5;
@@ -161,13 +163,19 @@ public abstract class Machine {
             }
         }
         filterKeys = keys;
+        filterIds = keys.stream().map(ItemKey::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
         return keys;
     }
 
     /** Whether the filter lets an item through. An empty one lets everything through. */
     public final boolean passes(ItemKey key, HolderLookup.Provider registries) {
         Set<ItemKey> keys = filterKeys(registries);
-        return keys.isEmpty() || keys.contains(key) != denies;
+        return keys.isEmpty() || (keys.contains(key) || fuzzy() && filterIds.contains(key.id())) != denies;
+    }
+
+    /** Whether a Fuzzy card makes its filter mean every item of a kind, whatever its damage, enchantments or name. */
+    public final boolean fuzzy() {
+        return UpgradeItem.count(upgrades, UpgradeItem.Kind.FUZZY) > 0;
     }
 
     // ---- Settings ----

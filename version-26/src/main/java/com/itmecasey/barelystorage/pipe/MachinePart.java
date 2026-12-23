@@ -7,6 +7,7 @@ import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.machine.MachineKind;
+import com.itmecasey.barelystorage.machine.SensorMachine;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import java.util.List;
 import java.util.function.Consumer;
@@ -66,6 +67,11 @@ public class MachinePart extends SidePart implements Machine.Site {
     public boolean open(ServerPlayer player) {
         NodeMenu.open(player, kind.layout(), machine, Component.translatable("block.barelystorage." + kind.id()));
         return true;
+    }
+
+    @Override
+    public int signal() {
+        return machine instanceof SensorMachine sensor ? sensor.signal() : 0;
     }
 
     @Override

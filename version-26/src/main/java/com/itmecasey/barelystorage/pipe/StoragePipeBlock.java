@@ -5,6 +5,7 @@ import com.itmecasey.barelystorage.StorageNetwork;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -66,6 +67,17 @@ public class StoragePipeBlock extends MachineBlock {
             pipe.refresh();
             pipe.parts().neighborChanged();
         }
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    /** {@code direction} points from the block that asks to this one. */
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof StoragePipeBlockEntity pipe ? pipe.parts().signal(direction.getOpposite()) : 0;
     }
 
     @Override

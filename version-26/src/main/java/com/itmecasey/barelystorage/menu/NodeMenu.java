@@ -12,6 +12,7 @@ import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.item.UpgradeItem;
 import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.machine.SensorMachine;
 import com.itmecasey.barelystorage.machine.Stock;
 import java.util.HashSet;
 import java.util.List;
@@ -43,9 +44,10 @@ public class NodeMenu extends StorageMenu {
         INTERFACE(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.CAPACITY, UpgradeItem.Kind.EFFICIENCY),
         INTERFACE_BLOCK(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.CAPACITY, UpgradeItem.Kind.EFFICIENCY),
         ASSEMBLER(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.EFFICIENCY),
-        BUS(UpgradeItem.Kind.FILTER, UpgradeItem.Kind.EFFICIENCY),
-        IMPORT(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.FILTER, UpgradeItem.Kind.EFFICIENCY),
-        EXPORT(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.FILTER, UpgradeItem.Kind.EFFICIENCY);
+        BUS(UpgradeItem.Kind.FILTER, UpgradeItem.Kind.FUZZY, UpgradeItem.Kind.EFFICIENCY),
+        IMPORT(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.FILTER, UpgradeItem.Kind.FUZZY, UpgradeItem.Kind.EFFICIENCY),
+        EXPORT(UpgradeItem.Kind.SPEED, UpgradeItem.Kind.FILTER, UpgradeItem.Kind.FUZZY, UpgradeItem.Kind.EFFICIENCY),
+        SENSOR(UpgradeItem.Kind.FUZZY);
 
         private final List<UpgradeItem.Kind> cards;
 
@@ -70,7 +72,7 @@ public class NodeMenu extends StorageMenu {
 
         /** Whether it has a filter: places that show an item and hold none. */
         public boolean filters() {
-            return this == BUS || this == IMPORT || this == EXPORT;
+            return this == BUS || this == IMPORT || this == EXPORT || this == SENSOR;
         }
     }
 
@@ -133,7 +135,7 @@ public class NodeMenu extends StorageMenu {
         for (int i = 0; buffer != null && i < Stock.SLOTS; i++) {
             addSlot(new Place(stock, i, Use.STOCK));
         }
-        for (int i = 0; i < area.getContainerSize(); i++) {
+        for (int i = 0; i < (layout == Layout.SENSOR ? 1 : area.getContainerSize()); i++) {
             addSlot(new Place(area, i, layout.filters() ? Use.FILTER : layout.stocks() ? Use.PATTERN : i < 9 ? Use.SHOWN : Use.RESULT));
         }
         for (int i = 0; i < 36; i++) {
@@ -199,6 +201,7 @@ public class NodeMenu extends StorageMenu {
         return switch (layout) {
             case INTERFACE, INTERFACE_BLOCK -> 28;
             case ASSEMBLER -> 40;
+            case SENSOR -> 18;
             case BUS -> 70;
             case IMPORT, EXPORT -> 54;
         };
@@ -214,6 +217,7 @@ public class NodeMenu extends StorageMenu {
         return switch (layout) {
             case INTERFACE, INTERFACE_BLOCK -> stockTop(rows) + 50 + 18 + 6 + 84;
             case ASSEMBLER -> 194;
+            case SENSOR -> 158;
             default -> areaTop() + rows * 18 + 6 + 84;
         };
     }
@@ -300,6 +304,11 @@ public class NodeMenu extends StorageMenu {
         return values.get(V_TOTAL);
     }
 
+    /** The redstone a Stock Sensor gives. */
+    public int signal() {
+        return rate();
+    }
+
     /** The first stock slot's place among the slots. */
     public int stockStart() {
         return UPGRADES + WAITING;
@@ -356,6 +365,7 @@ public class NodeMenu extends StorageMenu {
             case BUS -> ModContent.BUS_MENU.get();
             case IMPORT -> ModContent.IMPORT_MENU.get();
             case EXPORT -> ModContent.EXPORT_MENU.get();
+            case SENSOR -> ModContent.SENSOR_MENU.get();
         };
     }
 
@@ -388,6 +398,12 @@ public class NodeMenu extends StorageMenu {
             return;
         }
         now[V_ONLINE] = StorageNetwork.find(site.level(), site.pos()).online() ? 1 : 0;
+        if (machine instanceof SensorMachine sensor) {
+            now[V_TARGET] = sensor.limit();
+            now[V_AMOUNT] = (int) Math.min(Integer.MAX_VALUE, sensor.amount(StorageNetwork.find(site.level(), site.pos())));
+            now[V_RATE] = sensor.signal();
+            return;
+        }
         BlockState faced = site.level().getBlockState(site.pos().relative(site.facing()));
         now[V_FACED] = faced.isAir() ? Block.getId(Blocks.AIR.defaultBlockState()) : Block.getId(faced);
         if (machine instanceof InterfaceMachine feeder) {
@@ -478,8 +494,13 @@ public class NodeMenu extends StorageMenu {
         return true;
     }
 
-    /** Changes an Interface, as the player asked. */
+    /** Changes an Interface or a Stock Sensor, as the player asked. */
     public void set(TerminalPackets.Set ask) {
+        if (machine instanceof SensorMachine sensor && !ask.side()) {
+            sensor.setLimit(ask.value());
+            read();
+            return;
+        }
         if (!(machine instanceof InterfaceMachine feeder)) {
             return;
         }
@@ -533,12 +554,13 @@ public class NodeMenu extends StorageMenu {
         ItemStack stack = slots.get(index).getItem();
         if (index >= mine && layout.filters() && !(stack.getItem() instanceof UpgradeItem)) {
             // Into the filter, as an example of what it means.
-            for (int i = 0; i < rows() * 9 && !stack.isEmpty(); i++) {
+            int places = Math.min(rows() * 9, mine - areaStart());
+            for (int i = 0; i < places && !stack.isEmpty(); i++) {
                 if (ItemStack.isSameItemSameComponents(area.getItem(i), stack)) {
                     return ItemStack.EMPTY;
                 }
             }
-            for (int i = 0; i < rows() * 9 && !stack.isEmpty(); i++) {
+            for (int i = 0; i < places && !stack.isEmpty(); i++) {
                 if (area.getItem(i).isEmpty()) {
                     area.setItem(i, stack.copyWithCount(1));
                     break;
