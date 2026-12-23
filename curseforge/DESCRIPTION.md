@@ -8,18 +8,20 @@ The network has a power bill, and crafting is limited by the threads and RAM you
 
 ![The hardware](https://raw.githubusercontent.com/ItMeCasey/BarelyStorage/main/branding/banners/h_blocks.png)
 
-- **Server Rack:** takes power and holds up to 8 drives and 4 blades.
-- **Drive cartridges:** five tiers. Items stay inside the drive, so you can carry a full one.
-- **CPU and RAM blades:** set how many jobs run at once and how deep a crafting chain can go.
-- **Upgrade cards:** Speed, Capacity, Efficiency and Filter.
+- **Server Rack:** takes power and holds ten drives and four blades, all visible in the rack.
+- **Drives:** 8K to 128M. Items stay inside the drive, so you can carry a full one or upgrade it without emptying it.
+- **CPU and RAM blades:** set how many jobs run at once and how deep a crafting chain can go. A Crafting Core holds twelve more.
+- **Storage Pipe:** carries the network, with a bus, Interface, sensor or terminal on every side.
+- **Drive Dock:** look into a drive, fill it or empty it.
+- **Etcher:** turns Mnemite, a crystal that grows on Monoliths, into the chips everything is built with.
 
 ![Terminals and automation](https://raw.githubusercontent.com/ItMeCasey/BarelyStorage/main/branding/banners/h_features.png)
 
-- **Storage Terminal:** a searchable list of everything on the network.
-- **Crafting Terminal:** a 3x3 grid that draws from the network first.
-- **Pattern Terminal and Assembler:** encode recipes and have them crafted for you.
-- **Queue Terminal:** watch and cancel running jobs.
-- **Nodes and Storage Bus:** feed machines, move items in and out, and connect chests and tanks.
+- **One terminal:** a searchable list of everything stored. Modules add a crafting grid, pattern making and the crafting queue.
+- **Interface and Assembler:** give recipes to machines or Assemblers and keep items in stock. The Interface Block serves a machine on every side.
+- **Import, Export and Storage Buses:** move items in and out, and connect chests, with filters and priorities.
+- **Stock Sensor:** redstone from how much you have.
+- **Upgrades:** Speed, Capacity, Efficiency, Filter and Fuzzy.
 
 ![Settings](https://raw.githubusercontent.com/ItMeCasey/BarelyStorage/main/branding/banners/h_config.png)
 
@@ -27,7 +29,8 @@ Power use, drive sizes, hardware and speeds are all in `config/barelystorage-com
 
 ![Compatibility](https://raw.githubusercontent.com/ItMeCasey/BarelyStorage/main/branding/banners/h_compat.png)
 
-- Any cable mod that carries Forge Energy
+- **Barely Pipes:** its pipes carry the network and hold the buses and terminals
+- Any cable mod that carries energy
 - BEI, JEI and REI: recipe transfer and search sync
 - Show Me What This Is and Jade
 - ModJS scripting
@@ -36,7 +39,9 @@ Power use, drive sizes, hardware and speeds are all in `config/barelystorage-com
 
 **Does it need to be on the server?** Yes, on the server and on every client.
 
-**Does it need another mod?** No. Everything listed under Compatibility is optional.
+**Does it need another mod?** Yes, Barely Core. Everything listed under Compatibility is optional.
+
+**Can I update an existing world?** Yes. Blocks, drives, patterns and settings are converted when their chunk loads. Make a copy of your world first.
 
 **Can I use it in my modpack?** Yes.
 

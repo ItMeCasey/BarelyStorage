@@ -30,7 +30,7 @@ BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "imp
 NEW_PARTS = {"stock_sensor"}
 MODULES = ["crafting_module", "pattern_module", "queue_module"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "upgrade_fuzzy", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
-         "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES,
+         "infinity_drive", "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES,
          "mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing", *(f"storage_core_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum"))]
 # Each pipe part: its item, model, the turn that shows its face in a slot, and its size there.
 PARTS = {"storage_bus": ("storage_bus", [90, 0, 0], 1.1), "interface_node": ("interface", [90, 0, 0], 1.1), "import_node": ("import_bus", [90, 0, 0], 1.3),
@@ -77,6 +77,7 @@ def machine_models():
     names += [f"rack/drive_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")] + [f"rack/light_{n}" for n in ("ok", "types", "full", "off")]
     names += [f"rack/blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
     names += [f"rack/core_blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
+    names += ["rack/drive_infinity"]
     names += [f"rack/dock_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")]
     for name in names:
         write(os.path.join(ASSETS, "models", "block", name + ".json"), json.load(open(os.path.join(art, name + ".json"), encoding="utf-8")))
@@ -269,6 +270,7 @@ LANG = {
     "item.barelystorage.pattern_module": "Pattern Module",
     "item.barelystorage.queue_module": "Queue Module",
     "block.barelystorage.assembler": "Assembler",
+    "item.barelystorage.infinity_drive": "Infinity Drive",
     "block.barelystorage.drive_dock": "Drive Dock",
     "gui.barelystorage.items": "Items",
     "gui.barelystorage.dock_0": "Fill from the network",

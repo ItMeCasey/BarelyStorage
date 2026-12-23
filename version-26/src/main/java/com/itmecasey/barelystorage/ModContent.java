@@ -20,6 +20,7 @@ import com.itmecasey.barelystorage.block.TerminalBlock;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.CoreItem;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.item.UpgradeItem;
@@ -126,6 +127,7 @@ public final class ModContent {
         for (UpgradeItem.Kind k : UpgradeItem.Kind.values()) {
             item("upgrade_" + k.key(), p -> new UpgradeItem(k, p));
         }
+        item("infinity_drive", InfinityDriveItem::new);
         item("basic_core", p -> new BladeItem(BladeItem.Kind.BASIC_CORE, p));
         item("ram_blade", p -> new BladeItem(BladeItem.Kind.RAM_BLADE, p));
         item("quantum_core", p -> new BladeItem(BladeItem.Kind.QUANTUM_CORE, p));
@@ -136,7 +138,7 @@ public final class ModContent {
                 output -> ITEMS.forEach((name, item) -> {
                     // Barely Pipes has the same pipe, and bundles take our parts, so only one of the two is shown.
                     boolean replaced = name.equals(PIPE) && BarelyCoreMods.isLoaded("barelypipes")
-                            || name.endsWith("_terminal") && !name.equals(TERMINAL);
+                            || name.endsWith("_terminal") && !name.equals(TERMINAL) || name.equals("infinity_drive");
                     if (!replaced) {
                         output.accept(item.get());
                     }

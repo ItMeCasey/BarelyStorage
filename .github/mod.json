@@ -2,6 +2,23 @@
   "id": "barelystorage",
   "name": "BarelyStorage",
   "curseforge": {
-    "project_id": 1786861
+    "project_id": 1786861,
+    "requires": [
+      "barely-core"
+    ],
+    "requires_by_loader": {
+      "fabric": [
+        "fabric-api"
+      ]
+    }
+  },
+  "selftest": {
+    "task": "runServer",
+    "args": [
+      "-PdevTools"
+    ],
+    "env": {
+      "BARELYSTORAGE_SELFTEST": "1"
+    }
   }
 }

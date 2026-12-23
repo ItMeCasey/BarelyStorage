@@ -1,13 +1,16 @@
 package com.itmecasey.barelystorage.script;
 
+import com.itmecasey.barelystorage.ItemKey;
 import com.itmecasey.barelystorage.ScriptEvents;
 import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The BarelyStorage global of ModJS server scripts: events, read access to a network, and a few settings and item rules.
@@ -37,6 +40,11 @@ public final class StorageApi {
         }
         StorageNetwork net = StorageNetwork.find(level, new BlockPos(x, y, z));
         return net.racks.isEmpty() ? null : new NetworkView(net);
+    }
+
+    /** An Infinity Drive as an item stack: it always holds 2,147,483,647 of one item. Give it out with a recipe, a reward or a command. */
+    public ItemStack infinityDrive(String itemId) {
+        return InfinityDriveItem.of(ItemKey.of(itemId.indexOf(':') < 0 ? "minecraft:" + itemId : itemId));
     }
 
     public List<String> settingKeys() {

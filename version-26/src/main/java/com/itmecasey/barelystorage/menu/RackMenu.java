@@ -10,6 +10,7 @@ import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.DriveSettings;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -92,7 +93,7 @@ public class RackMenu extends StorageMenu implements QueueShower {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return getContainerSlot() < values.get(limit) && (limit == BAYS ? stack.getItem() instanceof CartridgeItem : stack.getItem() instanceof BladeItem);
+            return getContainerSlot() < values.get(limit) && (limit == BAYS ? stack.getItem() instanceof CartridgeItem || stack.getItem() instanceof InfinityDriveItem : stack.getItem() instanceof BladeItem);
         }
 
         @Override

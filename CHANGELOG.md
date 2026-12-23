@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026.12.1
+
+Barely Storage was rebuilt on Barely Core, with new models, new screens and a faster network. **Make a copy of your world first.** Everything you built and stored is converted in place when its chunk loads; `barelystorage/migration.log` in the world folder lists what changed.
+
+- Barely Core is now required.
+- New builds: Fabric, and more Minecraft versions.
+- **New look:** every block, pipe part, item and screen. The screens use Barely Core's themes, including a new Monolith theme.
+- **Storage Pipe:** replaces the Rack Bus Cable. One pipe holds a bus, Interface, Stock Sensor or terminal on every side. With Barely Pipes installed, its pipes carry the network and hold these parts instead.
+- **One terminal:** craft Crafting, Pattern and Queue Modules and put them in. Old terminals keep their function. New: pins, an item card with a craft preview, pausing jobs and moving them up.
+- **Server Rack:** ten drive bays. Drives and blades are visible in the rack. Each drive has a priority and a filter.
+- **Drives** are named by size: 8K, 64K, 256K, 4M and 128M. A bigger storage core upgrades a drive with its contents.
+- **Crafting Core:** twelve blades for networks that craft a lot, and a view of what is being crafted.
+- **Drive Dock:** looks into one drive, fills it from the network or empties it.
+- **Stock Sensor:** gives redstone when an item is below, or at least, an amount.
+- **Interface:** holds patterns and keeps a stock of up to nine items. The Interface Block does the same for machines on all six sides.
+- **Assembler:** now works for an Interface it touches, on any side. Assemblers from older worlds keep working by themselves; break one to get the patterns inside it back.
+- **Etcher, Mnemite and Monoliths:** Mnemite grows on Monoliths in the world, and the Etcher turns it into chips for the network's machines. The wandering trader sells Mnemite too. Recipes changed.
+- **Fuzzy Upgrade:** a filter that ignores damage, enchantments and names.
+- **For pack makers:** an Infinity Drive that never runs out of one item, made with ModJS, KubeJS or a datapack, and a recipe type for the Etcher.
+- Buses and Interfaces can wait for redstone. Filters can name what to leave out. Export Buses go in order, in turn or at random. Storage Buses can be one way.
+- Hold sneak to see what a pattern makes.
+- Large networks use far less server time, and terminals are sent only what changed.
+
 ## 2026.11.5
 
 - Changed: the settings now use the mod loader's standard config files, `config/barelystorage-common.toml` (every number, with comments and ranges) and `config/barelystorage-client.toml` (the terminal's theme, height, sort, order and view). NeoForge also has the in-game config screen. Values reach the game when the file loads or is saved.

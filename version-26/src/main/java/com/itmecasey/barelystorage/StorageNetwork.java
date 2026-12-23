@@ -13,6 +13,7 @@ import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.NodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.machine.BusMachine;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.pipe.MachinePart;
@@ -328,6 +329,10 @@ public final class StorageNetwork implements CraftScheduler.Host {
                         Cartridge drive = r.cart(i);
                         if (drive != null) {
                             pool.add(new DriveProvider(r, i, drive, r.driveSettings(i)));
+                        }
+                        ItemKey endless = InfinityDriveItem.holds(r.drives.getItem(i));
+                        if (endless != null && Keys.exists(endless, registries())) {
+                            pool.add(new InfinityProvider(endless));
                         }
                     }
                 }

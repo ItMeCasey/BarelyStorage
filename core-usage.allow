@@ -1,0 +1,4 @@
+# Files that name a game type on purpose. Each line: <path glob> <rule id> <reason>
+version-*/src/main/java/**/menu/TerminalPackets.java network Core's own playToClient and playToServer take CustomPacketPayload records; every packet is registered and sent through Core
+version-*/src/main/java/**/menu/TerminalMenu.java network Passes those packets to Core, or to a test that reads them
+version-*/src/main/java/**/recipe/Etching.java network The recipe packet, registered and sent through Core

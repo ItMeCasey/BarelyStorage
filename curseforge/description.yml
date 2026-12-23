@@ -8,30 +8,37 @@ intro: The network has a power bill, and crafting is limited by the threads and 
 sections:
 - header: blocks
   title: The hardware
-  text: '- **Server Rack:** takes power and holds up to 8 drives and 4 blades.
+  text: '- **Server Rack:** takes power and holds ten drives and four blades, all visible in the rack.
 
-    - **Drive cartridges:** five tiers. Items stay inside the drive, so you can carry a full one.
+    - **Drives:** 8K to 128M. Items stay inside the drive, so you can carry a full one or upgrade it without emptying it.
 
-    - **CPU and RAM blades:** set how many jobs run at once and how deep a crafting chain can go.
+    - **CPU and RAM blades:** set how many jobs run at once and how deep a crafting chain can go. A Crafting Core holds twelve more.
 
-    - **Upgrade cards:** Speed, Capacity, Efficiency and Filter.'
+    - **Storage Pipe:** carries the network, with a bus, Interface, sensor or terminal on every side.
+
+    - **Drive Dock:** look into a drive, fill it or empty it.
+
+    - **Etcher:** turns Mnemite, a crystal that grows on Monoliths, into the chips everything is built with.'
 - header: features
   title: Terminals and automation
-  text: '- **Storage Terminal:** a searchable list of everything on the network.
+  text: '- **One terminal:** a searchable list of everything stored. Modules add a crafting grid, pattern making and the crafting queue.
 
-    - **Crafting Terminal:** a 3x3 grid that draws from the network first.
+    - **Interface and Assembler:** give recipes to machines or Assemblers and keep items in stock. The Interface Block serves a machine
+    on every side.
 
-    - **Pattern Terminal and Assembler:** encode recipes and have them crafted for you.
+    - **Import, Export and Storage Buses:** move items in and out, and connect chests, with filters and priorities.
 
-    - **Queue Terminal:** watch and cancel running jobs.
+    - **Stock Sensor:** redstone from how much you have.
 
-    - **Nodes and Storage Bus:** feed machines, move items in and out, and connect chests and tanks.'
+    - **Upgrades:** Speed, Capacity, Efficiency, Filter and Fuzzy.'
 - header: config
   title: Settings
   text: Power use, drive sizes, hardware and speeds are all in `config/barelystorage-common.toml`.
 - header: compat
   title: Compatibility
-  text: '- Any cable mod that carries Forge Energy
+  text: '- **Barely Pipes:** its pipes carry the network and hold the buses and terminals
+
+    - Any cable mod that carries energy
 
     - BEI, JEI and REI: recipe transfer and search sync
 
@@ -42,7 +49,9 @@ faq:
 - - Does it need to be on the server?
   - Yes, on the server and on every client.
 - - Does it need another mod?
-  - No. Everything listed under Compatibility is optional.
+  - Yes, Barely Core. Everything listed under Compatibility is optional.
+- - Can I update an existing world?
+  - Yes. Blocks, drives, patterns and settings are converted when their chunk loads. Make a copy of your world first.
 - - Can I use it in my modpack?
   - Yes.
 series: Barely

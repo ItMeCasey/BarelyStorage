@@ -73,6 +73,7 @@ final class SettingsTest {
         test.fuzzy();
         test.stockSensor();
         test.driveDock();
+        test.infinityDrive();
         SelfTest.clear(from, to);
     }
 
@@ -336,6 +337,22 @@ final class SettingsTest {
         SelfTest.verdict("a_drive_dock_fills_and_empties_a_drive", full && kept && dock.cart().used() == 0 && net().totalUsed() == all && stored(Items.SLIME_BALL) == slime,
                 "filled=" + filled + " full=" + full + " kept=" + kept + " left=" + dock.cart().used() + " all=" + all + " now=" + net().totalUsed());
         SelfTest.clear(pos, pos);
+    }
+
+    private void infinityDrive() {
+        int bay = 9;
+        ItemStack before = rack.drives.getItem(bay).copy();
+        ItemStack drive = new com.itmecasey.barelystorage.script.StorageApi().infinityDrive("cobblestone");
+        rack.drives.setItem(bay, drive);
+        long all = Integer.MAX_VALUE;
+        long base = stored(Items.COBBLESTONE) - all;
+        int got = net().extract(com.itmecasey.barelystorage.ItemKey.of("minecraft:cobblestone"), 64).getCount();
+        long afterTaking = stored(Items.COBBLESTONE);
+        boolean took = net().insert(new ItemStack(Items.COBBLESTONE, 64)).isEmpty();
+        SelfTest.verdict("an_infinity_drive_never_runs_out", base >= 0 && base < 100000 && got == 64 && afterTaking >= all && took && stored(Items.COBBLESTONE) >= all,
+                "base=" + base + " got=" + got + " after=" + afterTaking + " took=" + took);
+        rack.drives.setItem(bay, before);
+        SelfTest.verdict("an_infinity_drive_leaves_with_its_items", stored(Items.COBBLESTONE) < all, "now=" + stored(Items.COBBLESTONE));
     }
 
     private void run(DriveDockBlockEntity dock) {

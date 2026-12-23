@@ -15,6 +15,7 @@
   "item.barelystorage.pattern_module": "Pattern Module",
   "item.barelystorage.queue_module": "Queue Module",
   "block.barelystorage.assembler": "Assembler",
+  "item.barelystorage.infinity_drive": "Infinity Drive",
   "block.barelystorage.drive_dock": "Drive Dock",
   "gui.barelystorage.items": "Items",
   "gui.barelystorage.dock_0": "Fill from the network",

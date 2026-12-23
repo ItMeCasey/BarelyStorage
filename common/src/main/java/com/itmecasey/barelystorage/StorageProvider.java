@@ -18,6 +18,11 @@ public interface StorageProvider {
     /** @return how many were handed out */
     long extract(ItemKey key, long amount, boolean simulate);
 
+    /** Whether what it holds never changes, whatever is put in or taken out. */
+    default boolean endless() {
+        return false;
+    }
+
     /**
      * Looks again at contents that others can change too, and hands over by how much each kind differs from before.
      *
