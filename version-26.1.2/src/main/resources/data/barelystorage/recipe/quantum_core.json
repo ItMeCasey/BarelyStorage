@@ -4,12 +4,13 @@
   "pattern": [
     "DPD",
     "PCP",
-    "DPD"
+    "DQD"
   ],
   "key": {
     "D": "minecraft:diamond",
     "P": "minecraft:ender_pearl",
-    "C": "barelystorage:ram_blade"
+    "C": "barelystorage:ram_blade",
+    "Q": "barelystorage:quantum_chip"
   },
   "result": {
     "id": "barelystorage:quantum_core",

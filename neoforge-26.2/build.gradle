@@ -20,6 +20,7 @@ sourceSets {
         resources.srcDir '../common/src/test/resources'
     }
     main {
+        java.srcDir '../version-26/src/main/java'
         java.srcDir '../version-26.2/src/main/java'
         java.srcDir "../common/src/main/java"
         resources.srcDir '../version-26.2/src/main/resources'
@@ -60,7 +61,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     var replaceProperties = [
         minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
         neo_version_range: neo_version_range, loader_version_range: loader_version_range,
-        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, barelycore_version: barelycore_version,
         mod_authors: mod_authors, mod_description: mod_description,
     ]
     inputs.properties replaceProperties
@@ -69,6 +70,18 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     into 'build/generated/sources/modMetadata'
 }
 sourceSets.main.resources.srcDir generateModMetadata
+
+// Barely Core, required: registration, config, storage, menus, screens and widgets. From our Maven, which needs no login for it.
+repositories {
+    maven {
+        name = 'ItMeCasey Maven'
+        url = 'https://itmecasey.com/maven'
+        content { includeGroup 'com.itmecasey' }
+    }
+}
+dependencies {
+    implementation "com.itmecasey:barelycore:26.2-neoforge-${barelycore_version}"
+}
 
 // Unit tests for the shared logic (food math, comparator ranking); they need no running game.
 dependencies {
@@ -91,6 +104,7 @@ dependencies {
 // Development tools (generator self test, test energy sink, screenshot tour) live in src/dev folders and only build with
 // -PdevTools, so a normal build and the release jars never contain them.
 if (project.hasProperty('devTools')) {
+    sourceSets.main.java.srcDir '../version-26/src/dev/java'
     sourceSets.main.java.srcDir '../version-26.2/src/dev/java'
     sourceSets.main.java.srcDir 'src/dev/java'
     sourceSets.main.resources.srcDir '../version-26.2/src/dev/resources'

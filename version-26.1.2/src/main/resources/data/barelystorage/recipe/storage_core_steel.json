@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XTX",
+    "CMC",
+    "XCX"
+  ],
+  "key": {
+    "X": "minecraft:iron_block",
+    "T": "minecraft:redstone",
+    "C": "barelystorage:storage_core_iron",
+    "M": "barelystorage:memory_chip"
+  },
+  "result": {
+    "id": "barelystorage:storage_core_steel",
+    "count": 1
+  }
+}

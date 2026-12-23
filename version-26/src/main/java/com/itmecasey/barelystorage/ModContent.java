@@ -64,7 +64,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.material.PushReaction;
 
 /** Every block, item, block entity type and menu type the mod adds, registered through Barely Core. */
 public final class ModContent {
@@ -101,7 +100,7 @@ public final class ModContent {
                 .requiresCorrectToolForDrops().lightLevel(s -> 5)));
         BLOCKS.put("mnemite", BarelyCoreRegistrations.register(MODID, Registries.BLOCK, "mnemite",
                 id -> new MnemiteBlock(props(id).mapColor(MapColor.EMERALD).strength(1.0F).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().forceSolidOn()
-                        .lightLevel(s -> 2 + 2 * s.getValue(MnemiteBlock.STAGE)).pushReaction(PushReaction.POPPED))));
+                        .lightLevel(s -> 2 + 2 * s.getValue(MnemiteBlock.STAGE)).pushReaction(McVersion.POPPED))));
         block("etcher", id -> new EtcherBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()
                 .lightLevel(s -> s.getValue(EtcherBlock.ACTIVE) ? 8 : s.getValue(EtcherBlock.ONLINE) ? 4 : 0).noOcclusion()));
         for (String material : new String[] {"mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing"}) {
@@ -171,7 +170,7 @@ public final class ModContent {
 
     /** Registers everything. Called while the mod is being constructed. */
     static void init() {
-        BarelyCoreRegistrations.register(MODID, Registries.FEATURE_TYPE, "monolith", id -> MonolithFeature.CODEC);
+        MonolithFeature.register();
         // The fields above do the rest when the class loads.
     }
 

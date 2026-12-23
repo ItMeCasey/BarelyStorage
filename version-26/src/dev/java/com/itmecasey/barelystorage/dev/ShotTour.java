@@ -4,6 +4,7 @@ import com.itmecasey.barelystorage.Dev;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.client.Screens;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelycore.api.pipe.SidePartHost;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
@@ -111,7 +112,7 @@ public final class ShotTour {
     }
 
     private static void waitForMenu(Minecraft minecraft) {
-        if (minecraft.gui.overlay() != null || minecraft.level != null || minecraft.gui.screen() == null || ++idle < 20) {
+        if (DevView.loading() || minecraft.level != null || Screens.current() == null || ++idle < 20) {
             return;
         }
         pauseOnLostFocus = minecraft.options.pauseOnLostFocus;
@@ -138,7 +139,7 @@ public final class ShotTour {
     }
 
     private static void waitForWorld(Minecraft minecraft) {
-        if (minecraft.level == null || minecraft.player == null || minecraft.gui.screen() != null
+        if (minecraft.level == null || minecraft.player == null || Screens.current() != null
                 || minecraft.getSingleplayerServer() == null || ++idle < 40) {
             return;
         }
@@ -341,7 +342,7 @@ public final class ShotTour {
         shoot("machines_back", 20);
         then(2, () -> open(new BlockPos(20, y, 3)));
         then(20, () -> {
-            if (Minecraft.getInstance().gui.screen() instanceof com.itmecasey.barelystorage.client.NodeScreen screen) {
+            if (Screens.current() instanceof com.itmecasey.barelystorage.client.NodeScreen screen) {
                 screen.devOpen(1);
             }
         });
@@ -459,7 +460,7 @@ public final class ShotTour {
     /** A click as the real client sends it: through the game mode, so the packet goes to the server. */
     private static void clientClick(int slot, ContainerInput input) {
         Minecraft minecraft = Minecraft.getInstance();
-        var screen = minecraft.gui.screen();
+        var screen = Screens.current();
         if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container) {
             minecraft.gameMode.handleContainerInput(container.getMenu().containerId, slot, 0, input, minecraft.player);
         }
@@ -507,7 +508,7 @@ public final class ShotTour {
         });
         then(30, () -> logState("crafting before", Items.BREAD));
         then(10, () -> {
-            var screen = Minecraft.getInstance().gui.screen();
+            var screen = Screens.current();
             if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c && c.getMenu() instanceof TerminalMenu menu) {
                 clientClick(TerminalMenu.RESULT, ContainerInput.QUICK_MOVE);
             }
@@ -581,7 +582,7 @@ public final class ShotTour {
         then(10, () -> open(new BlockPos(5, y + 1, 0)));
         then(60, () -> {
             try {
-                Class.forName("com.itmecasey.barelystorage.neoforge.dev." + (REI ? "ReiProbe" : "JeiProbe")).getMethod("run", net.minecraft.client.gui.screens.Screen.class).invoke(null, Minecraft.getInstance().gui.screen());
+                Class.forName("com.itmecasey.barelystorage.neoforge.dev." + (REI ? "ReiProbe" : "JeiProbe")).getMethod("run", net.minecraft.client.gui.screens.Screen.class).invoke(null, Screens.current());
             } catch (ReflectiveOperationException e) {
                 LOGGER.error("BARELYSTORAGE-SHOTS jei probe failed", e);
             }
@@ -615,8 +616,8 @@ public final class ShotTour {
                 Minecraft minecraft = Minecraft.getInstance();
                 var window = minecraft.getWindow();
                 window.setGuiScale(window.calculateScale(sc, minecraft.isEnforceUnicode()));
-                if (minecraft.gui.screen() != null) {
-                    minecraft.gui.screen().resize(window.getGuiScaledWidth(), window.getGuiScaledHeight());
+                if (Screens.current() != null) {
+                    Screens.current().resize(window.getGuiScaledWidth(), window.getGuiScaledHeight());
                 }
             });
             shoot("scale_" + sc + "_pattern_terminal", 30);
@@ -696,7 +697,7 @@ public final class ShotTour {
     }
 
     private static void searchLog(String label) {
-        var screen = Minecraft.getInstance().gui.screen();
+        var screen = Screens.current();
         String terminal = screen instanceof com.itmecasey.barelystorage.client.TerminalScreen t ? t.devSearchText() : "(no terminal)";
         LOGGER.info("BARELYSTORAGE-SHOTS search {}: terminal='{}' bei='{}'", label, terminal, beiBox());
     }
@@ -705,13 +706,13 @@ public final class ShotTour {
         then(30, () -> moveTo(new Vec3(2.5, y + 1.0, -2.0), new Vec3(2.5, y + 0.5, 0.5)));
         then(10, () -> open(new BlockPos(2, y, 0)));
         then(30, () -> {
-            var screen = Minecraft.getInstance().gui.screen();
+            var screen = Screens.current();
             if (screen instanceof com.itmecasey.barelystorage.client.TerminalScreen t) {
                 LOGGER.info("BARELYSTORAGE-SHOTS search sync on={}", t.devToggleSync());
             }
         });
         then(10, () -> {
-            if (Minecraft.getInstance().gui.screen() instanceof com.itmecasey.barelystorage.client.TerminalScreen t) {
+            if (Screens.current() instanceof com.itmecasey.barelystorage.client.TerminalScreen t) {
                 t.devSetSearch("iron");
             }
         });
@@ -751,7 +752,7 @@ public final class ShotTour {
             List<?> plus = (List<?>) beiStatic("PLUS");
             List<?> dimmed = (List<?>) beiStatic("DIMMED");
             LOGGER.info("BARELYSTORAGE-SHOTS bei {}: plus buttons={} dimmed={} screen={}", label, plus.size(), dimmed.size(),
-                    Minecraft.getInstance().gui.screen() == null ? "none" : Minecraft.getInstance().gui.screen().getClass().getSimpleName());
+                    Screens.current() == null ? "none" : Screens.current().getClass().getSimpleName());
         } catch (ReflectiveOperationException e) {
             LOGGER.error("BARELYSTORAGE-SHOTS bei report failed", e);
         }
@@ -798,7 +799,7 @@ public final class ShotTour {
         }));
         shoot("bei_grid_after_click", 5);
         then(2, () -> close());
-        then(10, () -> Minecraft.getInstance().gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player())));
+        then(10, () -> Screens.open(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player())));
         then(20, ShotTour::beiOpenBread);
         then(20, () -> beiReport("inventory screen"));
         shoot("bei_plus_inventory", 5);
@@ -877,9 +878,7 @@ public final class ShotTour {
                 level.setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
             }
         }
-        var features = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.FEATURE);
-        var monolith = features.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.FEATURE, ModContent.id("monolith"))).value();
-        monolith.place(level, level.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(4), at.offset(1, 0, 3));
+        com.itmecasey.barelystorage.world.MonolithFeature.place(level, net.minecraft.util.RandomSource.create(4), at.offset(1, 0, 3));
         BlockPos living = at.offset(-2, 0, 1);
         level.setBlock(living, ModContent.block("living_monolith").defaultBlockState(), 3);
         for (Direction side : new Direction[] {Direction.UP, Direction.NORTH, Direction.EAST, Direction.WEST}) {
@@ -962,7 +961,7 @@ public final class ShotTour {
     }
 
     private static void rack(java.util.function.Consumer<com.itmecasey.barelystorage.client.RackScreen> with) {
-        if (Minecraft.getInstance().gui.screen() instanceof com.itmecasey.barelystorage.client.RackScreen screen) {
+        if (Screens.current() instanceof com.itmecasey.barelystorage.client.RackScreen screen) {
             with.accept(screen);
         } else {
             LOGGER.error("BARELYSTORAGE-SHOTS no rack is open");
@@ -970,7 +969,7 @@ public final class ShotTour {
     }
 
     private static void terminal(java.util.function.Consumer<com.itmecasey.barelystorage.client.TerminalScreen> with) {
-        if (Minecraft.getInstance().gui.screen() instanceof com.itmecasey.barelystorage.client.TerminalScreen screen) {
+        if (Screens.current() instanceof com.itmecasey.barelystorage.client.TerminalScreen screen) {
             with.accept(screen);
         } else {
             LOGGER.error("BARELYSTORAGE-SHOTS no terminal is open");
@@ -994,16 +993,16 @@ public final class ShotTour {
 
     private static void close() {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gui.screen() != null) {
-            minecraft.gui.screen().onClose();
+        if (Screens.current() != null) {
+            Screens.current().onClose();
         }
     }
 
     private static void typeIntoScreen(String text) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gui.screen() != null) {
+        if (Screens.current() != null) {
             for (char c : text.toCharArray()) {
-                minecraft.gui.screen().charTyped(new CharacterEvent(c));
+                Screens.current().charTyped(new CharacterEvent(c));
             }
         }
     }
@@ -1022,15 +1021,11 @@ public final class ShotTour {
     }
 
     static void shoot(String name, int delay) {
-        then(delay, () -> {
-            Minecraft minecraft = Minecraft.getInstance();
-            minecraft.gui.hud.getChat().clearMessages(false);
-            minecraft.gui.toastManager().clear();
-        });
+        then(delay, DevView::clearMessages);
         then(2, () -> {
             Minecraft minecraft = Minecraft.getInstance();
             LOGGER.info("BARELYSTORAGE-SHOTS {}", name);
-            Screenshot.grab(minecraft.gameDirectory, "barelystorage_" + name + ".png", minecraft.gameRenderer.mainRenderTarget(), 1,
+            Screenshot.grab(minecraft.gameDirectory, "barelystorage_" + name + ".png", DevView.frame(), 1,
                     message -> LOGGER.info("BARELYSTORAGE-SHOTS saved {}", name));
         });
     }

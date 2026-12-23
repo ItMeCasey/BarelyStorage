@@ -94,7 +94,7 @@ public class TerminalScreen extends CoreContainerScreen<TerminalMenu> {
 
     private void again() {
         view.scrolled = grid == null ? 0 : grid.scrolled();
-        minecraft.gui.setScreen(new TerminalScreen(menu, inventory, menu.tab().title(), view, rows()));
+        Screens.open(new TerminalScreen(menu, inventory, menu.tab().title(), view, rows()));
     }
 
     @Override

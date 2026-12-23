@@ -15,7 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** A bus or Interface as a block of its own, as it was before pipe parts. Old worlds have them until {@link Conversion} turns them into parts. */
-public class NodeBlock extends BaseEntityBlock implements NetNode {
+public class NodeBlock extends MachineBlock implements NetNode {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     private final MachineKind kind;
 

@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "QRQ",
-    "RPR",
-    "QRQ"
+    "XRX",
+    "RLR",
+    "XRX"
   ],
   "key": {
-    "Q": "minecraft:quartz",
+    "X": "minecraft:quartz",
     "R": "minecraft:redstone",
-    "P": "barelystorage:blank_pattern"
+    "L": "barelystorage:logic_chip"
   },
   "result": {
     "id": "barelystorage:upgrade_efficiency",

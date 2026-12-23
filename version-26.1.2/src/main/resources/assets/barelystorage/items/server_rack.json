@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "barelystorage:block/server_rack_off"
+    "model": "barelystorage:block/server_rack_on"
   }
 }

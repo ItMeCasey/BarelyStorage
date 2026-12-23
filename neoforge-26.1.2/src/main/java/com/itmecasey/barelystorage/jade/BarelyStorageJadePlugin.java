@@ -1,12 +1,17 @@
 package com.itmecasey.barelystorage.jade;
 
+import com.itmecasey.barelycore.api.pipe.SidePartHost;
+import com.itmecasey.barelystorage.block.NodeBlockEntity;
+import com.itmecasey.barelystorage.machine.BusMachine;
+import com.itmecasey.barelystorage.machine.ImportMachine;
+import com.itmecasey.barelystorage.machine.InterfaceMachine;
+import com.itmecasey.barelystorage.machine.Machine;
+import com.itmecasey.barelystorage.pipe.MachinePart;
+import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
 import com.itmecasey.barelystorage.Hardware;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
-import com.itmecasey.barelystorage.block.ImportNodeBlockEntity;
-import com.itmecasey.barelystorage.block.InterfaceNodeBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
-import com.itmecasey.barelystorage.block.StorageBusBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -53,26 +58,19 @@ public class BarelyStorageJadePlugin implements IWailaPlugin {
                     if (net.leader() == rack && !rack.scheduler().lastError().isEmpty()) {
                         data.putString("error", rack.scheduler().lastError());
                     }
-                } else if (entity instanceof StorageBusBlockEntity bus) {
-                    data.putString("kind", "bus");
-                    data.putString("priority", bus.priority().label());
-                } else if (entity instanceof InterfaceNodeBlockEntity node) {
-                    data.putString("kind", "interface");
-                    int items = 0;
-                    for (int i = 0; i < node.buffer.getContainerSize(); i++) {
-                        items += node.buffer.getItem(i).getCount();
+                } else if (entity instanceof NodeBlockEntity node) {
+                    machine(data, node.machine());
+                } else if (entity instanceof SidePartHost pipe) {
+                    if (pipe.parts().at(accessor.getHitResult().getLocation()) instanceof MachinePart part) {
+                        machine(data, part.machine());
                     }
-                    data.putInt("items", items);
-                } else if (entity instanceof ImportNodeBlockEntity) {
-                    data.putString("kind", "import");
-                    data.putBoolean("online", StorageNetwork.find(accessor.getLevel(), accessor.getPosition()).online());
                 } else if (entity instanceof AssemblerBlockEntity asm) {
                     data.putString("kind", "assembler");
                     data.putBoolean("busy", asm.busy());
                     data.putInt("ticks", asm.ticksLeft());
                     int patterns = 0;
-                    for (int i = 0; i < asm.patterns.getContainerSize(); i++) {
-                        if (!asm.patterns.getItem(i).isEmpty()) {
+                    for (int i = 0; i < asm.machine().patterns.getContainerSize(); i++) {
+                        if (!asm.machine().patterns.getItem(i).isEmpty()) {
                             patterns++;
                         }
                     }
@@ -86,10 +84,22 @@ public class BarelyStorageJadePlugin implements IWailaPlugin {
             }
         };
         registration.registerBlockDataProvider(provider, RackBlockEntity.class);
-        registration.registerBlockDataProvider(provider, StorageBusBlockEntity.class);
-        registration.registerBlockDataProvider(provider, InterfaceNodeBlockEntity.class);
-        registration.registerBlockDataProvider(provider, ImportNodeBlockEntity.class);
+        registration.registerBlockDataProvider(provider, NodeBlockEntity.class);
+        registration.registerBlockDataProvider(provider, StoragePipeBlockEntity.class);
         registration.registerBlockDataProvider(provider, AssemblerBlockEntity.class);
+    }
+
+    private static void machine(CompoundTag data, Machine machine) {
+        if (machine instanceof BusMachine bus) {
+            data.putString("kind", "bus");
+            data.putString("priority", Integer.toString(bus.priority()));
+        } else if (machine instanceof InterfaceMachine feeder) {
+            data.putString("kind", "interface");
+            data.putInt("items", feeder.waiting());
+        } else if (machine instanceof ImportMachine bus) {
+            data.putString("kind", "import");
+            data.putBoolean("online", StorageNetwork.find(bus.site().level(), bus.site().pos()).online());
+        }
     }
 
     @Override

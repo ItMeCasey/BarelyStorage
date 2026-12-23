@@ -16,6 +16,7 @@ import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.menu.EtcherMenu;
 import com.itmecasey.barelystorage.recipe.Etching;
+import com.itmecasey.barelystorage.world.MonolithFeature;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,7 +86,6 @@ final class MnemiteTest {
 
     /** Places the feature the way a new chunk does, on grass and on planks. */
     private void world() {
-        var feature = level.registryAccess().lookupOrThrow(Registries.FEATURE).getOrThrow(ResourceKey.create(Registries.FEATURE, ModContent.id("monolith"))).value();
         int[] found = new int[3];
         for (Block ground : new Block[] {Blocks.OAK_PLANKS, Blocks.GRASS_BLOCK}) {
             for (int x = -3; x <= 3; x++) {
@@ -94,7 +93,7 @@ final class MnemiteTest {
                     level.setBlock(at.offset(x, -1, z), ground.defaultBlockState(), 2);
                 }
             }
-            boolean placed = feature.place(level, level.getChunkSource().getGenerator(), level.getRandom(), at);
+            boolean placed = MonolithFeature.place(level, level.getRandom(), at);
             if (ground == Blocks.OAK_PLANKS) {
                 SelfTest.verdict("no_monolith_on_a_roof", !placed, "");
                 continue;

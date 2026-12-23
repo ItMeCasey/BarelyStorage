@@ -1,0 +1,12 @@
+{
+  "type": "barelystorage:drive_upgrade",
+  "category": "misc",
+  "ingredients": [
+    "barelystorage:cartridge_steel",
+    "barelystorage:storage_core_gold"
+  ],
+  "result": {
+    "id": "barelystorage:cartridge_gold",
+    "count": 1
+  }
+}

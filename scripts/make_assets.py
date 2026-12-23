@@ -12,7 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MOD = "barelystorage"
 COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
 ASSETS = os.path.join(COMMON, "assets", MOD)
-VERSIONS = {"26.3": "new"}  # 26.1.2 and 26.2 ("old") come back when the rebuild is carried to them
+VERSIONS = {"26.1.2": "old", "26.2": "old", "26.3": "new"}
 
 
 def write(path, data):
@@ -210,17 +210,23 @@ def data(version, style):
         write(os.path.join(base, "recipe", name + ".json"), r)
     for b in BLOCKS:
         write(os.path.join(base, "loot_table", "blocks", b + ".json"), loot(b, style))
-    world(base)
+    world(base, style)
 
 
-def world(base):
-    """Monoliths in the world, the crystals of a full cluster, and the wandering trader's offer (the 26.3 formats)."""
-    grown = {"type": "minecraft:match_block", "blocks": f"{MOD}:mnemite", "state": {"stage": "2"}}
-    write(os.path.join(base, "loot_table", "blocks", "mnemite.json"), {"type": "minecraft:block", "pools": [{"rolls": 1, "condition": grown, "entries": [{
-        "type": "minecraft:item", "name": f"{MOD}:mnemite_crystal", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 3}},
-                                                                                {"type": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
-                                                                                {"type": "minecraft:explosion_decay"}]}]}], "random_sequence": f"{MOD}:blocks/mnemite"})
-    write(os.path.join(base, "worldgen", "feature", "monolith.json"), {"type": f"{MOD}:monolith"})
+def world(base, style):
+    """Monoliths in the world, the crystals of a full cluster, and the wandering trader's offer."""
+    count, bonus, decay = {"count": {"type": "minecraft:uniform", "min": 2, "max": 3}}, {"enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}, {}
+    changes = (("set_count", count), ("apply_bonus", bonus), ("explosion_decay", decay))
+    crystal = {"type": "minecraft:item", "name": f"{MOD}:mnemite_crystal"}
+    if style == "old":
+        pool = {"rolls": 1, "bonus_rolls": 0, "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:mnemite", "properties": {"stage": "2"}}],
+                "entries": [{**crystal, "functions": [{"function": f"minecraft:{name}", **values} for name, values in changes]}]}
+        write(os.path.join(base, "worldgen", "configured_feature", "monolith.json"), {"type": f"{MOD}:monolith", "config": {}})
+    else:
+        pool = {"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": f"{MOD}:mnemite", "state": {"stage": "2"}},
+                "entries": [{**crystal, "modifier": [{"type": f"minecraft:{name}", **values} for name, values in changes]}]}
+        write(os.path.join(base, "worldgen", "feature", "monolith.json"), {"type": f"{MOD}:monolith"})
+    write(os.path.join(base, "loot_table", "blocks", "mnemite.json"), {"type": "minecraft:block", "pools": [pool], "random_sequence": f"{MOD}:blocks/mnemite"})
     write(os.path.join(base, "worldgen", "placed_feature", "monolith.json"), {"feature": f"{MOD}:monolith", "placement": [
         {"type": "minecraft:rarity_filter", "chance": 40}, {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
     for loader in ("neoforge", "forge"):

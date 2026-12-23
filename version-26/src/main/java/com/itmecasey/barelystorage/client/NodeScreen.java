@@ -244,7 +244,7 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
         if (menu.rows() != rows) {
             NodeScreen next = new NodeScreen(menu, inventory, title);
             next.picked = picked;
-            minecraft.gui.setScreen(next);
+            Screens.open(next);
         } else if (menu.mode() != mode) {
             rebuildWidgets();
         }
