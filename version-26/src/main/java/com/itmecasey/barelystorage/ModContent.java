@@ -4,6 +4,8 @@ import com.itmecasey.barelystorage.block.AssemblerBlock;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.block.CraftingCoreBlock;
 import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
+import com.itmecasey.barelystorage.block.DriveDockBlock;
+import com.itmecasey.barelystorage.block.DriveDockBlockEntity;
 import com.itmecasey.barelystorage.block.EtcherBlock;
 import com.itmecasey.barelystorage.block.EtcherBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlock;
@@ -23,6 +25,7 @@ import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.item.UpgradeItem;
 import com.itmecasey.barelystorage.machine.MachineKind;
 import com.itmecasey.barelystorage.menu.CraftingCoreMenu;
+import com.itmecasey.barelystorage.menu.DriveDockMenu;
 import com.itmecasey.barelystorage.menu.EtcherMenu;
 import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.RackMenu;
@@ -101,6 +104,8 @@ public final class ModContent {
         block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
         block("crafting_core", id -> new CraftingCoreBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
                 .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(CraftingCoreBlock.ONLINE) ? 6 : 0).noOcclusion()));
+        block("drive_dock", id -> new DriveDockBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
+                .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(DriveDockBlock.ONLINE) ? 6 : 0).noOcclusion()));
         block("monolith", id -> new Block(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE).requiresCorrectToolForDrops()));
         block("living_monolith", id -> new LivingMonolithBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE)
                 .requiresCorrectToolForDrops().lightLevel(s -> 5)));
@@ -144,7 +149,9 @@ public final class ModContent {
 
     static {
         for (MachineKind kind : MachineKind.values()) {
-            OLD_NODES.put(kind, blockEntity(kind.id(), (pos, state) -> new NodeBlockEntity(kind, pos, state)));
+            if (kind.wasBlock()) {
+                OLD_NODES.put(kind, blockEntity(kind.id(), (pos, state) -> new NodeBlockEntity(kind, pos, state)));
+            }
         }
     }
 
@@ -171,6 +178,9 @@ public final class ModContent {
     public static final Supplier<MenuType<NodeMenu>> ASSEMBLER_MENU = nodeMenu("assembler", NodeMenu.Layout.ASSEMBLER);
     public static final Supplier<MenuType<NodeMenu>> BUS_MENU = nodeMenu("storage_bus", NodeMenu.Layout.BUS);
     public static final Supplier<MenuType<NodeMenu>> IMPORT_MENU = nodeMenu("import_node", NodeMenu.Layout.IMPORT);
+    public static final Supplier<MenuType<NodeMenu>> SENSOR_MENU = nodeMenu("stock_sensor", NodeMenu.Layout.SENSOR);
+    public static final Supplier<BlockEntityType<DriveDockBlockEntity>> DRIVE_DOCK = blockEntity("drive_dock", DriveDockBlockEntity::new);
+    public static final Supplier<MenuType<DriveDockMenu>> DRIVE_DOCK_MENU = menu("drive_dock", DriveDockMenu::new);
     public static final Supplier<MenuType<NodeMenu>> EXPORT_MENU = nodeMenu("export_node", NodeMenu.Layout.EXPORT);
 
     private ModContent() {
@@ -188,8 +198,10 @@ public final class ModContent {
 
     /** A bus or Interface: the pipe part and its item, and the block it was in older versions. */
     private static void node(MachineKind kind) {
-        BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
-                id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(Game.METAL).noOcclusion())));
+        if (kind.wasBlock()) {
+            BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
+                    id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(Game.METAL).noOcclusion())));
+        }
         part(kind.id(), () -> new MachinePart(kind));
     }
 

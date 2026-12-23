@@ -25,14 +25,16 @@ def write(path, data):
             f.write("\n")
 
 
-BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block", "monolith", "living_monolith", "etcher", "crafting_core"]
+BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block", "monolith", "living_monolith", "etcher", "crafting_core", "drive_dock", "stock_sensor"]
+# A pipe part that never was a block of its own.
+NEW_PARTS = {"stock_sensor"}
 MODULES = ["crafting_module", "pattern_module", "queue_module"]
-ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
+ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "upgrade_fuzzy", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
          "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES,
          "mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing", *(f"storage_core_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum"))]
 # Each pipe part: its item, model, the turn that shows its face in a slot, and its size there.
 PARTS = {"storage_bus": ("storage_bus", [90, 0, 0], 1.1), "interface_node": ("interface", [90, 0, 0], 1.1), "import_node": ("import_bus", [90, 0, 0], 1.3),
-         "export_node": ("export_bus", [90, 0, 0], 1.3), "storage_terminal": ("terminal_items", [0, 180, 0], 1.08), "crafting_terminal": ("terminal_craft", [0, 180, 0], 1.08),
+         "export_node": ("export_bus", [90, 0, 0], 1.3), "stock_sensor": ("stock_sensor", [90, 0, 0], 1.3), "storage_terminal": ("terminal_items", [0, 180, 0], 1.08), "crafting_terminal": ("terminal_craft", [0, 180, 0], 1.08),
          "queue_terminal": ("terminal_queue", [0, 180, 0], 1.08), "pattern_terminal": ("terminal_pattern", [0, 180, 0], 1.08)}
 PIPE_DISPLAY = {"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}, "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]}, "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]}, "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]}, "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]}}
 
@@ -46,6 +48,7 @@ def blockstates():
     # These draw themselves from their contents (LookBlockEntity); the file only has to be there for every state.
     write(os.path.join(bs, "server_rack.json"), {"variants": {"": {"model": model_ref("server_rack_off")}}})
     write(os.path.join(bs, "crafting_core.json"), {"variants": {"": {"model": model_ref("crafting_core_off")}}})
+    write(os.path.join(bs, "drive_dock.json"), {"variants": {"": {"model": model_ref("drive_dock_off")}}})
     write(os.path.join(bs, "assembler.json"), {"variants": {"": {"model": model_ref("assembler_off")}}})
     write(os.path.join(bs, "interface_block.json"), {"variants": {"": {"model": model_ref("interface_block_off")}}})
     write(os.path.join(bs, "rack_bus_cable.json"), {"variants": {"": {"model": model_ref("storage_pipe")}}})
@@ -60,6 +63,8 @@ def blockstates():
     # Blocks of older versions, until their chunk turns them into a pipe with a part.
     turns = {"down": {}, "up": {"x": 180}, "north": {"x": 270}, "east": {"x": 270, "y": 90}, "south": {"x": 270, "y": 180}, "west": {"x": 270, "y": 270}}
     for block, (part, *_) in PARTS.items():
+        if block in NEW_PARTS:
+            continue
         sides = ("north", "east", "south", "west") if block.endswith("_terminal") else turns
         write(os.path.join(bs, block + ".json"), {"variants": {f"facing={side}": {"model": model_ref("part/" + part), **turns[side]} for side in sides}})
 
@@ -67,11 +72,12 @@ def blockstates():
 def machine_models():
     """The approved models of the machines, from art/models."""
     art = os.path.join(ROOT, "art", "models", "out", "assets", MOD, "models", "block")
-    names = [f"{b}_{s}" for b in ("server_rack", "assembler", "interface_block", "crafting_core") for s in ("on", "off")] + ["assembler/port"]
+    names = [f"{b}_{s}" for b in ("server_rack", "assembler", "interface_block", "crafting_core", "drive_dock") for s in ("on", "off")] + ["assembler/port"]
     names += ["monolith", "mnemite_1", "mnemite_2", "mnemite_3", "etcher_on", "etcher_off", "etcher_working"]
     names += [f"rack/drive_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")] + [f"rack/light_{n}" for n in ("ok", "types", "full", "off")]
     names += [f"rack/blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
     names += [f"rack/core_blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
+    names += [f"rack/dock_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")]
     for name in names:
         write(os.path.join(ASSETS, "models", "block", name + ".json"), json.load(open(os.path.join(art, name + ".json"), encoding="utf-8")))
     write(os.path.join(ASSETS, "models", "block", "living_monolith.json"), json.load(open(os.path.join(art, "monolith_vein.json"), encoding="utf-8")))
@@ -106,7 +112,7 @@ def item_defs(version):
         model = f"{MOD}:block/{b}"
         if b == "server_rack":
             model = f"{MOD}:block/server_rack_on"
-        elif b in ("assembler", "interface_block", "crafting_core"):
+        elif b in ("assembler", "interface_block", "crafting_core", "drive_dock"):
             model = f"{MOD}:block/{b}_on"
         elif b in ("rack_bus_cable", "etcher") or b in PARTS:
             model = f"{MOD}:item/{b}"
@@ -211,6 +217,8 @@ def data(version, style):
     for name, r in recipes().items():
         write(os.path.join(base, "recipe", name + ".json"), r)
     for b in BLOCKS:
+        if b in NEW_PARTS:
+            continue
         write(os.path.join(base, "loot_table", "blocks", b + ".json"), loot(b, style))
     world(base)
 
@@ -236,7 +244,7 @@ def world(base):
 
 def tags():
     write(os.path.join(COMMON, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-          {"replace": False, "values": [f"{MOD}:{b}" for b in [*BLOCKS, "mnemite"]]})
+          {"replace": False, "values": [f"{MOD}:{b}" for b in [*BLOCKS, "mnemite"] if b not in NEW_PARTS]})
     write(os.path.join(COMMON, "data", MOD, "tags", "block", "monolith_ground.json"), {"replace": False, "values": [
         "#minecraft:dirt", "#minecraft:sand", "#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:gravel", "minecraft:sandstone",
         "minecraft:red_sandstone", "minecraft:snow_block", "minecraft:grass_block", "minecraft:podzol", "minecraft:mycelium"]})
@@ -261,6 +269,14 @@ LANG = {
     "item.barelystorage.pattern_module": "Pattern Module",
     "item.barelystorage.queue_module": "Queue Module",
     "block.barelystorage.assembler": "Assembler",
+    "block.barelystorage.drive_dock": "Drive Dock",
+    "gui.barelystorage.items": "Items",
+    "gui.barelystorage.dock_0": "Fill from the network",
+    "gui.barelystorage.dock_1": "Stop",
+    "gui.barelystorage.dock_2": "Empty into the network",
+    "block.barelystorage.stock_sensor": "Stock Sensor",
+    "gui.barelystorage.sensor_0": "Below",
+    "gui.barelystorage.sensor_1": "At least",
     "block.barelystorage.crafting_core": "Crafting Core",
     "gui.barelystorage.depth": "Depth",
     "gui.barelystorage.any": "Any",
@@ -288,6 +304,7 @@ LANG = {
     "item.barelystorage.upgrade_capacity": "Capacity Upgrade",
     "item.barelystorage.upgrade_efficiency": "Efficiency Upgrade",
     "item.barelystorage.upgrade_filter": "Filter Upgrade",
+    "item.barelystorage.upgrade_fuzzy": "Fuzzy Upgrade",
     "gui.barelystorage.priority": "Priority",
     "item.barelystorage.drive": "%s Drive",
     "item.barelystorage.cartridge_iron": "8K Drive",

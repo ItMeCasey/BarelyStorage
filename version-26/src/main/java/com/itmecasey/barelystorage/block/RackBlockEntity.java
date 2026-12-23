@@ -35,7 +35,7 @@ public class RackBlockEntity extends LookBlockEntity {
     public static final int BLADES = 4;
     private static final int FORMAT = 2;
 
-    public final Drives drives = new Drives(this);
+    public final Drives drives = new Drives(DRIVES, this::onDrivesChanged);
     public final SimpleContainer blades = new SimpleContainer(BLADES) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
@@ -357,19 +357,22 @@ public class RackBlockEntity extends LookBlockEntity {
 
     /** The drive bays: a container whose cartridge stacks stay in step with the cartridges the network works on. */
     public static final class Drives extends SimpleContainer {
-        private final RackBlockEntity be;
-        final Cartridge[] carts = new Cartridge[DRIVES];
-        final boolean[] dirty = new boolean[DRIVES];
-        private final ItemStack[] seen = new ItemStack[DRIVES];
+        private final Runnable changed;
+        final Cartridge[] carts;
+        final boolean[] dirty;
+        private final ItemStack[] seen;
 
-        Drives(RackBlockEntity be) {
-            super(DRIVES);
-            this.be = be;
+        Drives(int size, Runnable changed) {
+            super(size);
+            this.changed = changed;
+            carts = new Cartridge[size];
+            dirty = new boolean[size];
+            seen = new ItemStack[size];
             Arrays.fill(seen, ItemStack.EMPTY);
         }
 
         void rebuild() {
-            for (int i = 0; i < DRIVES; i++) {
+            for (int i = 0; i < carts.length; i++) {
                 ItemStack s = super.getItem(i);
                 if (s.isEmpty()) {
                     carts[i] = null;
@@ -391,7 +394,7 @@ public class RackBlockEntity extends LookBlockEntity {
         }
 
         void flushAll() {
-            for (int i = 0; i < DRIVES; i++) {
+            for (int i = 0; i < carts.length; i++) {
                 flush(i);
             }
         }
@@ -423,7 +426,7 @@ public class RackBlockEntity extends LookBlockEntity {
         public void setChanged() {
             rebuild();
             super.setChanged();
-            be.onDrivesChanged();
+            changed.run();
         }
     }
 }

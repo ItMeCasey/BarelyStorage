@@ -43,7 +43,7 @@ public class ExportMachine extends Machine {
             return;
         }
         List<ItemKey> wanted = new ArrayList<>();
-        if (denies()) {
+        if (denies() || fuzzy()) {
             net.pool().view().keySet().stream().filter(key -> passes(key, level.registryAccess())).forEach(wanted::add);
         } else {
             wanted.addAll(filterKeys(level.registryAccess()));
