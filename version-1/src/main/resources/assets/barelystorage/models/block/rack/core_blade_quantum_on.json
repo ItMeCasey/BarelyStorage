@@ -134,10 +134,6 @@
       "neoforge_data": {
         "block_light": 15,
         "sky_light": 15
-      },
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15
       }
     },
     {
@@ -258,10 +254,6 @@
         }
       },
       "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
-      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }

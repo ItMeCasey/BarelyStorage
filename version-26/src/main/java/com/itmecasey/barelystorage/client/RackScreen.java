@@ -125,13 +125,14 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
     @Override
     protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
         super.drawBackground(canvas, mouseX, mouseY, partialTick);
+        // Before the empty slots: what follows them is a layer up, and would cover the contents of this panel.
+        if (queue || picked >= 0) {
+            Panels.panel(canvas, leftPos + SIDE, topPos, SIDE_WIDTH, sideHeight());
+        }
         Looks.empty(canvas, menu, 0, RackBlockEntity.DRIVES, new ItemStack(ModContent.item("cartridge_iron")), leftPos, topPos);
         Looks.empty(canvas, menu, RackBlockEntity.DRIVES, RackBlockEntity.DRIVES + RackBlockEntity.BLADES, new ItemStack(ModContent.item("basic_core")), leftPos, topPos);
         if (picked >= 0) {
             canvas.outline(leftPos + RackMenu.driveX(picked), topPos + RackMenu.driveY(picked), 18, 18, canvas.color(Color.ACCENT));
-        }
-        if (queue || picked >= 0) {
-            Panels.panel(canvas, leftPos + SIDE, topPos, SIDE_WIDTH, sideHeight());
         }
     }
 
