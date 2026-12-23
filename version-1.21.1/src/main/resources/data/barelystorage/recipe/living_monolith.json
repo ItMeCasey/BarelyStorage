@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " O ",
+    "OCO",
+    " O "
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "C": {
+      "item": "barelystorage:mnemite_crystal"
+    }
+  },
+  "result": {
+    "id": "barelystorage:living_monolith",
+    "count": 1
+  }
+}

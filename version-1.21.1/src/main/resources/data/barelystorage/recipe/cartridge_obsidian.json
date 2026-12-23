@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "barelystorage:drive_housing"
+    },
+    {
+      "item": "barelystorage:storage_core_obsidian"
+    }
+  ],
+  "result": {
+    "id": "barelystorage:cartridge_obsidian",
+    "count": 1
+  }
+}

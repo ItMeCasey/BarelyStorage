@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XTX",
+    "CMC",
+    "XCX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:diamond_block"
+    },
+    "T": {
+      "item": "minecraft:ender_eye"
+    },
+    "C": {
+      "item": "barelystorage:storage_core_obsidian"
+    },
+    "M": {
+      "item": "barelystorage:quantum_chip"
+    }
+  },
+  "result": {
+    "id": "barelystorage:storage_core_quantum",
+    "count": 1
+  }
+}

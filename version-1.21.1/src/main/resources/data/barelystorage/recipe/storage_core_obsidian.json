@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XTX",
+    "CMC",
+    "XCX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:obsidian"
+    },
+    "T": {
+      "item": "minecraft:gold_block"
+    },
+    "C": {
+      "item": "barelystorage:storage_core_gold"
+    },
+    "M": {
+      "item": "barelystorage:memory_chip"
+    }
+  },
+  "result": {
+    "id": "barelystorage:storage_core_obsidian",
+    "count": 1
+  }
+}

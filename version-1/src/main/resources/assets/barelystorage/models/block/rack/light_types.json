@@ -1,0 +1,85 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "a": "barelystorage:block/monolith",
+    "particle": "barelystorage:block/monolith"
+  },
+  "elements": [
+    {
+      "from": [
+        13.15,
+        13.13,
+        0.92
+      ],
+      "to": [
+        13.5,
+        13.63,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.1562,
+            15.25,
+            3.1875,
+            15.3125
+          ],
+          "texture": "#a"
+        },
+        "south": {
+          "uv": [
+            3.1562,
+            15.25,
+            3.1875,
+            15.3125
+          ],
+          "texture": "#a"
+        },
+        "east": {
+          "uv": [
+            3.1562,
+            15.25,
+            3.1875,
+            15.3125
+          ],
+          "texture": "#a"
+        },
+        "west": {
+          "uv": [
+            3.1562,
+            15.25,
+            3.1875,
+            15.3125
+          ],
+          "texture": "#a"
+        },
+        "up": {
+          "uv": [
+            2.125,
+            15.5625,
+            2.1562,
+            15.5938
+          ],
+          "texture": "#a"
+        },
+        "down": {
+          "uv": [
+            2.125,
+            15.5625,
+            2.1562,
+            15.5938
+          ],
+          "texture": "#a"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

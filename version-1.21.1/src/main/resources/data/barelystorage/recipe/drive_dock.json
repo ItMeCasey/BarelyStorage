@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "CHC",
+    "ILI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "H": {
+      "item": "barelystorage:drive_housing"
+    },
+    "L": {
+      "item": "barelystorage:logic_chip"
+    }
+  },
+  "result": {
+    "id": "barelystorage:drive_dock",
+    "count": 1
+  }
+}

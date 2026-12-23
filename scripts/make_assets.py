@@ -13,6 +13,9 @@ MOD = "barelystorage"
 COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
 ASSETS = os.path.join(COMMON, "assets", MOD)
 VERSIONS = {"26.3": "new", "26.4": "new"}  # 26.1.2 and 26.2 ("old") come back when the rebuild is carried to them
+# What Minecraft 1.x needs differently. Its models and item models go to version-1, which every 1.x build uses.
+VERSIONS_1 = ["1.21.1"]
+SHARED_1 = os.path.join(ROOT, "version-1", "src", "main", "resources", "assets", MOD)
 
 
 def write(path, data):
@@ -107,19 +110,42 @@ def pipe_and_parts():
             "firstperson_righthand": {"rotation": turn, "translation": [1, 3, 0], "scale": [.4] * 3}}})
 
 
+def item_model(b):
+    """The model an item that is a block or a pipe part is drawn with."""
+    if b in ("server_rack", "assembler", "interface_block", "crafting_core", "drive_dock"):
+        return f"{MOD}:block/{b}_on"
+    if b in ("rack_bus_cable", "etcher") or b in PARTS:
+        return f"{MOD}:item/{b}"
+    return f"{MOD}:block/{b}"
+
+
 def item_defs(version):
     base = os.path.join(ROOT, f"version-{version}", "src", "main", "resources", "assets", MOD, "items")
     for b in BLOCKS:
-        model = f"{MOD}:block/{b}"
-        if b == "server_rack":
-            model = f"{MOD}:block/server_rack_on"
-        elif b in ("assembler", "interface_block", "crafting_core", "drive_dock"):
-            model = f"{MOD}:block/{b}_on"
-        elif b in ("rack_bus_cable", "etcher") or b in PARTS:
-            model = f"{MOD}:item/{b}"
-        write(os.path.join(base, b + ".json"), {"model": {"type": "minecraft:model", "model": model}})
+        write(os.path.join(base, b + ".json"), {"model": {"type": "minecraft:model", "model": item_model(b)}})
     for i in ITEMS:
         write(os.path.join(base, i + ".json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:item/{i}"}})
+
+
+def models_1():
+    """Minecraft 1.x: items without a definition file, and glowing elements the way NeoForge and Forge write them."""
+    shutil.rmtree(SHARED_1, ignore_errors=True)
+    for b in BLOCKS:
+        if not item_model(b).startswith(f"{MOD}:item/"):
+            write(os.path.join(SHARED_1, "models", "item", b + ".json"), {"parent": item_model(b)})
+    blocks = os.path.join(ASSETS, "models", "block")
+    for folder, _, files in os.walk(blocks):
+        for name in files:
+            model = json.load(open(os.path.join(folder, name), encoding="utf-8"))
+            glowing = [e for e in model.get("elements", []) if "light_emission" in e]
+            for e in glowing:
+                e.pop("light_emission")
+                e["neoforge_data"] = e["forge_data"] = {"block_light": 15, "sky_light": 15}
+            for e in model.get("elements", []):
+                turn = e.get("rotation")
+                assert not turn or turn.get("angle") in (-45, -22.5, 0, 22.5, 45) and turn.get("axis") in ("x", "y", "z"), f"{name}: 1.x cannot turn {turn}"
+            if glowing:
+                write(os.path.join(SHARED_1, "models", "block", os.path.relpath(folder, blocks), name), model)
 
 
 def item_models():
@@ -202,6 +228,39 @@ def recipes():
     return out
 
 
+def recipe_1(recipe):
+    """A recipe the way 1.21.1 reads it: every ingredient is an object."""
+    def one(name):
+        return {"tag": name[1:]} if name[0] == "#" else {"item": name}
+    out = dict(recipe)
+    if "key" in out:
+        out["key"] = {c: one(i) for c, i in out["key"].items()}
+    if "ingredients" in out:
+        out["ingredients"] = [one(i) for i in out["ingredients"]]
+    return out
+
+
+def data_1(version):
+    """Recipes, loot and world generation for 1.21.1. Old blocks were never there, so only blocks that can be placed have loot."""
+    base = os.path.join(ROOT, f"version-{version}", "src", "main", "resources", "data", MOD)
+    shutil.rmtree(base, ignore_errors=True)
+    for name, r in recipes().items():
+        write(os.path.join(base, "recipe", name + ".json"), recipe_1(r))
+    placed = [b for b in BLOCKS if b not in PARTS]
+    for b in placed:
+        write(os.path.join(base, "loot_table", "blocks", b + ".json"), loot(b, "old"))
+    write(os.path.join(base, "loot_table", "blocks", "mnemite.json"), {"type": "minecraft:block", "pools": [{
+        "rolls": 1, "bonus_rolls": 0, "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:mnemite", "properties": {"stage": "2"}}],
+        "entries": [{"type": "minecraft:item", "name": f"{MOD}:mnemite_crystal", "functions": [
+            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 3}},
+            {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
+            {"function": "minecraft:explosion_decay"}]}]}], "random_sequence": f"{MOD}:blocks/mnemite"})
+    write(os.path.join(base, "worldgen", "configured_feature", "monolith.json"), {"type": f"{MOD}:monolith", "config": {}})
+    placed_monolith(base)
+    write(os.path.join(os.path.dirname(base), "minecraft", "tags", "block", "mineable", "pickaxe.json"),
+          {"replace": False, "values": [f"{MOD}:{b}" for b in [*placed, "mnemite"]]})
+
+
 def loot(block, style):
     if style == "old":
         pool = {"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{block}"}],
@@ -232,15 +291,20 @@ def world(base):
                                                                                 {"type": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
                                                                                 {"type": "minecraft:explosion_decay"}]}]}], "random_sequence": f"{MOD}:blocks/mnemite"})
     write(os.path.join(base, "worldgen", "feature", "monolith.json"), {"type": f"{MOD}:monolith"})
+    placed_monolith(base)
+    write(os.path.join(base, "villager_trade", "wandering_trader", "emerald_mnemite_crystal.json"),
+          {"gives": {"id": f"{MOD}:mnemite_crystal", "count": 2}, "max_uses": 6, "reputation_discount": 0.05, "wants": {"id": "minecraft:emerald", "count": 3}})
+    write(os.path.join(os.path.dirname(base), "minecraft", "tags", "villager_trade", "wandering_trader", "common.json"),
+          {"values": [f"{MOD}:wandering_trader/emerald_mnemite_crystal"]})
+
+
+def placed_monolith(base):
+    """Where Monoliths stand, for every version."""
     write(os.path.join(base, "worldgen", "placed_feature", "monolith.json"), {"feature": f"{MOD}:monolith", "placement": [
         {"type": "minecraft:rarity_filter", "chance": 40}, {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
     for loader in ("neoforge", "forge"):
         write(os.path.join(base, loader, "biome_modifier", "monolith.json"), {"type": f"{loader}:add_features", "biomes": "#minecraft:is_overworld",
                                                                             "features": f"{MOD}:monolith", "step": "underground_ores"})
-    write(os.path.join(base, "villager_trade", "wandering_trader", "emerald_mnemite_crystal.json"),
-          {"gives": {"id": f"{MOD}:mnemite_crystal", "count": 2}, "max_uses": 6, "reputation_discount": 0.05, "wants": {"id": "minecraft:emerald", "count": 3}})
-    write(os.path.join(os.path.dirname(base), "minecraft", "tags", "villager_trade", "wandering_trader", "common.json"),
-          {"values": [f"{MOD}:wandering_trader/emerald_mnemite_crystal"]})
 
 
 def tags():
@@ -443,6 +507,9 @@ def main():
     for v, style in VERSIONS.items():
         item_defs(v)
         data(v, style)
+    models_1()
+    for v in VERSIONS_1:
+        data_1(v)
     print(f"wrote {len(ITEMS)} icons, {len(LANG)} lang keys")
 
 
