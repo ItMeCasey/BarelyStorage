@@ -1,0 +1,12 @@
+{
+  "type": "barelystorage:etching",
+  "ingredients": [
+    "barelystorage:mnemite_crystal"
+  ],
+  "result": {
+    "id": "barelystorage:mnemite_dust",
+    "count": 2
+  },
+  "energy": 800,
+  "time": 40
+}

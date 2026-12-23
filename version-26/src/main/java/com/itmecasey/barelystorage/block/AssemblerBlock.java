@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** The Assembler: runs the crafting patterns of the Interface it touches. */
-public class AssemblerBlock extends BaseEntityBlock implements NetNode {
+public class AssemblerBlock extends MachineBlock implements NetNode {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
     public AssemblerBlock(Properties properties) {

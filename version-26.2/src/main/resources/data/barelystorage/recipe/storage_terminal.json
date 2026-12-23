@@ -3,14 +3,15 @@
   "category": "misc",
   "pattern": [
     "IGI",
-    "RBR",
-    "III"
+    "RPR",
+    "ILI"
   ],
   "key": {
     "I": "minecraft:iron_ingot",
     "G": "minecraft:glass_pane",
     "R": "minecraft:redstone",
-    "B": "#barelystorage:storage_pipes"
+    "P": "#barelystorage:storage_pipes",
+    "L": "barelystorage:logic_chip"
   },
   "result": {
     "id": "barelystorage:storage_terminal",

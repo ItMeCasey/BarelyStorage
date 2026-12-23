@@ -1,16 +1,10 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "pattern": [
-    "GXG",
-    "XCX",
-    "GXG"
+  "ingredients": [
+    "barelystorage:drive_housing",
+    "barelystorage:storage_core_gold"
   ],
-  "key": {
-    "G": "minecraft:gold_ingot",
-    "X": "minecraft:redstone_block",
-    "C": "barelystorage:cartridge_steel"
-  },
   "result": {
     "id": "barelystorage:cartridge_gold",
     "count": 1

@@ -27,6 +27,7 @@ import com.itmecasey.barelystorage.menu.NodeMenu;
 import com.itmecasey.barelystorage.menu.NodeMenu.Layout;
 import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
+import com.itmecasey.barelystorage.version.Screens;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -274,7 +275,7 @@ public class NodeScreen extends CoreContainerScreen<NodeMenu> {
         if (menu.rows() != rows) {
             NodeScreen next = new NodeScreen(menu, inventory, title);
             next.picked = picked;
-            minecraft.gui.setScreen(next);
+            Screens.open(next);
         } else if (menu.mode() != mode) {
             rebuildWidgets();
         } else if (limit != null && !limit.isFocused() && !limit.getValue().equals(Integer.toString(menu.target(0)))) {

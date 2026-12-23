@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "barelystorage:interface_block"
+  ],
+  "result": {
+    "id": "barelystorage:interface_node",
+    "count": 1
+  }
+}

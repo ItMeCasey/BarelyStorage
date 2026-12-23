@@ -2,15 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " C ",
-    "IHI",
-    " G "
+    " P ",
+    "IMI",
+    "XLX"
   ],
   "key": {
-    "C": "#barelystorage:storage_pipes",
+    "P": "#barelystorage:storage_pipes",
     "I": "minecraft:iron_ingot",
-    "H": "minecraft:hopper",
-    "G": "minecraft:gold_ingot"
+    "M": "minecraft:hopper",
+    "X": "minecraft:copper_ingot",
+    "L": "barelystorage:logic_chip"
   },
   "result": {
     "id": "barelystorage:export_node",
