@@ -31,6 +31,7 @@ import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
 import com.itmecasey.barelystorage.pipe.TerminalPart;
 import com.itmecasey.barelystorage.recipe.DriveUpgradeRecipe;
 import com.itmecasey.barelystorage.recipe.EtchingRecipe;
+import com.itmecasey.barelystorage.version.Game;
 import com.itmecasey.barelystorage.world.MonolithFeature;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.pipe.NetworkPipe;
@@ -58,7 +59,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -80,9 +80,9 @@ public final class ModContent {
     private static final Map<String, SidePartType> PARTS = new LinkedHashMap<>();
 
     static {
-        block("server_rack", id -> new RackBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL)
+        block("server_rack", id -> new RackBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
                 .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(RackBlock.ONLINE) ? 6 : 0).noOcclusion()));
-        block(PIPE, id -> new StoragePipeBlock(props(id).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion()));
+        block(PIPE, id -> new StoragePipeBlock(props(id).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 4.0F).sound(Game.METAL).noOcclusion()));
         for (MachineKind kind : MachineKind.values()) {
             node(kind);
         }
@@ -94,15 +94,15 @@ public final class ModContent {
                 item(tab.module(), Item::new);
             }
         }
-        block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
-        block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
-        block("monolith", id -> new Block(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops()));
-        block("living_monolith", id -> new LivingMonolithBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(SoundType.DEEPSLATE)
+        block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
+        block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
+        block("monolith", id -> new Block(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE).requiresCorrectToolForDrops()));
+        block("living_monolith", id -> new LivingMonolithBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE)
                 .requiresCorrectToolForDrops().lightLevel(s -> 5)));
         BLOCKS.put("mnemite", BarelyCoreRegistrations.register(MODID, Registries.BLOCK, "mnemite",
-                id -> new MnemiteBlock(props(id).mapColor(MapColor.EMERALD).strength(1.0F).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().forceSolidOn()
+                id -> new MnemiteBlock(props(id).mapColor(MapColor.EMERALD).strength(1.0F).sound(Game.CRYSTAL).noOcclusion().forceSolidOn()
                         .lightLevel(s -> 2 + 2 * s.getValue(MnemiteBlock.STAGE)).pushReaction(PushReaction.POPPED))));
-        block("etcher", id -> new EtcherBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()
+        block("etcher", id -> new EtcherBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops()
                 .lightLevel(s -> s.getValue(EtcherBlock.ACTIVE) ? 8 : s.getValue(EtcherBlock.ONLINE) ? 4 : 0).noOcclusion()));
         for (String material : new String[] {"mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing"}) {
             item(material, Item::new);
@@ -182,7 +182,7 @@ public final class ModContent {
     /** A bus or Interface: the pipe part and its item, and the block it was in older versions. */
     private static void node(MachineKind kind) {
         BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
-                id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(SoundType.METAL).noOcclusion())));
+                id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(Game.METAL).noOcclusion())));
         part(kind.id(), () -> new MachinePart(kind));
     }
 
@@ -190,7 +190,7 @@ public final class ModContent {
     private static void terminal(TerminalTab tab) {
         String name = tab.terminal();
         BLOCKS.put(name, BarelyCoreRegistrations.register(MODID, Registries.BLOCK, name,
-                id -> new TerminalBlock(tab, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                id -> new TerminalBlock(tab, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(Game.METAL)
                         .requiresCorrectToolForDrops().lightLevel(s -> 8).noOcclusion())));
         item(name, p -> new TerminalItem(tab, () -> PARTS.get(TERMINAL), p.useBlockDescriptionPrefix()));
         if (tab == TerminalTab.ITEMS) {

@@ -12,6 +12,7 @@ import com.itmecasey.barelystorage.ScriptEvents;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
+import com.itmecasey.barelystorage.version.MenuSlot;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -147,7 +148,7 @@ public class TerminalMenu extends StorageMenu {
     private enum Use { GHOST, SHOWN, BLANK, TAKEN, MODULE, PLAYER }
 
     /** A slot that is only there on its page. */
-    private final class Cell extends Slot {
+    private final class Cell extends MenuSlot {
         private final Use use;
         @Nullable
         private final TerminalTab page;

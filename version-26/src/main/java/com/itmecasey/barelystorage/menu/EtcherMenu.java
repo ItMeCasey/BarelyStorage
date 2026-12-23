@@ -5,6 +5,7 @@ import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.block.EtcherBlockEntity;
 import com.itmecasey.barelystorage.block.EtcherSlots;
+import com.itmecasey.barelystorage.version.MenuSlot;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -12,7 +13,6 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,7 +45,7 @@ public class EtcherMenu extends StorageMenu {
         this.values = etcher == null ? Values.client(COUNT) : Values.server(COUNT, index -> read(etcher, index));
         for (int i = 0; i < UPGRADES; i++) {
             Rect frame = STRIP.slot(i);
-            addSlot(new Slot(upgrades, i, frame.x() + 1, frame.y() + 1) {
+            addSlot(new MenuSlot(upgrades, i, frame.x() + 1, frame.y() + 1) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return EtcherBlockEntity.takes(stack);
@@ -59,7 +59,7 @@ public class EtcherMenu extends StorageMenu {
         }
         for (int i = 0; i <= EtcherSlots.OUT; i++) {
             boolean out = i == EtcherSlots.OUT;
-            addSlot(new Slot(slots, i, out ? 117 : 31, out ? 37 : 19 + i * 18) {
+            addSlot(new MenuSlot(slots, i, out ? 117 : 31, out ? 37 : 19 + i * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return container.canPlaceItem(getContainerSlot(), stack);

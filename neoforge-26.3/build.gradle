@@ -21,6 +21,7 @@ sourceSets {
     }
     main {
         java.srcDir '../version-26/src/main/java'
+        java.srcDir '../version-26.3/src/main/java'
         java.srcDir "../common/src/main/java"
         resources.srcDir '../version-26.3/src/main/resources'
         resources.srcDir "../common/src/main/resources"

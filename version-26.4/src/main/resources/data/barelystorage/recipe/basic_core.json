@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "GLG",
+    "IRI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gold_ingot",
+    "L": "barelystorage:logic_chip",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "barelystorage:basic_core",
+    "count": 1
+  }
+}

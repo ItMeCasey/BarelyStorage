@@ -12,7 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MOD = "barelystorage"
 COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
 ASSETS = os.path.join(COMMON, "assets", MOD)
-VERSIONS = {"26.3": "new"}  # 26.1.2 and 26.2 ("old") come back when the rebuild is carried to them
+VERSIONS = {"26.3": "new", "26.4": "new"}  # 26.1.2 and 26.2 ("old") come back when the rebuild is carried to them
 
 
 def write(path, data):
