@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage.dev;
 
 import com.itmecasey.barelycore.api.pipe.SidePart;
+import com.itmecasey.barelystorage.Cartridge;
 import com.itmecasey.barelystorage.Dev;
 import com.itmecasey.barelystorage.ItemKey;
 import com.itmecasey.barelystorage.Keys;
@@ -8,6 +9,7 @@ import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.Settings;
 import com.itmecasey.barelystorage.StorageNetwork;
+import com.itmecasey.barelystorage.Tier;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlock;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
@@ -25,6 +27,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +83,7 @@ public final class SelfTest {
             scriptApi(new BlockPos(x, y + 30, z));
             liveNetwork(new BlockPos(x, y + 54, z));
             savedKeys();
+            itemData();
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST error", e);
             verdict("selftest_ran_clean", false, e.toString());
@@ -613,6 +617,24 @@ public final class SelfTest {
         verdict("saved_items_follow_the_game_version", path.equals(ItemKey.of("minecraft:dirt_path"))
                 && grass.equals(ItemKey.of(Keys.gameVersion() > 3465 ? "minecraft:short_grass" : "minecraft:grass")), path.id() + " " + grass.id());
         verdict("saved_items_of_the_first_release_stay_the_same", Keys.since(Keys.FIRST_VERSION).apply(sword).equals(sword), Keys.since(Keys.FIRST_VERSION).apply(sword).data());
+    }
+
+    /** What is written on an item goes into a drive and comes out again, and a drive keeps its own name. */
+    private static void itemData() {
+        ItemStack named = new ItemStack(Items.IRON_PICKAXE);
+        named.setDamageValue(7);
+        Mc.name(named, Component.literal("It's \"Bob\""));
+        ItemKey key = Keys.of(named, level.registryAccess());
+        ItemStack drive = new ItemStack(ModContent.item("cartridge_iron"));
+        Mc.name(drive, Component.literal("Tools"));
+        Cartridge contents = CartridgeItem.read(drive, Tier.IRON);
+        contents.insert(key, 3, false);
+        contents.insert(key(Items.IRON_PICKAXE), 2, false);
+        CartridgeItem.write(drive, contents);
+        Cartridge again = CartridgeItem.read(drive, Tier.IRON);
+        ItemStack back = Keys.stack(again.view().keySet().stream().filter(one -> !one.data().isEmpty()).findFirst().orElse(key), 1, level.registryAccess());
+        verdict("items_keep_their_data_in_a_drive", again.types() == 2 && again.count(key) == 3 && again.count(ItemKey.of("minecraft:iron_pickaxe")) == 2
+                && ItemStack.matches(back, named) && Keys.of(back, level.registryAccess()).equals(key) && Mc.named(drive, "Tools"), key.data());
     }
 
     private static boolean recipe(String name) {

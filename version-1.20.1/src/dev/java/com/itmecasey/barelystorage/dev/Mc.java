@@ -33,4 +33,8 @@ final class Mc {
     static void name(ItemStack stack, Component name) {
         stack.setHoverName(name);
     }
+
+    static boolean named(ItemStack stack, String name) {
+        return stack.hasCustomHoverName() && stack.getHoverName().getString().equals(name);
+    }
 }

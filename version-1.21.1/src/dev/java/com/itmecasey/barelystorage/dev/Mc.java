@@ -35,4 +35,8 @@ final class Mc {
     static void name(ItemStack stack, Component name) {
         stack.set(DataComponents.CUSTOM_NAME, name);
     }
+
+    static boolean named(ItemStack stack, String name) {
+        return stack.get(DataComponents.CUSTOM_NAME) instanceof Component text && text.getString().equals(name);
+    }
 }
