@@ -12,6 +12,11 @@
       ]
     }
   },
+  "asset_lint": {
+    "not_blocks": [
+      "barelystorage:stock_sensor"
+    ]
+  },
   "selftest": {
     "task": "runServer",
     "args": [
