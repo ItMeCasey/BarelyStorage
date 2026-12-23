@@ -1,0 +1,126 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+base.archivesName = "${mod_id}-forge-mc${minecraft_version}"
+version = mod_version
+group = mod_group
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Shared code lives in ../common and is compiled into this loader layer and the combined jar.
+sourceSets {
+    test {
+        java.srcDir '../common/src/test/java'
+        resources.srcDir '../common/src/test/resources'
+    }
+    main {
+        java.srcDir '../version-1/src/main/java'
+        java.srcDir '../version-1.20.1/src/main/java'
+        // Recipe viewer and Jade plugins, compiled where those mods exist.
+        // VIEWERS
+        java.srcDir '../common/src/main/java'
+        // The first folder that has a file wins: common has the pictures and the models without this version's glow.
+        resources.srcDir '../version-1.20.1/src/main/resources'
+        resources.srcDir '../version-1/src/main/resources'
+        resources.srcDir '../common/src/main/resources'
+        // Tags of the later versions; 1.20.1 has other folder names.
+        resources.exclude 'data/*/tags/block/**', 'data/*/tags/item/**'
+    }
+}
+
+// Dev runs find the mod in one directory, so keep resources next to the compiled classes.
+sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory.get().asFile
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            if (project.hasProperty('devTools')) { property 'barelystorage.dev', 'true' }
+            property 'eventbus.api.strictRuntimeChecks', 'true'
+            // Barely Core's mixins name the game's obfuscated names; this maps them to the dev names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+        }
+        server {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+// The game runs with obfuscated names, so the jar that ships is the renamed one.
+tasks.named('jar', Jar).configure {
+    finalizedBy 'reobfJar'
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Fills in mods.toml from gradle.properties, the same way the other layers fill in their metadata.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version: minecraft_version, forge_version_range: forge_version_range, minecraft_version_range: minecraft_version_range,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, barelycore_version: barelycore_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// Barely Core, required: registration, config, storage, menus, screens and widgets. From our Maven, which needs no login for it.
+repositories {
+    maven {
+        name = 'ItMeCasey Maven'
+        url = 'https://itmecasey.com/maven'
+        content { includeGroup 'com.itmecasey' }
+    }
+}
+dependencies {
+    implementation fg.deobf("com.itmecasey:barelycore:1.20.1-forge-${barelycore_version}")
+}
+
+// Unit tests for the shared logic (planning, storage, config); they need no running game.
+dependencies {
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+// Development tools (generator self test, test energy sink, screenshot tour) live in src/dev folders and only build with
+// -PdevTools, so a normal build and the release jars never contain them.
+if (project.hasProperty('devTools')) {
+    sourceSets.main.java.srcDirs '../version-1/src/dev/java', '../version-1.20.1/src/dev/java'
+}
+
+// VIEWERDEPS

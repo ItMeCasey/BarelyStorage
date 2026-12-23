@@ -175,9 +175,9 @@ public final class SelfTest {
             tick(r);
         }
         verdict("rack_uses_power_each_tick", r.energy() == before - 20 * r.upkeep(), "used=" + (before - r.energy()) + " upkeep=" + r.upkeep());
-        CompoundTag saved = r.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(r, level);
         RackBlockEntity copy = new RackBlockEntity(p, level.getBlockState(p));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         verdict("rack_survives_saving_and_loading", copy.energy() == r.energy() && copy.cart(0) != null && copy.cart(0).count(key(Items.COBBLESTONE)) == 32,
                 "energy=" + copy.energy() + " cobble=" + (copy.cart(0) == null ? -1 : copy.cart(0).count(key(Items.COBBLESTONE))));
         r.setEnergy(0);
@@ -502,14 +502,14 @@ public final class SelfTest {
         verdict("five_parts_on_one_pipe_all_work", in.isEmpty() && out.countItem(Items.IRON_INGOT) == 20 && net(p).pool().count(key(Items.DIAMOND)) == 7
                         && fed.countItem(Items.SAND) == 3, "in=" + in.countItem(Items.IRON_INGOT) + " out=" + out.countItem(Items.IRON_INGOT)
                         + " mapped=" + net(p).pool().count(key(Items.DIAMOND)) + " fed=" + fed.countItem(Items.SAND));
-        CompoundTag saved = pipe.saveWithoutMetadata(level.registryAccess());
+        CompoundTag saved = Mc.save(pipe, level);
         StoragePipeBlockEntity copy = new StoragePipeBlockEntity(p, level.getBlockState(p));
-        copy.loadWithComponents(saved, level.registryAccess());
+        Mc.load(copy, saved, level);
         ExportMachine again = (ExportMachine) ((MachinePart) copy.parts().get(Direction.NORTH)).machine();
         InterfaceMachine feeder = (InterfaceMachine) ((MachinePart) copy.parts().get(Direction.UP)).machine();
         verdict("parts_keep_cards_filters_and_patterns_in_their_slots", copy.parts().all().size() == 5 && again.speed() == 3 && !again.upgrades.getItem(3).isEmpty()
                         && again.filter.getItem(5).is(Items.IRON_INGOT) && !feeder.patterns.getItem(4).isEmpty()
-                        && copy.saveWithoutMetadata(level.registryAccess()).equals(saved), "parts=" + copy.parts().all().size() + " speed=" + again.speed());
+                        && Mc.save(copy, level).equals(saved), "parts=" + copy.parts().all().size() + " speed=" + again.speed());
         verdict("our_pipe_has_its_recipe_without_barely_pipes", recipe(ModContent.PIPE) && recipe("interface_node") && !recipe("barely_pipes_storage_pipe"), "");
         verdict("a_side_with_a_part_joins_nothing", !pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.EAST)
                 && pipe.joins(com.itmecasey.barelycore.api.pipe.NetworkPipe.STORAGE, Direction.WEST), "east taken, west open");

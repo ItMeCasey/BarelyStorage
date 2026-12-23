@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "IMI",
+    "XLX"
+  ],
+  "key": {
+    "P": {
+      "tag": "barelystorage:storage_pipes"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "M": {
+      "item": "minecraft:dropper"
+    },
+    "X": {
+      "item": "minecraft:redstone"
+    },
+    "L": {
+      "item": "barelystorage:logic_chip"
+    }
+  },
+  "result": {
+    "item": "barelystorage:interface_node",
+    "count": 1
+  }
+}

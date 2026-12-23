@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "RPR",
+    "ILI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "tag": "barelystorage:storage_pipes"
+    },
+    "L": {
+      "item": "barelystorage:logic_chip"
+    }
+  },
+  "result": {
+    "item": "barelystorage:storage_terminal",
+    "count": 1
+  }
+}

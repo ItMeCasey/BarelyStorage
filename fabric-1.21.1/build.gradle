@@ -42,7 +42,7 @@ sourceSets {
 // Development tools (self test, screenshot tour) live in src/dev folders and only build with -PdevTools, so a normal build and
 // the release jars never contain them.
 if (project.hasProperty('devTools')) {
-    sourceSets.main.java.srcDir '../version-1/src/dev/java'
+    sourceSets.main.java.srcDirs '../version-1/src/dev/java', '../version-1.21.1/src/dev/java'
 }
 
 loom {

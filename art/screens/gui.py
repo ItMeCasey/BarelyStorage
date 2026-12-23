@@ -1,11 +1,11 @@
 """Draws screens the way Barely Core does, at real GUI pixels: its themes, glyphs and widget sizes, with the game's font and item textures.
 The game's textures are read from a Minecraft jar on this PC and are not kept here."""
-import io, json, re, sys, zipfile
+import io, json, os, re, sys, zipfile
 from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageDraw
 S = 4  # screen pixels for one GUI pixel
-ROOT = Path(__file__).parents[2]; CORE = ROOT.parent/"BarelyCore"
+ROOT = Path(__file__).parents[2]; CORE = Path(os.environ.get("BARELYCORE") or ROOT.parent/"BarelyCore")  # BARELYCORE: where Core is, for a worktree
 JAR = zipfile.ZipFile(Path.home()/"AppData/Roaming/.minecraft/versions/1.19.4/1.19.4.jar")
 KEYS = "panel border button slot slot_border text muted hover accent track".split()
 THEMES = {"dark": "1A1830 625C8E 322E50 0B0A14 34304F F4F2FF A9A4C8 3A3752 F2B33D 3B3758", "light": "E6E6EF 8C8CA6 CBCBDA C6C6D6 9A9AB2 1A1830 5A5A76 F4F4F8 C07F12 B4B4C6",

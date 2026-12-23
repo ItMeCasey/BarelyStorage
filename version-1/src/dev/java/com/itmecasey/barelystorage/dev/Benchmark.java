@@ -17,7 +17,6 @@ import java.util.Locale;
 import java.util.function.IntConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -81,7 +80,7 @@ public final class Benchmark {
             for (int s = 0; i < 40 && s < 27; s++) {
                 ItemStack stack = new ItemStack(Items.DIRT, 64);
                 if (s % 3 == 0) {
-                    stack.set(DataComponents.CUSTOM_NAME, Component.literal("Dirt " + i + " " + s));
+                    Mc.name(stack, Component.literal("Dirt " + i + " " + s));
                 }
                 chest.setItem(s, stack);
             }

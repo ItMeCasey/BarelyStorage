@@ -1,0 +1,17 @@
+{
+  "type": "barelystorage:etching",
+  "ingredients": [
+    {
+      "item": "barelystorage:blank_wafer"
+    },
+    {
+      "item": "minecraft:lapis_lazuli"
+    }
+  ],
+  "result": {
+    "item": "barelystorage:memory_chip",
+    "count": 1
+  },
+  "energy": 2000,
+  "time": 100
+}

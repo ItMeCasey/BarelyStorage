@@ -19,7 +19,7 @@ public class PatternItem extends ModItem {
     private final Type type;
 
     public PatternItem(Type type, Properties properties) {
-        super(properties.stacksTo(64));
+        super(properties.stacksTo(type == Type.BLANK ? 64 : 1));
         this.type = type;
     }
 
@@ -32,7 +32,6 @@ public class PatternItem extends ModItem {
         tag.putInt("game", Keys.gameVersion());
         tag.putString("p", pattern.encode());
         StackData.set(stack, tag);
-        StackData.single(stack);
     }
 
     @Nullable

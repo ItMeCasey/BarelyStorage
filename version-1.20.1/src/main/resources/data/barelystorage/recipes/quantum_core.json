@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DPD",
+    "PCP",
+    "DQD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "P": {
+      "item": "minecraft:ender_pearl"
+    },
+    "C": {
+      "item": "barelystorage:ram_blade"
+    },
+    "Q": {
+      "item": "barelystorage:quantum_chip"
+    }
+  },
+  "result": {
+    "item": "barelystorage:quantum_core",
+    "count": 1
+  }
+}

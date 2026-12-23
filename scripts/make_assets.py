@@ -14,7 +14,10 @@ COMMON = os.path.join(ROOT, "common", "src", "main", "resources")
 ASSETS = os.path.join(COMMON, "assets", MOD)
 VERSIONS = {"26.3": "new", "26.4": "new"}  # 26.1.2 and 26.2 ("old") come back when the rebuild is carried to them
 # What Minecraft 1.x needs differently. Its models and item models go to version-1, which every 1.x build uses.
-VERSIONS_1 = ["1.21.1"]
+VERSIONS_1 = ["1.21.1", "1.20.1"]
+# The folders of data files, which 1.20.1 still names in the plural.
+FOLDERS = {"1.21.1": {"recipe": "recipe", "loot_table": "loot_table", "block": "block", "item": "item"},
+           "1.20.1": {"recipe": "recipes", "loot_table": "loot_tables", "block": "blocks", "item": "items"}}
 SHARED_1 = os.path.join(ROOT, "version-1", "src", "main", "resources", "assets", MOD)
 
 
@@ -228,8 +231,8 @@ def recipes():
     return out
 
 
-def recipe_1(recipe):
-    """A recipe the way 1.21.1 reads it: every ingredient is an object."""
+def recipe_1(recipe, version):
+    """A recipe the way 1.x reads it: every ingredient is an object. 1.20.1 also names results and Forge's conditions differently."""
     def one(name):
         return {"tag": name[1:]} if name[0] == "#" else {"item": name}
     out = dict(recipe)
@@ -237,28 +240,39 @@ def recipe_1(recipe):
         out["key"] = {c: one(i) for c, i in out["key"].items()}
     if "ingredients" in out:
         out["ingredients"] = [one(i) for i in out["ingredients"]]
+    if version == "1.20.1":
+        out["result"] = {"item": out["result"]["id"], "count": out["result"]["count"]}
+        if "forge:condition" in out:
+            del out["neoforge:conditions"]
+            out = {"conditions": [out.pop("forge:condition")], **out}
     return out
 
 
 def data_1(version):
-    """Recipes, loot and world generation for 1.21.1. Old blocks were never there, so only blocks that can be placed have loot."""
+    """Recipes, loot and world generation for Minecraft 1.x. Old blocks were never there, so only blocks that can be placed have loot."""
     base = os.path.join(ROOT, f"version-{version}", "src", "main", "resources", "data", MOD)
+    folder = FOLDERS[version]
     shutil.rmtree(base, ignore_errors=True)
     for name, r in recipes().items():
-        write(os.path.join(base, "recipe", name + ".json"), recipe_1(r))
+        write(os.path.join(base, folder["recipe"], name + ".json"), recipe_1(r, version))
     placed = [b for b in BLOCKS if b not in PARTS]
     for b in placed:
-        write(os.path.join(base, "loot_table", "blocks", b + ".json"), loot(b, "old"))
-    write(os.path.join(base, "loot_table", "blocks", "mnemite.json"), {"type": "minecraft:block", "pools": [{
+        write(os.path.join(base, folder["loot_table"], "blocks", b + ".json"), loot(b, "old"))
+    write(os.path.join(base, folder["loot_table"], "blocks", "mnemite.json"), {"type": "minecraft:block", "pools": [{
         "rolls": 1, "bonus_rolls": 0, "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:mnemite", "properties": {"stage": "2"}}],
         "entries": [{"type": "minecraft:item", "name": f"{MOD}:mnemite_crystal", "functions": [
             {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 3}},
             {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
             {"function": "minecraft:explosion_decay"}]}]}], "random_sequence": f"{MOD}:blocks/mnemite"})
     write(os.path.join(base, "worldgen", "configured_feature", "monolith.json"), {"type": f"{MOD}:monolith", "config": {}})
-    placed_monolith(base)
-    write(os.path.join(os.path.dirname(base), "minecraft", "tags", "block", "mineable", "pickaxe.json"),
+    # NeoForge 1.20.1 is still called Forge.
+    placed_monolith(base, ("forge",) if version == "1.20.1" else ("neoforge", "forge"))
+    write(os.path.join(os.path.dirname(base), "minecraft", "tags", folder["block"], "mineable", "pickaxe.json"),
           {"replace": False, "values": [f"{MOD}:{b}" for b in [*placed, "mnemite"]]})
+    if version == "1.20.1":
+        # The others find these in common.
+        write(os.path.join(base, "tags", folder["block"], "monolith_ground.json"), MONOLITH_GROUND)
+        write(os.path.join(base, "tags", folder["item"], "storage_pipes.json"), STORAGE_PIPES)
 
 
 def loot(block, style):
@@ -298,23 +312,26 @@ def world(base):
           {"values": [f"{MOD}:wandering_trader/emerald_mnemite_crystal"]})
 
 
-def placed_monolith(base):
+def placed_monolith(base, loaders=("neoforge", "forge")):
     """Where Monoliths stand, for every version."""
     write(os.path.join(base, "worldgen", "placed_feature", "monolith.json"), {"feature": f"{MOD}:monolith", "placement": [
         {"type": "minecraft:rarity_filter", "chance": 40}, {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
-    for loader in ("neoforge", "forge"):
+    for loader in loaders:
         write(os.path.join(base, loader, "biome_modifier", "monolith.json"), {"type": f"{loader}:add_features", "biomes": "#minecraft:is_overworld",
                                                                             "features": f"{MOD}:monolith", "step": "underground_ores"})
+
+
+MONOLITH_GROUND = {"replace": False, "values": [
+    "#minecraft:dirt", "#minecraft:sand", "#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:gravel", "minecraft:sandstone",
+    "minecraft:red_sandstone", "minecraft:snow_block", "minecraft:grass_block", "minecraft:podzol", "minecraft:mycelium"]}
+STORAGE_PIPES = {"replace": False, "values": [f"{MOD}:rack_bus_cable", {"id": "barelypipes:storage_pipe", "required": False}]}
 
 
 def tags():
     write(os.path.join(COMMON, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
           {"replace": False, "values": [f"{MOD}:{b}" for b in [*BLOCKS, "mnemite"] if b not in NEW_PARTS]})
-    write(os.path.join(COMMON, "data", MOD, "tags", "block", "monolith_ground.json"), {"replace": False, "values": [
-        "#minecraft:dirt", "#minecraft:sand", "#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:gravel", "minecraft:sandstone",
-        "minecraft:red_sandstone", "minecraft:snow_block", "minecraft:grass_block", "minecraft:podzol", "minecraft:mycelium"]})
-    write(os.path.join(COMMON, "data", MOD, "tags", "item", "storage_pipes.json"),
-          {"replace": False, "values": [f"{MOD}:rack_bus_cable", {"id": "barelypipes:storage_pipe", "required": False}]})
+    write(os.path.join(COMMON, "data", MOD, "tags", "block", "monolith_ground.json"), MONOLITH_GROUND)
+    write(os.path.join(COMMON, "data", MOD, "tags", "item", "storage_pipes.json"), STORAGE_PIPES)
 
 
 LANG = {

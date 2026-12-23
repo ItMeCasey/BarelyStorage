@@ -5,7 +5,6 @@ import com.itmecasey.barelystorage.menu.TerminalMenu;
 import com.itmecasey.barelystorage.menu.TerminalTab;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -19,7 +18,7 @@ final class BenchTerminal {
     }
 
     static void run(ServerLevel level, BlockPos at) {
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "bench"), ClientInformation.createDefault());
+        ServerPlayer player = Mc.player(level);
         SimpleContainer modules = new SimpleContainer(TerminalTab.MODULES);
         TerminalMenu menu = new TerminalMenu(1, player.getInventory(), new TerminalHost() {
             @Override

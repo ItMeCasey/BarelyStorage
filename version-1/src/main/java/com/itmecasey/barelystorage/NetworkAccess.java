@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage;
 
 import com.itmecasey.barelycore.api.pipe.PipeNetworks;
+import com.itmecasey.barelystorage.version.Ids;
 import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -36,7 +37,7 @@ final class NetworkAccess implements PipeNetworks.Provider {
         public ItemStack peek(Predicate<ResourceLocation> item, int max) {
             for (Map.Entry<ItemKey, Long> entry : network.pool().view().entrySet()) {
                 ItemKey key = entry.getKey();
-                if (entry.getValue() <= 0 || !Keys.exists(key, network.registries()) || !item.test(ResourceLocation.parse(key.id()))) {
+                if (entry.getValue() <= 0 || !Keys.exists(key, network.registries()) || !item.test(Ids.parse(key.id()))) {
                     continue;
                 }
                 long can = network.pool().extract(key, (int) Math.min(Math.min(max, entry.getValue()), Keys.maxStack(key, network.registries())), true);

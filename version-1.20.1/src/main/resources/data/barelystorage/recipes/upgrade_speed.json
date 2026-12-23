@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XRX",
+    "RLR",
+    "XRX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:gold_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "L": {
+      "item": "barelystorage:logic_chip"
+    }
+  },
+  "result": {
+    "item": "barelystorage:upgrade_speed",
+    "count": 1
+  }
+}

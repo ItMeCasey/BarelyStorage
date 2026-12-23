@@ -103,7 +103,7 @@ tasks.withType(Test).configureEach {
 // Development tools (generator self test, test energy sink, screenshot tour) live in src/dev folders and only build with
 // -PdevTools, so a normal build and the release jars never contain them.
 if (project.hasProperty('devTools')) {
-    sourceSets.main.java.srcDir '../version-1/src/dev/java'
+    sourceSets.main.java.srcDirs '../version-1/src/dev/java', '../version-1.21.1/src/dev/java'
 }
 
 // Optional mods, compiled against only. Nothing here ships, and each plugin loads only when the other mod is installed.

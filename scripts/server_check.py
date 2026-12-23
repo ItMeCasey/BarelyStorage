@@ -24,6 +24,7 @@ PORTS = {
     "neoforge-26.4": 8667, "forge-26.4": 8668, "fabric-26.4": 8672,
     "fabric-26.3": 8669,
     "neoforge-1.21.1": 8673, "forge-1.21.1": 8674, "fabric-1.21.1": 8675,
+    "neoforge-1.20.1": 8676, "forge-1.20.1": 8677, "fabric-1.20.1": 8678,
 }
 TIMEOUT = 1200
 BASH = os.environ.get("GIT_BASH", "C:/Program Files/Git/bin/bash.exe")

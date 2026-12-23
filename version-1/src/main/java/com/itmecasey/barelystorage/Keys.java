@@ -13,7 +13,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
@@ -86,8 +85,8 @@ public final class Keys {
         if (!key.isItem() || id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
             return ItemStack.EMPTY;
         }
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
-        return key.data().isEmpty() || StackData.apply(stack, key.data(), registries) ? stack : ItemStack.EMPTY;
+        Item item = BuiltInRegistries.ITEM.get(id);
+        return key.data().isEmpty() ? new ItemStack(item) : StackData.read(item, key.data(), registries);
     }
 
     /**
@@ -122,16 +121,10 @@ public final class Keys {
             return key;
         }
         try {
-            CompoundTag tag = new CompoundTag();
-            tag.putString("id", key.id());
-            tag.putInt(StackData.COUNT, 1);
-            if (!key.data().isEmpty()) {
-                tag.put(StackData.DATA, TagParser.parseTag(key.data()));
-            }
+            CompoundTag tag = StackData.saved(key.id(), key.data());
             Tag updated = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, tag), from, to).getValue();
             if (updated instanceof CompoundTag item && !Nbt.getString(item, "id", "").isEmpty()) {
-                CompoundTag data = item.getCompound(StackData.DATA);
-                return new ItemKey(Nbt.getString(item, "id", ""), data.isEmpty() ? "" : data.toString());
+                return new ItemKey(Nbt.getString(item, "id", ""), StackData.data(item));
             }
         } catch (Exception e) {
             // It stays as it was saved, and out of reach if this version cannot read it.

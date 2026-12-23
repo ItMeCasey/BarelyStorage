@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "barelystorage:server_rack",
+    "barelystorage:rack_bus_cable",
+    "barelystorage:assembler",
+    "barelystorage:interface_block",
+    "barelystorage:monolith",
+    "barelystorage:living_monolith",
+    "barelystorage:etcher",
+    "barelystorage:crafting_core",
+    "barelystorage:drive_dock",
+    "barelystorage:mnemite"
+  ]
+}

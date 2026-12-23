@@ -1,5 +1,6 @@
 package com.itmecasey.barelystorage.version;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -12,16 +13,13 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.Nullable;
 
 /** What is written on a stack, and stacks written into a tag. Both 1.x versions have this class with the same names. */
 public final class StackData {
-    /** What a saved stack calls its amount and its data. */
-    public static final String COUNT = "count";
-    public static final String DATA = "components";
-
     private StackData() {
     }
 
@@ -44,11 +42,6 @@ public final class StackData {
         return ItemStack.isSameItemSameComponents(one, other);
     }
 
-    /** Makes a stack never hold more than one. */
-    public static void single(ItemStack stack) {
-        stack.set(DataComponents.MAX_STACK_SIZE, 1);
-    }
-
     /** Everything that tells a stack from a plain one of its item, or null when there is nothing. */
     @Nullable
     public static Object extra(ItemStack stack) {
@@ -62,16 +55,34 @@ public final class StackData {
         return tag == null ? "" : tag.toString();
     }
 
-    /** Puts what {@link #text} wrote on a plain stack. Returns whether all of it could be read. */
-    public static boolean apply(ItemStack stack, String text, HolderLookup.Provider registries) {
+    /** One of an item with what {@link #text} wrote, or an empty stack when not all of it can be read. */
+    public static ItemStack read(Item item, String text, HolderLookup.Provider registries) {
         try {
+            ItemStack stack = new ItemStack(item);
             var patch = DataComponentPatch.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), TagParser.parseTag(text)).result();
             patch.ifPresent(stack::applyComponents);
-            return patch.isPresent();
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return patch.isPresent() ? stack : ItemStack.EMPTY;
+        } catch (CommandSyntaxException e) {
             // The same as data that names something missing.
-            return false;
+            return ItemStack.EMPTY;
         }
+    }
+
+    /** One of an item the way the game saves it, with what {@link #text} wrote. */
+    public static CompoundTag saved(String id, String text) throws CommandSyntaxException {
+        CompoundTag saved = new CompoundTag();
+        saved.putString("id", id);
+        saved.putInt("count", 1);
+        if (!text.isEmpty()) {
+            saved.put("components", TagParser.parseTag(text));
+        }
+        return saved;
+    }
+
+    /** What {@link #text} would write for a stack the game saved. */
+    public static String data(CompoundTag saved) {
+        CompoundTag data = saved.getCompound("components");
+        return data.isEmpty() ? "" : data.toString();
     }
 
     /** Saves every stack with its slot. */

@@ -14,6 +14,7 @@ import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.version.Crafting;
 import com.itmecasey.barelystorage.version.MenuSlot;
+import com.itmecasey.barelystorage.version.Packets.Payload;
 import com.itmecasey.barelystorage.version.StackData;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,7 +28,6 @@ import java.util.function.Consumer;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -96,7 +96,7 @@ public class TerminalMenu extends StorageMenu {
     private Crafting recipe;
     private final ItemSync sync = new ItemSync();
     private final TerminalItems shown = new TerminalItems();
-    private Consumer<CustomPacketPayload> out;
+    private Consumer<Payload> out;
     private int watched;
     private int age;
     @Nullable
@@ -279,7 +279,7 @@ public class TerminalMenu extends StorageMenu {
     // ---- Server ----
 
     /** Only for tests: takes what would be sent. */
-    public void sendTo(Consumer<CustomPacketPayload> out) {
+    public void sendTo(Consumer<Payload> out) {
         this.out = out;
     }
 

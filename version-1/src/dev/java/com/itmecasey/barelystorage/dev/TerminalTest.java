@@ -13,18 +13,15 @@ import com.itmecasey.barelystorage.menu.TerminalPackets.Act;
 import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalTab;
 import com.itmecasey.barelystorage.pipe.TerminalPart;
-import io.netty.buffer.Unpooled;
+import com.itmecasey.barelystorage.version.Packets;
+import com.itmecasey.barelystorage.version.Packets.Payload;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ClientInformation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ClickType;
@@ -42,7 +39,7 @@ final class TerminalTest {
     private TerminalMenu menu;
     /** What the client knows, by the item's number. */
     private final Map<Integer, TerminalPackets.Line> known = new HashMap<>();
-    private final List<CustomPacketPayload> sent = new ArrayList<>();
+    private final List<Payload> sent = new ArrayList<>();
 
     private TerminalTest(ServerLevel level, BlockPos at) {
         this.level = level;
@@ -54,7 +51,7 @@ final class TerminalTest {
         SelfTest.placeNode(at.east(), ModContent.TERMINAL, Direction.UP);
         this.terminal = (TerminalPart) ((SidePartHost) level.getBlockEntity(at.east())).parts().get(Direction.UP);
         SelfTest.tick(rack);
-        this.player = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "selftest"), ClientInformation.createDefault());
+        this.player = Mc.player(level);
     }
 
     static void run(ServerLevel level, BlockPos at) {
@@ -83,9 +80,9 @@ final class TerminalTest {
         sent.clear();
         menu.broadcastChanges();
         List<TerminalPackets.Line> lines = new ArrayList<>();
-        for (CustomPacketPayload payload : List.copyOf(sent)) {
+        for (Payload payload : List.copyOf(sent)) {
             if (payload instanceof TerminalPackets.Items items) {
-                lines.addAll(through(TerminalPackets.Items.CODEC, items).lines());
+                lines.addAll(through(TerminalPackets.Items.KIND, items).lines());
             }
         }
         for (TerminalPackets.Line line : lines) {
@@ -94,17 +91,17 @@ final class TerminalTest {
         return lines;
     }
 
-    private <T> T through(StreamCodec<RegistryFriendlyByteBuf, T> codec, T value) {
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
-        codec.encode(buffer, value);
-        T back = codec.decode(buffer);
+    private <T extends Payload> T through(Packets.Kind<T> kind, T value) {
+        FriendlyByteBuf buffer = Packets.buffer(level.registryAccess());
+        kind.write(buffer, value);
+        T back = kind.read(buffer);
         if (buffer.readableBytes() != 0) {
             throw new IllegalStateException(buffer.readableBytes() + " bytes left of " + value);
         }
         return back;
     }
 
-    private <T extends CustomPacketPayload> T last(Class<T> type) {
+    private <T extends Payload> T last(Class<T> type) {
         return sent.stream().filter(type::isInstance).map(type::cast).reduce((a, b) -> b).orElse(null);
     }
 
@@ -121,7 +118,7 @@ final class TerminalTest {
     }
 
     private void act(Act act, int subject, long amount) {
-        menu.act(through(TerminalPackets.Do.CODEC, new TerminalPackets.Do(1, act, subject, amount)), player);
+        menu.act(through(TerminalPackets.Do.KIND, new TerminalPackets.Do(1, act, subject, amount)), player);
     }
 
     private void store(Item item, int count) {
@@ -153,7 +150,7 @@ final class TerminalTest {
         long inItem = CartridgeItem.read(drive, ((CartridgeItem) drive.getItem()).tier()).count(SelfTest.key(Items.COBBLESTONE));
         SelfTest.verdict("the_drive_item_agrees_with_the_list", inItem == 45, "item=" + inItem);
         act(Act.LOCATE, serial, 0);
-        TerminalPackets.Places places = through(TerminalPackets.Places.CODEC, last(TerminalPackets.Places.class));
+        TerminalPackets.Places places = through(TerminalPackets.Places.KIND, last(TerminalPackets.Places.class));
         SelfTest.verdict("an_item_is_found_in_its_rack", places.racks() == 1 && places.chests() == 0, places.toString());
         // The rack loses its drive and gets it back: the list follows.
         rack.drives.setItem(0, ItemStack.EMPTY);
@@ -198,7 +195,7 @@ final class TerminalTest {
         List<ItemStack> sticks = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
         sticks.set(1, new ItemStack(Items.OAK_PLANKS));
         sticks.set(4, new ItemStack(Items.OAK_PLANKS));
-        menu.fill(through(TerminalPackets.Fill.CODEC, new TerminalPackets.Fill(1, sticks, List.of())).grid(), List.of());
+        menu.fill(through(TerminalPackets.Fill.KIND, new TerminalPackets.Fill(1, sticks, List.of())).grid(), List.of());
         look();
         boolean ready = menu.ready();
         menu.clicked(TerminalMenu.RESULT, 0, ClickType.PICKUP, player);
@@ -245,7 +242,7 @@ final class TerminalTest {
         for (Item item : new Item[] {Items.IRON_NUGGET, Items.GOLD_NUGGET, Items.FLINT, Items.CLAY_BALL, Items.BRICK, Items.BONE_MEAL}) {
             makes.add(new ItemStack(item, 2));
         }
-        TerminalPackets.Fill fill = through(TerminalPackets.Fill.CODEC, new TerminalPackets.Fill(1, List.of(new ItemStack(Items.GRAVEL, 16)), makes));
+        TerminalPackets.Fill fill = through(TerminalPackets.Fill.KIND, new TerminalPackets.Fill(1, List.of(new ItemStack(Items.GRAVEL, 16)), makes));
         menu.fill(fill.grid(), fill.outputs());
         menu.clickMenuButton(player, TerminalMenu.SAVE);
         Pattern sieve = PatternItem.read(menu.slots.get(TerminalMenu.ENCODED).getItem());
@@ -268,7 +265,7 @@ final class TerminalTest {
         SelfTest.verdict("what_can_be_made_is_in_the_list", hopper != null && hopper.craftable() && hopper.count() == 0, String.valueOf(hopper));
         act(Act.PREVIEW, hopper.serial(), 1);
         look();
-        TerminalPackets.Preview preview = through(TerminalPackets.Preview.CODEC, last(TerminalPackets.Preview.class));
+        TerminalPackets.Preview preview = through(TerminalPackets.Preview.KIND, last(TerminalPackets.Preview.class));
         List<TerminalPackets.Need> needs = preview.needs();
         SelfTest.verdict("a_preview_goes_on_after_a_missing_item", needs.size() == 3 && needs.get(0).stored() == 3 && needs.get(0).missing() == 2 && needs.get(1).craft() == 1
                 && needs.get(2).depth() == 1 && needs.get(2).stored() == 8 && !preview.problem().getString().isEmpty(), needs.toString());
@@ -285,7 +282,7 @@ final class TerminalTest {
         }
         act(Act.WATCH, 0, 0);
         look();
-        TerminalPackets.Queue queue = through(TerminalPackets.Queue.CODEC, last(TerminalPackets.Queue.class));
+        TerminalPackets.Queue queue = through(TerminalPackets.Queue.KIND, last(TerminalPackets.Queue.class));
         SelfTest.verdict("the_queue_page_shows_jobs_and_steps", queue.jobs().size() == 2 && queue.steps().size() == 2 && queue.maxThreads() > 0 && queue.jobs().get(0).stack().is(Items.HOPPER),
                 queue.toString());
         int first = queue.jobs().get(0).id();
