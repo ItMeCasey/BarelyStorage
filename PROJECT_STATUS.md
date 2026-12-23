@@ -124,5 +124,6 @@ Spend: none
 - [x] Barely Storage Guide: item, screen on Barely Core, 33 pages of text and pictures taken in the game, 25 pages with every recipe, numbers read from the settings; every page seen on NeoForge 26.3 (w:4)
 - [x] Same book on all 18 builds: self tests and pages seen in a client (w:3)
 - [x] Clicks on an item open JEI, REI, BEI and EMI (w:1)
-- [~] Wiki page (w:1)
-- [ ] Released as 2026.12.2 on GitHub and CurseForge (w:1)
+- [x] Wiki page (w:1)
+- [x] Released as 2026.12.2 on GitHub and CurseForge (w:1)
+- [ ] CurseForge approved the 18 files of 2026.12.2 (w:1)
