@@ -1,0 +1,102 @@
+{
+  "curseforgeProject": "1786861",
+  "mediaPage": "https://authors.curseforge.com/#/projects/1786861/media",
+  "images": [
+    {
+      "file": "network.png",
+      "title": "One network",
+      "description": "Storage Pipes join racks, terminals, machines and chests into one network.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "server_rack.png",
+      "title": "Server Rack",
+      "description": "Holds the drives and blades of the network and takes energy to run it. Every drive shows its size and how full it is.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "storage_terminal.png",
+      "title": "Storage Terminal",
+      "description": "Everything in the network in one window.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "crafting_terminal.png",
+      "title": "Crafting Terminal",
+      "description": "A crafting grid that takes its ingredients from the network.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "pattern_terminal.png",
+      "title": "Pattern and Queue Terminals",
+      "description": "The Pattern Terminal writes recipes onto patterns, so the network can craft them. The Crafting Queue Terminal shows what is being crafted.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "interface.png",
+      "title": "Interface and Assembler",
+      "description": "An Interface holds patterns and hands their ingredients to the machine it faces. Beside an Assembler it crafts.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "interface_block.png",
+      "title": "Interface Block",
+      "description": "An Interface for several machines at once. Every side is set on its own.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "crafting_core.png",
+      "title": "Crafting Core",
+      "description": "Room for more blades. Their threads and RAM decide how much the network crafts at once.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "drive_dock.png",
+      "title": "Drive Dock",
+      "description": "Shows what is on one drive, fills it from the network or empties it.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "etcher.png",
+      "title": "Etcher",
+      "description": "Grinds mnemite and etches wafers into the chips that drives and blades are made of.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "pipe_parts.png",
+      "title": "One pipe, five parts",
+      "description": "Every side of a pipe holds a bus, an Interface, a Stock Sensor or a terminal, each with its own settings.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "storage_bus.png",
+      "title": "Storage Bus",
+      "description": "Makes a chest or barrel part of the network. Its items show up in every terminal.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "mnemite.png",
+      "title": "Mnemite",
+      "description": "A crystal that grows on Living Monolith deep underground. Grown clusters drop Mnemite Crystals.",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "drives.png",
+      "title": "Drives and blades",
+      "description": "",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "items.png",
+      "title": "Cards, patterns and chips",
+      "description": "",
+      "uploaded": "2026-12-23"
+    },
+    {
+      "file": "parts.png",
+      "title": "Pipe parts and terminals",
+      "description": "",
+      "uploaded": "2026-12-23"
+    }
+  ]
+}

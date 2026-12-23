@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-22
+Updated: 2026-12-23
 Summary: Server-room storage network (racks, drives, Storage Pipes with buses and terminals, Interfaces, Assemblers, Crafting Core, Etcher) on Barely Core for Forge, NeoForge and Fabric 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4.
 Spend: none
 
@@ -58,7 +58,7 @@ Spend: none
 - [x] Release v2026.11.2: GitHub pre-release (see-through block fix, Efficiency cards, JEI fix, BEI/REI/Jade, new icons and fonts, BEI storage source) (w:2)
 
 ## Gallery
-- [x] CurseForge gallery sheets: four 1600x900 sheets in gallery/ (server room and terminals, server rack and bus cables, terminal and rack screens, pattern terminal and nodes), built from a clean NeoForge 26.3 tour and uploaded to the CurseForge Media tab (w:2)
+- [x] 16 Diorama pictures of the rebuilt mod in gallery/, uploaded to CurseForge with titles and starred; the older pictures are unstarred (w:2)
 
 ## Rebuild (plan in docs/REBUILD_PLAN.md)
 - [x] Theme chosen by Casey: Monolith (art/concepts) (w:2)
