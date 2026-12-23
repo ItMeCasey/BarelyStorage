@@ -1,0 +1,14 @@
+{
+  "type": "barelystorage:etching",
+  "ingredients": [
+    "barelystorage:blank_wafer",
+    "minecraft:diamond",
+    "minecraft:ender_pearl"
+  ],
+  "result": {
+    "id": "barelystorage:quantum_chip",
+    "count": 1
+  },
+  "energy": 8000,
+  "time": 200
+}

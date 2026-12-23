@@ -11,12 +11,12 @@ import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.DriveSettings;
 import com.itmecasey.barelystorage.item.InfinityDriveItem;
+import com.itmecasey.barelystorage.version.MenuSlot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,7 +78,7 @@ public class RackMenu extends StorageMenu implements QueueShower {
     }
 
     /** A drive bay or blade slot. The settings say how many of them a rack has. */
-    private final class Bay extends Slot {
+    private final class Bay extends MenuSlot {
         private final int limit;
 
         Bay(Container container, int slot, int x, int y, int limit) {

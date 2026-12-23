@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PORTS = {
     "neoforge-26.1.2": 8980, "forge-26.1.2": 8981, "neoforge-26.2": 8982, "forge-26.2": 8983,
     "neoforge-26.3": 8984, "forge-26.3": 8985,
+    "neoforge-26.4": 8667, "forge-26.4": 8668, "fabric-26.4": 8672,
     "fabric-26.3": 8669,
 }
 TIMEOUT = 1200

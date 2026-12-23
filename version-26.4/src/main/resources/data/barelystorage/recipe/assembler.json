@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "GTG",
+    "ILI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass",
+    "T": "minecraft:crafting_table",
+    "L": "barelystorage:logic_chip"
+  },
+  "result": {
+    "id": "barelystorage:assembler",
+    "count": 1
+  }
+}

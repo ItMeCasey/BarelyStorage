@@ -1,6 +1,7 @@
 package com.itmecasey.barelystorage.block;
 
 import com.itmecasey.barelystorage.ModContent;
+import com.itmecasey.barelystorage.version.Game;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -98,6 +99,6 @@ public class MnemiteBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Game.water() : super.getFluidState(state);
     }
 }
