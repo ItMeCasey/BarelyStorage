@@ -5,9 +5,9 @@
 Barely Storage was rebuilt on Barely Core, with new models, new screens and a faster network. **Make a copy of your world first.** Everything you built and stored is converted in place when its chunk loads; `barelystorage/migration.log` in the world folder lists what changed.
 
 - Barely Core is now required.
-- New builds: Fabric, and more Minecraft versions.
+- New builds: Fabric on every version, and Minecraft 26.4, 1.21.1 and 1.20.1.
 - **New look:** every block, pipe part, item and screen. The screens use Barely Core's themes, including a new Monolith theme.
-- **Storage Pipe:** replaces the Rack Bus Cable. One pipe holds a bus, Interface, Stock Sensor or terminal on every side. With Barely Pipes installed, its pipes carry the network and hold these parts instead.
+- **Storage Pipe:** replaces the Rack Bus Cable. One pipe holds a bus, Interface, Stock Sensor or terminal on every side. On Minecraft 26.1.2 and newer, Barely Pipes 2026.12.3 and later carries the network and holds these parts instead; older versions of Barely Pipes do not work with this one.
 - **One terminal:** craft Crafting, Pattern and Queue Modules and put them in. Old terminals keep their function. New: pins, an item card with a craft preview, pausing jobs and moving them up.
 - **Server Rack:** ten drive bays. Drives and blades are visible in the rack. Each drive has a priority and a filter.
 - **Drives** are named by size: 8K, 64K, 256K, 4M and 128M. A bigger storage core upgrades a drive with its contents.

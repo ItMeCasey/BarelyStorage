@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-22
-Summary: Server-room storage network (racks, drives, bus cables, nodes with upgrades and filters, terminals, patterns, CPU/RAM-limited crafting) on Forge and NeoForge 26.1.2, 26.2 and 26.3; code, headless self test and unit tests pass on all six layers, client frames checked on NeoForge and Forge 26.2; ModJS scripting added in 2026.11.4, release still to do.
+Summary: Server-room storage network (racks, drives, Storage Pipes with buses and terminals, Interfaces, Assemblers, Crafting Core, Etcher) on Barely Core for Forge, NeoForge and Fabric 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4.
 Spend: none
 
 ## Foundation
@@ -105,9 +105,9 @@ Spend: none
 - [x] Migration: every released block, item, drive, pattern, card, craft and setting converts in place with nothing lost (w:5)
 - [x] Migration test (`make_worlds.py --check`): all seven released worlds pass on 26.1.2, 26.2 and 26.3 (w:4)
 - [x] Versions decided by Casey (2026-12-22): Forge, NeoForge and Fabric on 26.1.2, 26.2, 26.3, 26.4, 1.21.1 and 1.20.1 (w:1)
-- [x] Fabric 26.3 build: same shared code, 119 self-test checks pass on a dedicated server; BEI, JEI, REI and Jade plugins compile in, not yet seen in a client (w:3)
+- [x] Fabric 26.3 build: same shared code, 119 self-test checks pass on a dedicated server; BEI, JEI, REI and Jade plugins compile in, viewer pages not yet seen in a client; screens and blocks seen (w:3)
 - [x] Rebuild carried to Forge 26.3 and both loaders on 26.2 and 26.1.2 (w:4)
 - [x] New Fabric builds for 26.3, 26.2 and 26.1.2 (w:4)
-- [x] New builds for Forge, NeoForge and Fabric 26.4 (server self test passes on all three; not yet opened in a game client) (w:3)
-- [x] New builds for Forge, NeoForge and Fabric 1.21.1 (server self test passes on all three; BEI, JEI, REI, EMI, Jade and SMWTI plugins compile where those mods exist; not yet opened in a game client) (w:5)
-- [x] New builds for Forge, NeoForge and Fabric 1.20.1 (server self test passes on all three; JEI, REI, EMI and Jade plugins compile on all three, BEI and SMWTI on Forge and NeoForge; not yet opened in a game client) (w:5)
+- [x] New builds for Forge, NeoForge and Fabric 26.4 (server self test passes on all three; screens and blocks seen in a game client) (w:3)
+- [x] New builds for Forge, NeoForge and Fabric 1.21.1 (server self test passes on all three; BEI, JEI, REI, EMI, Jade and SMWTI plugins compile where those mods exist; screens and blocks seen in a game client) (w:5)
+- [x] New builds for Forge, NeoForge and Fabric 1.20.1 (server self test passes on all three; JEI, REI, EMI and Jade plugins compile on all three, BEI and SMWTI on Forge and NeoForge; screens and blocks seen in a game client) (w:5)
