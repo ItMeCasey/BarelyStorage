@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "license": "${mod_license}",
+  "icon": "barelystorage_logo.png",
+  "contact": {
+    "homepage": "https://itmecasey.com/wiki/barelystorage/",
+    "sources": "https://github.com/ItMeCasey/BarelyStorage",
+    "issues": "https://github.com/ItMeCasey/BarelyStorage/issues"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.itmecasey.barelystorage.fabric.FabricBarelyStorage"
+    ],
+    "client": [
+      "com.itmecasey.barelystorage.fabric.FabricBarelyStorageClient"
+    ],
+    "bei": [
+      "com.itmecasey.barelystorage.compat.StorageBeiPlugin"
+    ],
+    "jei_mod_plugin": [
+      "com.itmecasey.barelystorage.compat.StorageJeiPlugin"
+    ],
+    "rei_client": [
+      "com.itmecasey.barelystorage.compat.StorageReiPlugin"
+    ],
+    "jade": [
+      "com.itmecasey.barelystorage.jade.BarelyStorageJadePlugin"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*",
+    "barelycore": ">=${barelycore_version}"
+  },
+  "breaks": {
+    "barelypipes": "<2026.12.3"
+  }
+}

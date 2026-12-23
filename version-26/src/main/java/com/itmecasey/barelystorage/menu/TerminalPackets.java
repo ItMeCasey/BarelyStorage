@@ -199,8 +199,8 @@ public final class TerminalPackets {
         BarelyCorePayloads.playToClient(Queue.TYPE, Queue.CODEC, (p, player) -> {
             if (player.containerMenu.containerId == p.menu && player.containerMenu instanceof TerminalMenu menu) {
                 menu.shown().queue = p;
-            } else if (player.containerMenu.containerId == p.menu && player.containerMenu instanceof RackMenu menu) {
-                menu.queue = p;
+            } else if (player.containerMenu.containerId == p.menu && player.containerMenu instanceof QueueShower menu) {
+                menu.show(p);
             }
         });
         BarelyCorePayloads.playToServer(Drive.TYPE, Drive.CODEC, (p, player) -> {

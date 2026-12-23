@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PORTS = {
     "neoforge-26.1.2": 8980, "forge-26.1.2": 8981, "neoforge-26.2": 8982, "forge-26.2": 8983,
     "neoforge-26.3": 8984, "forge-26.3": 8985,
+    "fabric-26.3": 8669, "fabric-26.2": 8670, "fabric-26.1.2": 8671,
 }
 TIMEOUT = 1200
 BASH = os.environ.get("GIT_BASH", "C:/Program Files/Git/bin/bash.exe")
@@ -80,7 +81,7 @@ def check(layer):
     t.join(timeout=5)
     out = "\n".join(log)
     (run / "server_check.log").write_text(out, encoding="utf-8")
-    mod_seen = bool(re.search(r"mod:barelystorage|\(barelystorage\)|Loading mod barelystorage|\[BarelyStorage/\]", out))
+    mod_seen = bool(re.search(r"mod:barelystorage|- barelystorage \d|\(barelystorage\)|Loading mod barelystorage|\[BarelyStorage/\]", out))
     errors = [l for l in log if ERROR_WORDS.search(l) or OWN_ERROR.search(l)]
     if not done:
         return f"SERVER FAIL {layer}: server never reported Done (see {run / 'server_check.log'})"

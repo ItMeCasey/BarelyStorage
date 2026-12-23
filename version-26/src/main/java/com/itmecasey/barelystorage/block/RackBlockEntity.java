@@ -170,34 +170,26 @@ public class RackBlockEntity extends LookBlockEntity {
     }
 
     public Hardware hardware() {
-        int basic = 0;
-        int ram = 0;
-        int quantum = 0;
-        for (int i = 0; i < bladeSlots(); i++) {
-            if (blades.getItem(i).getItem() instanceof BladeItem b) {
-                switch (b.kind()) {
-                    case BASIC_CORE -> basic++;
-                    case RAM_BLADE -> ram++;
-                    case QUANTUM_CORE -> quantum++;
-                }
-            }
-        }
-        return Hardware.of(basic, ram, quantum);
+        return BladeItem.hardware(blades, bladeSlots());
     }
 
     private int efficiency;
+    private int coreBlades;
     private String announcedError = "";
 
     /** Counts the Efficiency cards of the network again (done every second, and by tests). */
     public void refreshEfficiency() {
         if (level != null && !level.isClientSide()) {
-            efficiency = StorageNetwork.find(level, worldPosition).efficiencyCards();
+            StorageNetwork net = StorageNetwork.find(level, worldPosition);
+            efficiency = net.efficiencyCards();
+            // One rack pays for the blades in the network's Crafting Cores.
+            coreBlades = net.leader() == this ? net.coreBlades() : 0;
         }
     }
 
     public int upkeep() {
         Hardware hw = hardware();
-        return PowerModel.withEfficiency(PowerModel.perTick(cartridgeCount(), hw.basicCores(), hw.ramBlades(), hw.quantumCores()), efficiency);
+        return PowerModel.withEfficiency(PowerModel.perTick(cartridgeCount(), hw.basicCores(), hw.ramBlades(), hw.quantumCores()) + coreBlades, efficiency);
     }
 
     void onDrivesChanged() {

@@ -348,6 +348,11 @@ public final class ShotTour {
         });
         shoot("gui_interface_block", 20);
         then(2, () -> close());
+        then(2, () -> moveTo(new Vec3(19.4, y + 1.4, 0.9), new Vec3(18.5, y + 0.6, 3.0)));
+        shoot("crafting_core", 20);
+        then(2, () -> open(new BlockPos(18, y, 3)));
+        shoot("gui_crafting_core", 30);
+        then(2, () -> close());
         then(2, () -> onServer(server -> mnemite(server.overworld(), new BlockPos(30, y, 0))));
         then(40, () -> moveTo(new Vec3(30.2, y + 2.2, -4.6), new Vec3(30.5, y + 0.6, 1.0)));
         shoot("mnemite_and_etchers", 30);
@@ -947,6 +952,12 @@ public final class ShotTour {
         feeder.setSide(Direction.UP, com.itmecasey.barelystorage.machine.InterfaceMachine.Side.IN);
         feeder.setSide(Direction.EAST, com.itmecasey.barelystorage.machine.InterfaceMachine.Side.OUT);
         feeder.setSide(Direction.DOWN, com.itmecasey.barelystorage.machine.InterfaceMachine.Side.BLOCKED);
+        level.setBlock(block.west(2), ModContent.block("crafting_core").defaultBlockState(), 3);
+        var core = (com.itmecasey.barelystorage.block.CraftingCoreBlockEntity) level.getBlockEntity(block.west(2));
+        String[] blades = {"quantum_core", "quantum_core", "basic_core", "basic_core", "ram_blade", "ram_blade", "ram_blade", "ram_blade"};
+        for (int i = 0; i < blades.length; i++) {
+            core.blades.setItem(i, new ItemStack(ModContent.item(blades[i])));
+        }
         BlockPos pipe = at.offset(1, 0, 0);
         level.setBlock(pipe, ModContent.blocks().get(ModContent.PIPE).defaultBlockState(), 3);
         for (Direction side : new Direction[] {Direction.EAST, Direction.UP}) {

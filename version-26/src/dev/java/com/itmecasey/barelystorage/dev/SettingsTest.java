@@ -6,6 +6,7 @@ import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
+import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
 import com.itmecasey.barelystorage.block.InterfaceBlockEntity;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
@@ -65,6 +66,7 @@ final class SettingsTest {
         test.assembler();
         test.stock();
         test.interfaceBlock();
+        test.craftingCore();
         SelfTest.clear(from, to);
     }
 
@@ -257,6 +259,30 @@ final class SettingsTest {
         SelfTest.verdict("a_cleared_stock_goes_back", feeder.stock.isEmpty() && stored(Items.COPPER_INGOT) == 140, "copper=" + stored(Items.COPPER_INGOT));
         SelfTest.clear(pipe, pipe);
         SelfTest.place(pipe, ModContent.PIPE);
+    }
+
+    private void craftingCore() {
+        BlockPos pos = at.east(2);
+        SelfTest.clear(pos, pos);
+        rack.blades.clearContent();
+        rack.refreshEfficiency();
+        int before = rack.upkeep();
+        SelfTest.place(pos, "crafting_core");
+        CraftingCoreBlockEntity core = (CraftingCoreBlockEntity) level.getBlockEntity(pos);
+        core.blades.setItem(0, new ItemStack(ModContent.item("basic_core")));
+        core.blades.setItem(5, new ItemStack(ModContent.item("ram_blade")));
+        core.blades.setItem(11, new ItemStack(ModContent.item("quantum_core")));
+        rack.refreshEfficiency();
+        SelfTest.verdict("a_crafting_core_adds_its_blades", net().hardware().threads() == 13 && net().hardware().ram() == 168 && net().hardware().maxDepth() == Integer.MAX_VALUE,
+                net().hardware().toString());
+        SelfTest.verdict("the_rack_pays_for_a_crafting_core", rack.upkeep() == before + 20, before + " -> " + rack.upkeep());
+        CompoundTag saved = core.saveWithoutMetadata(level.registryAccess());
+        CraftingCoreBlockEntity copy = new CraftingCoreBlockEntity(pos, level.getBlockState(pos));
+        copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        SelfTest.verdict("a_crafting_core_keeps_its_slots", copy.hardware().equals(core.hardware()) && !copy.blades.getItem(11).isEmpty(), copy.hardware().toString());
+        SelfTest.clear(pos, pos);
+        rack.refreshEfficiency();
+        SelfTest.verdict("no_core_no_blades", net().hardware().threads() == 0 && rack.upkeep() == before, "");
     }
 
     private void interfaceBlock() {

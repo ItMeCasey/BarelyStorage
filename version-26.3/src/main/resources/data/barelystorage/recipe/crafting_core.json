@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "BSB",
+    "IMI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gold_ingot",
+    "B": "barelystorage:basic_core",
+    "S": "barelystorage:server_rack",
+    "M": "barelystorage:memory_chip"
+  },
+  "result": {
+    "id": "barelystorage:crafting_core",
+    "count": 1
+  }
+}

@@ -25,7 +25,7 @@ def write(path, data):
             f.write("\n")
 
 
-BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block", "monolith", "living_monolith", "etcher"]
+BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block", "monolith", "living_monolith", "etcher", "crafting_core"]
 MODULES = ["crafting_module", "pattern_module", "queue_module"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
          "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES,
@@ -45,6 +45,7 @@ def blockstates():
     bs = os.path.join(ASSETS, "blockstates")
     # These draw themselves from their contents (LookBlockEntity); the file only has to be there for every state.
     write(os.path.join(bs, "server_rack.json"), {"variants": {"": {"model": model_ref("server_rack_off")}}})
+    write(os.path.join(bs, "crafting_core.json"), {"variants": {"": {"model": model_ref("crafting_core_off")}}})
     write(os.path.join(bs, "assembler.json"), {"variants": {"": {"model": model_ref("assembler_off")}}})
     write(os.path.join(bs, "interface_block.json"), {"variants": {"": {"model": model_ref("interface_block_off")}}})
     write(os.path.join(bs, "rack_bus_cable.json"), {"variants": {"": {"model": model_ref("storage_pipe")}}})
@@ -66,10 +67,11 @@ def blockstates():
 def machine_models():
     """The approved models of the machines, from art/models."""
     art = os.path.join(ROOT, "art", "models", "out", "assets", MOD, "models", "block")
-    names = [f"{b}_{s}" for b in ("server_rack", "assembler", "interface_block") for s in ("on", "off")] + ["assembler/port"]
+    names = [f"{b}_{s}" for b in ("server_rack", "assembler", "interface_block", "crafting_core") for s in ("on", "off")] + ["assembler/port"]
     names += ["monolith", "mnemite_1", "mnemite_2", "mnemite_3", "etcher_on", "etcher_off", "etcher_working"]
     names += [f"rack/drive_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")] + [f"rack/light_{n}" for n in ("ok", "types", "full", "off")]
     names += [f"rack/blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
+    names += [f"rack/core_blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
     for name in names:
         write(os.path.join(ASSETS, "models", "block", name + ".json"), json.load(open(os.path.join(art, name + ".json"), encoding="utf-8")))
     write(os.path.join(ASSETS, "models", "block", "living_monolith.json"), json.load(open(os.path.join(art, "monolith_vein.json"), encoding="utf-8")))
@@ -104,7 +106,7 @@ def item_defs(version):
         model = f"{MOD}:block/{b}"
         if b == "server_rack":
             model = f"{MOD}:block/server_rack_on"
-        elif b in ("assembler", "interface_block"):
+        elif b in ("assembler", "interface_block", "crafting_core"):
             model = f"{MOD}:block/{b}_on"
         elif b in ("rack_bus_cable", "etcher") or b in PARTS:
             model = f"{MOD}:item/{b}"
@@ -265,6 +267,9 @@ LANG = {
     "item.barelystorage.pattern_module": "Pattern Module",
     "item.barelystorage.queue_module": "Queue Module",
     "block.barelystorage.assembler": "Assembler",
+    "block.barelystorage.crafting_core": "Crafting Core",
+    "gui.barelystorage.depth": "Depth",
+    "gui.barelystorage.any": "Any",
     "block.barelystorage.monolith": "Monolith",
     "block.barelystorage.living_monolith": "Living Monolith",
     "block.barelystorage.mnemite": "Mnemite",
