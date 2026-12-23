@@ -70,11 +70,11 @@ final class MnemiteTest {
         level.setBlock(at, ModContent.block("living_monolith").defaultBlockState(), 3);
         BlockPos top = at.above();
         LivingMonolithBlock.grow(level, at, Direction.UP);
-        boolean small = Block.getDrops(level.getBlockState(top), level, top, null).isEmpty() && level.getBlockState(top).getValue(MnemiteBlock.STAGE) == 0;
+        boolean small = Block.getDrops(level.getBlockState(top), level, top, null, null, ItemStack.EMPTY).isEmpty() && level.getBlockState(top).getValue(MnemiteBlock.STAGE) == 0;
         for (int i = 0; i < 4; i++) {
             LivingMonolithBlock.grow(level, at, Direction.UP);
         }
-        int crystals = Block.getDrops(level.getBlockState(top), level, top, null).stream().filter(s -> s.is(item("mnemite_crystal"))).mapToInt(ItemStack::getCount).sum();
+        int crystals = Block.getDrops(level.getBlockState(top), level, top, null, null, ItemStack.EMPTY).stream().filter(s -> s.is(item("mnemite_crystal"))).mapToInt(ItemStack::getCount).sum();
         SelfTest.verdict("only_a_full_cluster_gives_crystals", small && level.getBlockState(top).getValue(MnemiteBlock.STAGE) == MnemiteBlock.GROWN && crystals >= 2, "crystals=" + crystals);
         level.setBlock(at.east(), Blocks.STONE.defaultBlockState(), 3);
         LivingMonolithBlock.grow(level, at, Direction.EAST);

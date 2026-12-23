@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LQL",
+    "QCQ",
+    "LML"
+  ],
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "Q": "minecraft:quartz",
+    "C": "barelystorage:basic_core",
+    "M": "barelystorage:memory_chip"
+  },
+  "result": {
+    "id": "barelystorage:ram_blade",
+    "count": 1
+  }
+}

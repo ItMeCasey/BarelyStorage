@@ -19,6 +19,7 @@ import com.itmecasey.barelystorage.Priority;
 import com.itmecasey.barelystorage.block.RackBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.DriveSettings;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import com.itmecasey.barelystorage.menu.RackMenu;
 import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
@@ -113,7 +114,7 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
             int top = topPos + RackMenu.driveY(i);
             boolean onSlot = new Rect(left, top, 18, 18).contains(x, y);
             boolean beside = new Rect(left + 18, top, 63, 18).contains(x, y);
-            if (!drive(i).isEmpty() && (beside && key == MouseKey.LEFT || (onSlot || beside) && key == MouseKey.RIGHT && menu.getCarried().isEmpty())) {
+            if (drive(i).getItem() instanceof CartridgeItem && (beside && key == MouseKey.LEFT || (onSlot || beside) && key == MouseKey.RIGHT && menu.getCarried().isEmpty())) {
                 pick(i);
                 return true;
             }
@@ -156,6 +157,9 @@ public class RackScreen extends CoreContainerScreen<RackMenu> {
                 canvas.text(Component.literal(CartridgeItem.size(item.tier())), x, y + 2, plain);
                 Looks.right(canvas, Component.literal((used > 0 && percent == 0 ? "<1" : Long.toString(percent)) + "%"), x + 59, y + 2, used >= capacity ? Looks.color(canvas, Tone.BAD) : muted);
                 Looks.bar(canvas, x, y + 12, 59, 3, used, capacity, fill(canvas, used, capacity));
+            } else if (InfinityDriveItem.holds(drive(i)) != null) {
+                canvas.text(Component.literal(GuiMath.compact(InfinityDriveItem.AMOUNT)), x, y + 2, plain);
+                Looks.bar(canvas, x, y + 12, 59, 3, 1, 1, canvas.color(Color.ACCENT));
             } else {
                 canvas.fill(x - 1, y + 8, x + 57, y + 9, canvas.color(Color.SLOT_BORDER));
             }

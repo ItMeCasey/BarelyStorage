@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "barelystorage:drive_housing",
+    "barelystorage:storage_core_steel"
+  ],
+  "result": {
+    "id": "barelystorage:cartridge_steel",
+    "count": 1
+  }
+}

@@ -4,11 +4,11 @@ import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.DriveDockBlockEntity;
 import com.itmecasey.barelystorage.item.CartridgeItem;
+import com.itmecasey.barelystorage.version.MenuSlot;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +34,7 @@ public class DriveDockMenu extends StorageMenu {
         this.values = dock == null ? Values.client(2) : Values.server(2, index -> index == MODE ? dock.mode()
                 : dock.getLevel() != null && StorageNetwork.find(dock.getLevel(), dock.getBlockPos()).online() ? 1 : 0);
         Container drive = dock == null ? new SimpleContainer(1) : dock.drive;
-        addSlot(new Slot(drive, 0, 13, 19) {
+        addSlot(new MenuSlot(drive, 0, 13, 19) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof CartridgeItem;

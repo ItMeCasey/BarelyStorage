@@ -3,7 +3,6 @@ package com.itmecasey.barelystorage.client;
 import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.MouseKey;
 import com.itmecasey.barelycore.api.client.SearchBox;
-import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
 import com.itmecasey.barelycore.api.client.widget.GlyphButton;
 import com.itmecasey.barelycore.api.client.widget.ItemGrid;
 import com.itmecasey.barelycore.api.client.widget.TabBar;
@@ -19,22 +18,21 @@ import com.itmecasey.barelystorage.menu.TerminalPackets;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Act;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
 import com.itmecasey.barelystorage.menu.TerminalTab;
+import com.itmecasey.barelystorage.version.ItemListScreen;
+import com.itmecasey.barelystorage.version.Screens;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /** A terminal. Its height and title belong to the open page, so changing either makes the screen again around the same menu. */
-public class TerminalScreen extends CoreContainerScreen<TerminalMenu> {
+public class TerminalScreen extends ItemListScreen<TerminalMenu> {
     /** Rows of items next to a crafting grid: small, medium, large. */
     private static final int[] ROWS = {5, 7, 9};
     private static final int LEFT = 12;
@@ -58,8 +56,6 @@ public class TerminalScreen extends CoreContainerScreen<TerminalMenu> {
     private String lastViewer = "";
     private String lastTerminal = "";
     private int age;
-    @Nullable
-    private Slot fake;
 
     public TerminalScreen(TerminalMenu menu, Inventory inventory, Component title) {
         this(menu, inventory, title, new TerminalView(menu), rows());
@@ -263,7 +259,7 @@ public class TerminalScreen extends CoreContainerScreen<TerminalMenu> {
             if (!menu.getCarried().isEmpty()) {
                 return List.of();
             }
-            List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(entry.stack()));
+            List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, entry.stack()));
             lines.add(Component.translatable("gui.barelystorage.stored", String.format("%,d", entry.count())));
             return lines;
         }
@@ -284,28 +280,13 @@ public class TerminalScreen extends CoreContainerScreen<TerminalMenu> {
         }
     }
 
-    /** A slot that stands for an item in the list, so recipe viewers know what the pointer is on. */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        fake = null;
-        ItemStack stack = ItemStack.EMPTY;
-        if (!craft.isOpen() && grid != null && pins != null) {
-            ItemGrid.Entry entry = grid.hovered(mouseX, mouseY);
-            stack = entry == null ? pins.hovered(mouseX, mouseY) : entry.stack();
+    protected ItemStack listed(double mouseX, double mouseY) {
+        if (craft == null || craft.isOpen() || grid == null || pins == null) {
+            return ItemStack.EMPTY;
         }
-        if (!stack.isEmpty()) {
-            fake = new Slot(new SimpleContainer(stack), 0, 0, 0);
-            fake.index = -1;
-            hoveredSlot = fake;
-        }
-    }
-
-    @Override
-    protected void slotClicked(@Nullable Slot slot, int slotId, int button, ContainerInput input) {
-        if (slot == null || slot != fake) {
-            super.slotClicked(slot, slotId, button, input);
-        }
+        ItemGrid.Entry entry = grid.hovered(mouseX, mouseY);
+        return entry == null ? pins.hovered(mouseX, mouseY) : entry.stack();
     }
 
     // ---- Every frame ----

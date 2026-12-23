@@ -13,6 +13,8 @@ import net.minecraft.resources.Identifier;
 final class RackLook {
     /** The light of a drive: it has room, no room for another type, or no room at all. */
     static final String[] LIGHTS = {"ok", "types", "full"};
+    /** An Infinity Drive, after the sizes. */
+    static final int INFINITY = 1 + Tier.values().length * LIGHTS.length;
     private static final String[] BLADES = {"basic", "ram", "quantum"};
     private static final int[] BLADE_KINDS = {BladeItem.Kind.BASIC_CORE.ordinal(), BladeItem.Kind.RAM_BLADE.ordinal(), BladeItem.Kind.QUANTUM_CORE.ordinal()};
     /** One number that says it all: online, then per slot 0 for empty or 1 + what is in it. */
@@ -40,10 +42,11 @@ final class RackLook {
         pieces.add(model("server_rack_" + (on ? "on" : "off"), facing));
         for (int i = 0; i < RackBlockEntity.DRIVES; i++) {
             int drive = shown[1 + i] - 1;
-            if (drive >= 0 && drive < Tier.values().length * LIGHTS.length) {
+            boolean endless = drive == INFINITY - 1;
+            if (endless || drive >= 0 && drive < Tier.values().length * LIGHTS.length) {
                 double dx = -5.9 * (i / 5);
                 double dy = -1.84 * (i % 5);
-                pieces.add(model("rack/drive_" + Tier.values()[drive / LIGHTS.length].id(), facing).moved(dx, dy, 0));
+                pieces.add(model("rack/drive_" + (endless ? "infinity" : Tier.values()[drive / LIGHTS.length].id()), facing).moved(dx, dy, 0));
                 pieces.add(model("rack/light_" + (on ? LIGHTS[drive % LIGHTS.length] : "off"), facing).moved(dx, dy, 0));
             }
         }
@@ -104,7 +107,7 @@ final class RackLook {
     }
 
     static List<Identifier> models() {
-        List<String> names = new ArrayList<>(List.of("server_rack_on", "server_rack_off", "rack/light_off"));
+        List<String> names = new ArrayList<>(List.of("server_rack_on", "server_rack_off", "rack/light_off", "rack/drive_infinity"));
         for (String light : LIGHTS) {
             names.add("rack/light_" + light);
         }

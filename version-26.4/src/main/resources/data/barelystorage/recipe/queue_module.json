@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "barelystorage:logic_chip",
+    "minecraft:redstone",
+    "minecraft:glass_pane",
+    "minecraft:clock"
+  ],
+  "result": {
+    "id": "barelystorage:queue_module",
+    "count": 1
+  }
+}

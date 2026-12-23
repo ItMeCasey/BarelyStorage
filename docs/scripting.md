@@ -26,6 +26,22 @@ BarelyStorage adds a global `BarelyStorage` to ModJS server scripts when ModJS i
 - `BarelyStorage.addInsertFilter(fn)`: when `fn(itemId)` returns `false`, no network takes that item.
 - `BarelyStorage.settingKeys()`, `setting(key)` and `setSetting(key, value)` read and change the values of `config/barelystorage-common.toml` until the game closes or the file is reloaded (the file is not changed).
 
+## Infinity Drives
+
+`BarelyStorage.infinityDrive(itemId)` returns an Infinity Drive as an item stack. In a rack it always holds 2,147,483,647 of that item and never runs out. The mod has no recipe for it and does not list it.
+
+A recipe in a datapack or in KubeJS makes one by its data: a result with the id `barelystorage:infinity_drive` and the component `minecraft:custom_data` set to `{"infinity": "minecraft:cobblestone"}`. Other mods call `InfinityDriveItem.of(stack, registries)`.
+
+## Recipes
+
+Every recipe is datapack JSON, so ModJS, KubeJS and datapacks can add, change and remove them. The Etcher's type is `barelystorage:etching`:
+
+```json
+{"type": "barelystorage:etching", "ingredients": ["barelystorage:blank_wafer", "minecraft:redstone"], "result": {"id": "barelystorage:logic_chip", "count": 1}, "energy": 2000, "time": 100}
+```
+
+It takes one to three ingredients. `energy` is for one result and `time` is in ticks.
+
 ## Example
 
 ```js

@@ -14,6 +14,7 @@ import com.itmecasey.barelystorage.machine.InterfaceMachine;
 import com.itmecasey.barelystorage.machine.Machine;
 import com.itmecasey.barelystorage.machine.SensorMachine;
 import com.itmecasey.barelystorage.machine.Stock;
+import com.itmecasey.barelystorage.version.MenuSlot;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,7 +29,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -147,7 +147,7 @@ public class NodeMenu extends StorageMenu {
 
     private enum Use { CARD, WAITING, STOCK, FILTER, PATTERN, SHOWN, RESULT, PLAYER }
 
-    private final class Place extends Slot {
+    private final class Place extends MenuSlot {
         private final Use use;
 
         Place(Container container, int slot, Use use) {

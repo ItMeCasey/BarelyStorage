@@ -1,5 +1,6 @@
 package com.itmecasey.barelystorage.menu;
 
+import com.itmecasey.barelystorage.version.MenuSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -16,7 +17,7 @@ public abstract class StorageMenu extends AbstractContainerMenu {
     /** Three rows of inventory and the hotbar. */
     protected final void playerSlots(Inventory inventory, int x, int y) {
         for (int i = 0; i < 36; i++) {
-            addSlot(new Slot(inventory, i < 27 ? i + 9 : i - 27, x + i % 9 * 18, y + i / 9 * 18 + (i < 27 ? 0 : 4)));
+            addSlot(new MenuSlot(inventory, i < 27 ? i + 9 : i - 27, x + i % 9 * 18, y + i / 9 * 18 + (i < 27 ? 0 : 4)));
         }
     }
 

@@ -4,7 +4,7 @@ import com.itmecasey.barelystorage.Dev;
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.Pattern;
 import com.itmecasey.barelystorage.StorageNetwork;
-import com.itmecasey.barelystorage.client.Screens;
+import com.itmecasey.barelystorage.version.Screens;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelycore.api.pipe.SidePartHost;
 import com.itmecasey.barelystorage.block.AssemblerBlockEntity;
@@ -428,6 +428,19 @@ public final class ShotTour {
         then(10, () -> open(new BlockPos(9, y + 2, 0)));
         shoot("gui_interface", 30);
         then(2, () -> close());
+        // The same pattern twice in the hand: as it is, and while sneak is held. A key pressed by the tour does not count in a screen.
+        then(2, () -> onServer(server -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            ItemStack pattern = new ItemStack(ModContent.item("crafting_pattern"));
+            com.itmecasey.barelystorage.item.PatternItem.write(pattern, new com.itmecasey.barelystorage.Pattern(com.itmecasey.barelystorage.Pattern.Kind.PROCESSING,
+                    List.of(new com.itmecasey.barelystorage.Pattern.Stack(com.itmecasey.barelystorage.ItemKey.of("minecraft:iron_ingot"), 1)),
+                    List.of(new com.itmecasey.barelystorage.Pattern.Stack(com.itmecasey.barelystorage.ItemKey.of("minecraft:hopper"), 1))));
+            player.getInventory().setItem(4, pattern);
+        }));
+        shoot("pattern_hotbar", 20);
+        then(2, () -> Minecraft.getInstance().options.keyShift.setDown(true));
+        shoot("pattern_hotbar_sneak", 10);
+        then(2, () -> Minecraft.getInstance().options.keyShift.setDown(false));
         then(10, () -> open(new BlockPos(9, y, 0)));
         shoot("gui_import", 30);
         then(2, () -> close());

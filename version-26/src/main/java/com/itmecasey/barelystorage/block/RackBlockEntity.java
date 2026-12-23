@@ -13,6 +13,7 @@ import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.DriveSettings;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -258,6 +259,8 @@ public class RackBlockEntity extends LookBlockEntity {
             Cartridge drive = cart(i);
             if (drive != null) {
                 now[1 + i] = RackLook.drive(drive.tier(), drive.used() >= drive.capacity() ? 2 : drive.types() >= drive.tier().maxTypes() ? 1 : 0);
+            } else if (InfinityDriveItem.holds(drives.getItem(i)) != null) {
+                now[1 + i] = RackLook.INFINITY;
             }
         }
         for (int i = 0; i < BLADES; i++) {
@@ -401,7 +404,7 @@ public class RackBlockEntity extends LookBlockEntity {
 
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
-            return slot < driveBays() && stack.getItem() instanceof CartridgeItem;
+            return slot < driveBays() && (stack.getItem() instanceof CartridgeItem || stack.getItem() instanceof InfinityDriveItem);
         }
 
         @Override

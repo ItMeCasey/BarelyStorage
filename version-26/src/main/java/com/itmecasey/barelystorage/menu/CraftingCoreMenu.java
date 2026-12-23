@@ -7,12 +7,12 @@ import com.itmecasey.barelystorage.PowerModel;
 import com.itmecasey.barelystorage.StorageNetwork;
 import com.itmecasey.barelystorage.block.CraftingCoreBlockEntity;
 import com.itmecasey.barelystorage.item.BladeItem;
+import com.itmecasey.barelystorage.version.MenuSlot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,7 +46,7 @@ public class CraftingCoreMenu extends StorageMenu implements QueueShower {
         this.values = core == null ? Values.client(COUNT) : Values.server(COUNT, index -> now[index]);
         Container blades = core == null ? new SimpleContainer(CraftingCoreBlockEntity.BLADES) : core.blades;
         for (int i = 0; i < CraftingCoreBlockEntity.BLADES; i++) {
-            addSlot(new Slot(blades, i, 13 + i % 6 * 18, 19 + i / 6 * 18) {
+            addSlot(new MenuSlot(blades, i, 13 + i % 6 * 18, 19 + i / 6 * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.getItem() instanceof BladeItem;

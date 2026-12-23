@@ -108,6 +108,6 @@ Spend: none
 - [x] Fabric 26.3 build: same shared code, 119 self-test checks pass on a dedicated server; BEI, JEI, REI and Jade plugins compile in, not yet seen in a client (w:3)
 - [x] Rebuild carried to Forge 26.3 and both loaders on 26.2 and 26.1.2 (w:4)
 - [x] New Fabric builds for 26.3, 26.2 and 26.1.2 (w:4)
-- [ ] New builds for Forge, NeoForge and Fabric 26.4 (w:3)
+- [x] New builds for Forge, NeoForge and Fabric 26.4 (server self test passes on all three; not yet opened in a game client) (w:3)
 - [ ] New builds for Forge, NeoForge and Fabric 1.21.1 (w:5)
 - [ ] New builds for Forge, NeoForge and Fabric 1.20.1 (w:5)

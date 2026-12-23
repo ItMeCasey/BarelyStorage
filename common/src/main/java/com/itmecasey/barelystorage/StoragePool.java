@@ -77,6 +77,7 @@ public final class StoragePool {
     /** Inserts as much as fits: the highest priority first, and inside one priority the providers that already hold the item first. */
     public long insert(ItemKey key, long amount, boolean simulate) {
         long left = amount;
+        long endless = 0;
         for (int from = 0; from < providers.size() && left > 0; ) {
             int priority = providers.get(from).priority();
             int to = from;
@@ -91,14 +92,16 @@ public final class StoragePool {
             for (int pass = 0; pass < 2; pass++) {
                 for (int i = from; i < to && left > 0; i++) {
                     if (holds[i - from] == (pass == 0)) {
-                        left -= providers.get(i).insert(key, left, simulate);
+                        long moved = providers.get(i).insert(key, left, simulate);
+                        left -= moved;
+                        endless += providers.get(i).endless() ? moved : 0;
                     }
                 }
             }
             from = to;
         }
         if (!simulate) {
-            bump(key, amount - left);
+            bump(key, amount - left - endless);
         }
         return amount - left;
     }
@@ -109,6 +112,7 @@ public final class StoragePool {
             return 0;
         }
         long left = amount;
+        long endless = 0;
         for (int to = providers.size(); to > 0 && left > 0; ) {
             int from = to;
             while (from > 0 && providers.get(from - 1).priority() == providers.get(to - 1).priority()) {
@@ -116,13 +120,15 @@ public final class StoragePool {
             }
             for (int i = from; i < to && left > 0; i++) {
                 if (providers.get(i).count(key) > 0) {
-                    left -= providers.get(i).extract(key, left, simulate);
+                    long moved = providers.get(i).extract(key, left, simulate);
+                    left -= moved;
+                    endless += providers.get(i).endless() ? moved : 0;
                 }
             }
             to = from;
         }
         if (!simulate) {
-            bump(key, left - amount);
+            bump(key, left - amount + endless);
         }
         return amount - left;
     }

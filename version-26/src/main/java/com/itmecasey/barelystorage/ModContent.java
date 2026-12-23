@@ -20,6 +20,7 @@ import com.itmecasey.barelystorage.block.TerminalBlock;
 import com.itmecasey.barelystorage.item.BladeItem;
 import com.itmecasey.barelystorage.item.CartridgeItem;
 import com.itmecasey.barelystorage.item.CoreItem;
+import com.itmecasey.barelystorage.item.InfinityDriveItem;
 import com.itmecasey.barelystorage.item.PatternItem;
 import com.itmecasey.barelystorage.item.TerminalItem;
 import com.itmecasey.barelystorage.item.UpgradeItem;
@@ -37,6 +38,7 @@ import com.itmecasey.barelystorage.pipe.StoragePipeBlockEntity;
 import com.itmecasey.barelystorage.pipe.TerminalPart;
 import com.itmecasey.barelystorage.recipe.DriveUpgradeRecipe;
 import com.itmecasey.barelystorage.recipe.EtchingRecipe;
+import com.itmecasey.barelystorage.version.Game;
 import com.itmecasey.barelystorage.world.MonolithFeature;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.pipe.NetworkPipe;
@@ -64,7 +66,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -85,9 +86,9 @@ public final class ModContent {
     private static final Map<String, SidePartType> PARTS = new LinkedHashMap<>();
 
     static {
-        block("server_rack", id -> new RackBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL)
+        block("server_rack", id -> new RackBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
                 .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(RackBlock.ONLINE) ? 6 : 0).noOcclusion()));
-        block(PIPE, id -> new StoragePipeBlock(props(id).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion()));
+        block(PIPE, id -> new StoragePipeBlock(props(id).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 4.0F).sound(Game.METAL).noOcclusion()));
         for (MachineKind kind : MachineKind.values()) {
             node(kind);
         }
@@ -99,19 +100,19 @@ public final class ModContent {
                 item(tab.module(), Item::new);
             }
         }
-        block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
-        block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
-        block("crafting_core", id -> new CraftingCoreBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL)
+        block("assembler", id -> new AssemblerBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
+        block("interface_block", id -> new InterfaceBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops().noOcclusion()));
+        block("crafting_core", id -> new CraftingCoreBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
                 .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(CraftingCoreBlock.ONLINE) ? 6 : 0).noOcclusion()));
-        block("drive_dock", id -> new DriveDockBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(SoundType.METAL)
+        block("drive_dock", id -> new DriveDockBlock(props(id).mapColor(MapColor.METAL).strength(4.0F, 8.0F).sound(Game.METAL)
                 .requiresCorrectToolForDrops().lightLevel(s -> s.getValue(DriveDockBlock.ONLINE) ? 6 : 0).noOcclusion()));
-        block("monolith", id -> new Block(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops()));
-        block("living_monolith", id -> new LivingMonolithBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(SoundType.DEEPSLATE)
+        block("monolith", id -> new Block(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE).requiresCorrectToolForDrops()));
+        block("living_monolith", id -> new LivingMonolithBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(3.0F, 8.0F).sound(Game.DEEPSLATE)
                 .requiresCorrectToolForDrops().lightLevel(s -> 5)));
         BLOCKS.put("mnemite", BarelyCoreRegistrations.register(MODID, Registries.BLOCK, "mnemite",
-                id -> new MnemiteBlock(props(id).mapColor(MapColor.EMERALD).strength(1.0F).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().forceSolidOn()
-                        .lightLevel(s -> 2 + 2 * s.getValue(MnemiteBlock.STAGE)).pushReaction(McVersion.POPPED))));
-        block("etcher", id -> new EtcherBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()
+                id -> new MnemiteBlock(props(id).mapColor(MapColor.EMERALD).strength(1.0F).sound(Game.CRYSTAL).noOcclusion().forceSolidOn()
+                        .lightLevel(s -> 2 + 2 * s.getValue(MnemiteBlock.STAGE)).pushReaction(Game.POPPED))));
+        block("etcher", id -> new EtcherBlock(props(id).mapColor(MapColor.COLOR_BLACK).strength(4.0F, 8.0F).sound(Game.METAL).requiresCorrectToolForDrops()
                 .lightLevel(s -> s.getValue(EtcherBlock.ACTIVE) ? 8 : s.getValue(EtcherBlock.ONLINE) ? 4 : 0).noOcclusion()));
         for (String material : new String[] {"mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing"}) {
             item(material, Item::new);
@@ -125,6 +126,7 @@ public final class ModContent {
         for (UpgradeItem.Kind k : UpgradeItem.Kind.values()) {
             item("upgrade_" + k.key(), p -> new UpgradeItem(k, p));
         }
+        item("infinity_drive", InfinityDriveItem::new);
         item("basic_core", p -> new BladeItem(BladeItem.Kind.BASIC_CORE, p));
         item("ram_blade", p -> new BladeItem(BladeItem.Kind.RAM_BLADE, p));
         item("quantum_core", p -> new BladeItem(BladeItem.Kind.QUANTUM_CORE, p));
@@ -135,7 +137,7 @@ public final class ModContent {
                 output -> ITEMS.forEach((name, item) -> {
                     // Barely Pipes has the same pipe, and bundles take our parts, so only one of the two is shown.
                     boolean replaced = name.equals(PIPE) && BarelyCoreMods.isLoaded("barelypipes")
-                            || name.endsWith("_terminal") && !name.equals(TERMINAL);
+                            || name.endsWith("_terminal") && !name.equals(TERMINAL) || name.equals("infinity_drive");
                     if (!replaced) {
                         output.accept(item.get());
                     }
@@ -199,7 +201,7 @@ public final class ModContent {
     private static void node(MachineKind kind) {
         if (kind.wasBlock()) {
             BLOCKS.put(kind.id(), BarelyCoreRegistrations.register(MODID, Registries.BLOCK, kind.id(),
-                    id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(SoundType.METAL).noOcclusion())));
+                    id -> new NodeBlock(kind, props(id).mapColor(MapColor.METAL).strength(2.5F, 5.0F).sound(Game.METAL).noOcclusion())));
         }
         part(kind.id(), () -> new MachinePart(kind));
     }
@@ -208,7 +210,7 @@ public final class ModContent {
     private static void terminal(TerminalTab tab) {
         String name = tab.terminal();
         BLOCKS.put(name, BarelyCoreRegistrations.register(MODID, Registries.BLOCK, name,
-                id -> new TerminalBlock(tab, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                id -> new TerminalBlock(tab, props(id).mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(Game.METAL)
                         .requiresCorrectToolForDrops().lightLevel(s -> 8).noOcclusion())));
         item(name, p -> new TerminalItem(tab, () -> PARTS.get(TERMINAL), p.useBlockDescriptionPrefix()));
         if (tab == TerminalTab.ITEMS) {
