@@ -20,7 +20,7 @@ sourceSets {
         resources.srcDir '../common/src/test/resources'
     }
     main {
-        java.srcDir '../version-26.3/src/main/java'
+        java.srcDir '../version-26/src/main/java'
         java.srcDir "../common/src/main/java"
         resources.srcDir '../version-26.3/src/main/resources'
         resources.srcDir "../common/src/main/resources"
@@ -103,7 +103,7 @@ dependencies {
 // Development tools (generator self test, test energy sink, screenshot tour) live in src/dev folders and only build with
 // -PdevTools, so a normal build and the release jars never contain them.
 if (project.hasProperty('devTools')) {
-    sourceSets.main.java.srcDir '../version-26.3/src/dev/java'
+    sourceSets.main.java.srcDir '../version-26/src/dev/java'
     sourceSets.main.java.srcDir 'src/dev/java'
     sourceSets.main.resources.srcDir '../version-26.3/src/dev/resources'
 }

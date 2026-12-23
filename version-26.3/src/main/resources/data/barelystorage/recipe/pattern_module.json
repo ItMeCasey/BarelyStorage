@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "minecraft:iron_ingot",
+    "barelystorage:logic_chip",
     "minecraft:redstone",
     "minecraft:glass_pane",
     "barelystorage:blank_pattern"

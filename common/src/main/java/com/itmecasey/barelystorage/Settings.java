@@ -60,6 +60,10 @@ public final class Settings {
         def("crafting.max_batch", 16, 1, Integer.MAX_VALUE, "Most runs of a pattern started at once.");
         def("crafting.job_limit", 16, 1, Integer.MAX_VALUE, "Most crafting jobs a network queues.");
 
+        def("etcher.buffer", 40000, 1, Integer.MAX_VALUE, "Energy (FE) an Etcher can hold.");
+        def("etcher.efficiency_percent", 15, 0, 100, "Percent of a recipe's energy each Efficiency card in an Etcher takes off.");
+        def("mnemite.growth_chance", 5, 1, 1000000, "Mnemite grows once in this many random ticks of a Living Monolith.");
+
         def("nodes.interval_ticks", 8, 1, Integer.MAX_VALUE, "Ticks between item moves of an Interface Node, Import Node or Storage Bus.");
         def("nodes.items_per_move", 32, 1, Integer.MAX_VALUE, "Most items an Interface or Import Node moves per step.");
     }

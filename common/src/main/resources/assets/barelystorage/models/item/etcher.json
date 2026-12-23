@@ -1,0 +1,17 @@
+{
+  "parent": "barelystorage:block/etcher_working",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        198,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}

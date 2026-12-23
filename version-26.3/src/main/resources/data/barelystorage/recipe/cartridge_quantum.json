@@ -1,16 +1,10 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "pattern": [
-    "DED",
-    "ECE",
-    "DED"
+  "ingredients": [
+    "barelystorage:drive_housing",
+    "barelystorage:storage_core_quantum"
   ],
-  "key": {
-    "D": "minecraft:diamond_block",
-    "E": "minecraft:ender_eye",
-    "C": "barelystorage:cartridge_obsidian"
-  },
   "result": {
     "id": "barelystorage:cartridge_quantum",
     "count": 1

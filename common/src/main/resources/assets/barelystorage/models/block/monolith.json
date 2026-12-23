@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "a": "barelystorage:block/monolith",
+    "particle": "barelystorage:block/monolith"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0312,
+            0.0312,
+            2.0312,
+            2.0312
+          ],
+          "texture": "#a"
+        },
+        "south": {
+          "uv": [
+            2.0938,
+            0.0312,
+            4.0938,
+            2.0312
+          ],
+          "texture": "#a"
+        },
+        "east": {
+          "uv": [
+            0.0312,
+            0.0312,
+            2.0312,
+            2.0312
+          ],
+          "texture": "#a"
+        },
+        "west": {
+          "uv": [
+            2.0938,
+            0.0312,
+            4.0938,
+            2.0312
+          ],
+          "texture": "#a"
+        },
+        "up": {
+          "uv": [
+            0.0312,
+            0.0312,
+            2.0312,
+            2.0312
+          ],
+          "texture": "#a"
+        },
+        "down": {
+          "uv": [
+            2.0938,
+            0.0312,
+            4.0938,
+            2.0312
+          ],
+          "texture": "#a"
+        }
+      }
+    }
+  ]
+}

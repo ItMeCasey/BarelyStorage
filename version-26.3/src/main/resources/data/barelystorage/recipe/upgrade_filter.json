@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "NRN",
-    "RPR",
-    "NRN"
+    "XRX",
+    "RLR",
+    "XRX"
   ],
   "key": {
-    "N": "minecraft:iron_nugget",
+    "X": "minecraft:iron_nugget",
     "R": "minecraft:redstone",
-    "P": "barelystorage:blank_pattern"
+    "L": "barelystorage:logic_chip"
   },
   "result": {
     "id": "barelystorage:upgrade_filter",

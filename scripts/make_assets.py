@@ -6,6 +6,7 @@ Shared files go to common/src/main/resources; the per-version data (item definit
 import json
 import os
 import shutil
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MOD = "barelystorage"
@@ -24,10 +25,11 @@ def write(path, data):
             f.write("\n")
 
 
-BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block"]
+BLOCKS = ["server_rack", "rack_bus_cable", "storage_bus", "interface_node", "import_node", "export_node", "storage_terminal", "crafting_terminal", "queue_terminal", "pattern_terminal", "assembler", "interface_block", "monolith", "living_monolith", "etcher"]
 MODULES = ["crafting_module", "pattern_module", "queue_module"]
 ITEMS = ["upgrade_speed", "upgrade_capacity", "upgrade_efficiency", "upgrade_filter", "cartridge_iron", "cartridge_steel", "cartridge_gold", "cartridge_obsidian", "cartridge_quantum",
-         "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES]
+         "basic_core", "ram_blade", "quantum_core", "blank_pattern", "crafting_pattern", "processing_pattern", *MODULES,
+         "mnemite_crystal", "mnemite_dust", "blank_wafer", "logic_chip", "memory_chip", "quantum_chip", "drive_housing", *(f"storage_core_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum"))]
 # Each pipe part: its item, model, the turn that shows its face in a slot, and its size there.
 PARTS = {"storage_bus": ("storage_bus", [90, 0, 0], 1.1), "interface_node": ("interface", [90, 0, 0], 1.1), "import_node": ("import_bus", [90, 0, 0], 1.3),
          "export_node": ("export_bus", [90, 0, 0], 1.3), "storage_terminal": ("terminal_items", [0, 180, 0], 1.08), "crafting_terminal": ("terminal_craft", [0, 180, 0], 1.08),
@@ -46,6 +48,14 @@ def blockstates():
     write(os.path.join(bs, "assembler.json"), {"variants": {"": {"model": model_ref("assembler_off")}}})
     write(os.path.join(bs, "interface_block.json"), {"variants": {"": {"model": model_ref("interface_block_off")}}})
     write(os.path.join(bs, "rack_bus_cable.json"), {"variants": {"": {"model": model_ref("storage_pipe")}}})
+    write(os.path.join(bs, "monolith.json"), {"variants": {"": {"model": model_ref("monolith")}}})
+    write(os.path.join(bs, "living_monolith.json"), {"variants": {"": {"model": model_ref("living_monolith")}}})
+    around = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}}
+    write(os.path.join(bs, "mnemite.json"), {"variants": {f"facing={side},stage={stage}": {"model": model_ref(f"mnemite_{stage + 1}"), **turn}
+                                                           for stage in range(3) for side, turn in {**around, "up": {"x": 270}, "down": {"x": 90}}.items()}})
+    write(os.path.join(bs, "etcher.json"), {"variants": {f"active={active},facing={side},online={online}": {
+        "model": model_ref("etcher_working" if active == "true" else "etcher_on" if online == "true" else "etcher_off"), **turn}
+        for active in ("false", "true") for online in ("false", "true") for side, turn in around.items()}})
     # Blocks of older versions, until their chunk turns them into a pipe with a part.
     turns = {"down": {}, "up": {"x": 180}, "north": {"x": 270}, "east": {"x": 270, "y": 90}, "south": {"x": 270, "y": 180}, "west": {"x": 270, "y": 270}}
     for block, (part, *_) in PARTS.items():
@@ -57,10 +67,14 @@ def machine_models():
     """The approved models of the machines, from art/models."""
     art = os.path.join(ROOT, "art", "models", "out", "assets", MOD, "models", "block")
     names = [f"{b}_{s}" for b in ("server_rack", "assembler", "interface_block") for s in ("on", "off")] + ["assembler/port"]
+    names += ["monolith", "mnemite_1", "mnemite_2", "mnemite_3", "etcher_on", "etcher_off", "etcher_working"]
     names += [f"rack/drive_{t}" for t in ("iron", "steel", "gold", "obsidian", "quantum")] + [f"rack/light_{n}" for n in ("ok", "types", "full", "off")]
     names += [f"rack/blade_{b}_{s}" for b in ("basic", "ram", "quantum") for s in ("on", "off")]
     for name in names:
         write(os.path.join(ASSETS, "models", "block", name + ".json"), json.load(open(os.path.join(art, name + ".json"), encoding="utf-8")))
+    write(os.path.join(ASSETS, "models", "block", "living_monolith.json"), json.load(open(os.path.join(art, "monolith_vein.json"), encoding="utf-8")))
+    # Turned a little so the wafer in the gap shows.
+    write(os.path.join(ASSETS, "models", "item", "etcher.json"), {"parent": model_ref("etcher_working"), "display": {"gui": {"rotation": [30, 198, 0], "scale": [0.625] * 3}}})
 
 
 def pipe_and_parts():
@@ -92,7 +106,7 @@ def item_defs(version):
             model = f"{MOD}:block/server_rack_on"
         elif b in ("assembler", "interface_block"):
             model = f"{MOD}:block/{b}_on"
-        elif b == "rack_bus_cable" or b in PARTS:
+        elif b in ("rack_bus_cable", "etcher") or b in PARTS:
             model = f"{MOD}:item/{b}"
         write(os.path.join(base, b + ".json"), {"model": {"type": "minecraft:model", "model": model}})
     for i in ITEMS:
@@ -129,38 +143,54 @@ def when_pipes(installed, recipe):
             "fabric:load_conditions": [fabric if installed else {"condition": "fabric:not", "value": fabric}], **recipe}
 
 
+TIERS = {"8K": "iron", "64K": "steel", "256K": "gold", "4M": "obsidian", "128M": "quantum"}
+NAMES = {"terminal": "storage_terminal", "import_bus": "import_node", "export_bus": "export_node", "interface": "interface_node", "pipe": "rack_bus_cable"}
+# Energy and ticks of what the Etcher makes.
+ETCHING = {"mnemite_dust": (800, 40), "blank_wafer": (1600, 80), "logic_chip": (2000, 100), "memory_chip": (2000, 100), "quantum_chip": (8000, 200)}
+
+
+def ours(name):
+    """The id of one of our items from its name in the recipe table."""
+    if name[0].isdigit():
+        size, kind = name.split()
+        return ("cartridge_" if kind == "Drive" else "storage_core_") + TIERS[size]
+    return "upgrade_" + name[:-8] if name.endswith("_upgrade") else NAMES.get(name, name)
+
+
 def recipes():
-    cable = f"#{MOD}:storage_pipes"
-    return {
-        "server_rack": shaped(["IHI", "IRI", "IHI"], {"I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone_block")}, "server_rack"),
-        "rack_bus_cable": when_pipes(False, shaped(["III", "EEE", "III"], {"I": m("iron_ingot"), "E": m("emerald")}, "rack_bus_cable", 6)),
-        "barely_pipes_storage_pipe": when_pipes(True, {"type": "minecraft:crafting_shapeless", "category": "misc",
-                                                       "ingredients": [f"{MOD}:rack_bus_cable"], "result": {"id": "barelypipes:storage_pipe", "count": 1}}),
-        "storage_bus": shaped([" C ", "IHI", " R "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "R": m("redstone")}, "storage_bus"),
-        "interface_node": shaped([" C ", "IDI", " R "], {"C": cable, "I": m("iron_ingot"), "D": m("dropper"), "R": m("redstone")}, "interface_node"),
-        "interface_block": shapeless([f"{MOD}:interface_node"], "interface_block"),
-        "interface_from_block": shapeless([f"{MOD}:interface_block"], "interface_node"),
-        "import_node": shaped([" C ", "IHI", " Q "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "Q": m("quartz")}, "import_node"),
-        "export_node": shaped([" C ", "IHI", " G "], {"C": cable, "I": m("iron_ingot"), "H": m("hopper"), "G": m("gold_ingot")}, "export_node"),
-        "upgrade_speed": shaped(["GRG", "RPR", "GRG"], {"G": m("gold_ingot"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_speed"),
-        "upgrade_capacity": shaped(["LRL", "RPR", "LRL"], {"L": m("lapis_lazuli"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_capacity"),
-        "upgrade_efficiency": shaped(["QRQ", "RPR", "QRQ"], {"Q": m("quartz"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_efficiency"),
-        "upgrade_filter": shaped(["NRN", "RPR", "NRN"], {"N": m("iron_nugget"), "R": m("redstone"), "P": f"{MOD}:blank_pattern"}, "upgrade_filter"),
-        "storage_terminal": shaped(["IGI", "RBR", "III"], {"I": m("iron_ingot"), "G": m("glass_pane"), "R": m("redstone"), "B": cable}, "storage_terminal"),
-        "crafting_module": shapeless([m("iron_ingot"), m("redstone"), m("glass_pane"), m("crafting_table")], "crafting_module"),
-        "pattern_module": shapeless([m("iron_ingot"), m("redstone"), m("glass_pane"), f"{MOD}:blank_pattern"], "pattern_module"),
-        "queue_module": shapeless([m("iron_ingot"), m("redstone"), m("glass_pane"), m("clock")], "queue_module"),
-        "assembler": shaped(["IBI", "ITI", "IRI"], {"I": m("iron_ingot"), "B": cable, "T": m("crafting_table"), "R": m("redstone_block")}, "assembler"),
-        "cartridge_iron": shaped(["IRI", "ICI", "III"], {"I": m("iron_ingot"), "R": m("redstone"), "C": m("chest")}, "cartridge_iron"),
-        "cartridge_steel": shaped(["IXI", "XCX", "IXI"], {"I": m("iron_block"), "X": m("redstone"), "C": f"{MOD}:cartridge_iron"}, "cartridge_steel"),
-        "cartridge_gold": shaped(["GXG", "XCX", "GXG"], {"G": m("gold_ingot"), "X": m("redstone_block"), "C": f"{MOD}:cartridge_steel"}, "cartridge_gold"),
-        "cartridge_obsidian": shaped(["OXO", "XCX", "OXO"], {"O": m("obsidian"), "X": m("gold_block"), "C": f"{MOD}:cartridge_gold"}, "cartridge_obsidian"),
-        "cartridge_quantum": shaped(["DED", "ECE", "DED"], {"D": m("diamond_block"), "E": m("ender_eye"), "C": f"{MOD}:cartridge_obsidian"}, "cartridge_quantum"),
-        "blank_pattern": shapeless([m("paper"), m("redstone"), m("iron_nugget")], "blank_pattern", 2),
-        "basic_core": shaped(["IGI", "GRG", "IGI"], {"I": m("iron_ingot"), "G": m("gold_ingot"), "R": m("redstone_block")}, "basic_core"),
-        "ram_blade": shaped(["LQL", "QCQ", "LQL"], {"L": m("lapis_lazuli"), "Q": m("quartz"), "C": f"{MOD}:basic_core"}, "ram_blade"),
-        "quantum_core": shaped(["DPD", "PCP", "DPD"], {"D": m("diamond"), "P": m("ender_pearl"), "C": f"{MOD}:ram_blade"}, "quantum_core"),
-    }
+    """The approved table in art/recipes/make_recipes.py, as far as its items are in the mod."""
+    sys.path.insert(0, os.path.join(ROOT, "art", "recipes"))
+    import make_recipes
+    known = {*BLOCKS, *ITEMS}
+    out, later = {}, []
+
+    def thing(name):
+        if name == "+pipe":
+            return f"#{MOD}:storage_pipes"
+        return f"{MOD}:{ours(name[1:])}" if name[0] == "+" else m(name)
+
+    for name, count, rows, key in make_recipes.ALL:
+        item = ours(name)
+        used = make_recipes.parts(rows, key)
+        if item not in known or any(p[0] == "+" and p != "+pipe" and ours(p[1:]) not in known for p in used):
+            later.append(name)
+        elif rows == make_recipes.ETCH:
+            energy, time = ETCHING[item]
+            out[item] = {"type": f"{MOD}:etching", "ingredients": [thing(p) for p in key], "result": {"id": f"{MOD}:{item}", "count": count}, "energy": energy, "time": time}
+        else:
+            out[item] = shaped(rows, {c: thing(p) for c, p in key.items()}, item, count) if rows else shapeless([thing(p) for p in key], item, count)
+    out["rack_bus_cable"] = when_pipes(False, out["rack_bus_cable"])
+    out["barely_pipes_storage_pipe"] = when_pipes(True, {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                         "ingredients": [f"{MOD}:rack_bus_cable"], "result": {"id": "barelypipes:storage_pipe", "count": 1}})
+    out["interface_from_block"] = shapeless([f"{MOD}:interface_block"], "interface_node")
+    tiers = list(TIERS.values())
+    for i, tier in enumerate(tiers):
+        out[f"cartridge_{tier}"] = shapeless([f"{MOD}:drive_housing", f"{MOD}:storage_core_{tier}"], f"cartridge_{tier}")
+        for bigger in tiers[i + 1:]:
+            # The bigger drive with what was in this one, and this one's core back.
+            out[f"upgrade_{tier}_to_{bigger}"] = {**shapeless([f"{MOD}:cartridge_{tier}", f"{MOD}:storage_core_{bigger}"], f"cartridge_{bigger}"), "type": f"{MOD}:drive_upgrade"}
+    print("recipes of items that are not in the mod yet: " + ", ".join(later))
+    return out
 
 
 def loot(block, style):
@@ -175,15 +205,39 @@ def loot(block, style):
 
 def data(version, style):
     base = os.path.join(ROOT, f"version-{version}", "src", "main", "resources", "data", MOD)
+    shutil.rmtree(os.path.join(base, "recipe"), ignore_errors=True)
     for name, r in recipes().items():
         write(os.path.join(base, "recipe", name + ".json"), r)
     for b in BLOCKS:
         write(os.path.join(base, "loot_table", "blocks", b + ".json"), loot(b, style))
+    world(base)
+
+
+def world(base):
+    """Monoliths in the world, the crystals of a full cluster, and the wandering trader's offer (the 26.3 formats)."""
+    grown = {"type": "minecraft:match_block", "blocks": f"{MOD}:mnemite", "state": {"stage": "2"}}
+    write(os.path.join(base, "loot_table", "blocks", "mnemite.json"), {"type": "minecraft:block", "pools": [{"rolls": 1, "condition": grown, "entries": [{
+        "type": "minecraft:item", "name": f"{MOD}:mnemite_crystal", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 3}},
+                                                                                {"type": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
+                                                                                {"type": "minecraft:explosion_decay"}]}]}], "random_sequence": f"{MOD}:blocks/mnemite"})
+    write(os.path.join(base, "worldgen", "feature", "monolith.json"), {"type": f"{MOD}:monolith"})
+    write(os.path.join(base, "worldgen", "placed_feature", "monolith.json"), {"feature": f"{MOD}:monolith", "placement": [
+        {"type": "minecraft:rarity_filter", "chance": 40}, {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
+    for loader in ("neoforge", "forge"):
+        write(os.path.join(base, loader, "biome_modifier", "monolith.json"), {"type": f"{loader}:add_features", "biomes": "#minecraft:is_overworld",
+                                                                            "features": f"{MOD}:monolith", "step": "underground_ores"})
+    write(os.path.join(base, "villager_trade", "wandering_trader", "emerald_mnemite_crystal.json"),
+          {"gives": {"id": f"{MOD}:mnemite_crystal", "count": 2}, "max_uses": 6, "reputation_discount": 0.05, "wants": {"id": "minecraft:emerald", "count": 3}})
+    write(os.path.join(os.path.dirname(base), "minecraft", "tags", "villager_trade", "wandering_trader", "common.json"),
+          {"values": [f"{MOD}:wandering_trader/emerald_mnemite_crystal"]})
 
 
 def tags():
     write(os.path.join(COMMON, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-          {"replace": False, "values": [f"{MOD}:{b}" for b in BLOCKS]})
+          {"replace": False, "values": [f"{MOD}:{b}" for b in [*BLOCKS, "mnemite"]]})
+    write(os.path.join(COMMON, "data", MOD, "tags", "block", "monolith_ground.json"), {"replace": False, "values": [
+        "#minecraft:dirt", "#minecraft:sand", "#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:gravel", "minecraft:sandstone",
+        "minecraft:red_sandstone", "minecraft:snow_block", "minecraft:grass_block", "minecraft:podzol", "minecraft:mycelium"]})
     write(os.path.join(COMMON, "data", MOD, "tags", "item", "storage_pipes.json"),
           {"replace": False, "values": [f"{MOD}:rack_bus_cable", {"id": "barelypipes:storage_pipe", "required": False}]})
 
@@ -205,6 +259,26 @@ LANG = {
     "item.barelystorage.pattern_module": "Pattern Module",
     "item.barelystorage.queue_module": "Queue Module",
     "block.barelystorage.assembler": "Assembler",
+    "block.barelystorage.monolith": "Monolith",
+    "block.barelystorage.living_monolith": "Living Monolith",
+    "block.barelystorage.mnemite": "Mnemite",
+    "block.barelystorage.etcher": "Etcher",
+    "item.barelystorage.mnemite_crystal": "Mnemite Crystal",
+    "item.barelystorage.mnemite_dust": "Mnemite Dust",
+    "item.barelystorage.blank_wafer": "Blank Wafer",
+    "item.barelystorage.logic_chip": "Logic Chip",
+    "item.barelystorage.memory_chip": "Memory Chip",
+    "item.barelystorage.quantum_chip": "Quantum Chip",
+    "item.barelystorage.drive_housing": "Drive Housing",
+    "item.barelystorage.core": "%s Core",
+    "item.barelystorage.storage_core_iron": "8K Core",
+    "item.barelystorage.storage_core_steel": "64K Core",
+    "item.barelystorage.storage_core_gold": "256K Core",
+    "item.barelystorage.storage_core_obsidian": "4M Core",
+    "item.barelystorage.storage_core_quantum": "128M Core",
+    "gui.barelystorage.gives": "Give results to neighbors",
+    "gui.barelystorage.etching": "%s FE, %s s",
+    "smwti.barelystorage.energy": "%s / %s FE",
     "item.barelystorage.upgrade_speed": "Speed Upgrade",
     "item.barelystorage.upgrade_capacity": "Capacity Upgrade",
     "item.barelystorage.upgrade_efficiency": "Efficiency Upgrade",
@@ -328,6 +402,8 @@ LANG = {
 def icon(item):
     """The name of an item's icon in art/icons/out."""
     kind, _, name = item.partition("_")
+    if item.startswith("storage_core_"):
+        return item[13:] + "_storage_core"
     return name + "_drive" if kind == "cartridge" else name + "_upgrade" if kind == "upgrade" else item
 
 

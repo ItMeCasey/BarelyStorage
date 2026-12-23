@@ -12,6 +12,10 @@
     "barelystorage:queue_terminal",
     "barelystorage:pattern_terminal",
     "barelystorage:assembler",
-    "barelystorage:interface_block"
+    "barelystorage:interface_block",
+    "barelystorage:monolith",
+    "barelystorage:living_monolith",
+    "barelystorage:etcher",
+    "barelystorage:mnemite"
   ]
 }

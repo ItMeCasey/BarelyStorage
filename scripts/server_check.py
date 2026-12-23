@@ -63,8 +63,11 @@ def check(layer):
         if any(re.search(r"Done \(|For help, type", l) for l in log):
             done = True
             break
+        # Forge does not exit when it fails to start; waiting longer would only leave a dead server behind.
+        if any("Failed to start the minecraft server" in l or "This crash report has been saved to" in l for l in log):
+            break
         time.sleep(1)
-    for _ in range(40):
+    for _ in range(40 if done else 0):
         if any('SELFTEST DONE' in l for l in log):
             break
         time.sleep(1)

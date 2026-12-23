@@ -2,6 +2,8 @@ package com.itmecasey.barelystorage.compat;
 
 import com.itmecasey.barelystorage.ModContent;
 import com.itmecasey.barelystorage.client.ViewerFill;
+import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
+import com.itmecasey.barelystorage.recipe.Etching;
 import com.itmecasey.barelystorage.menu.TerminalMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,14 +12,25 @@ import java.util.Optional;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -36,6 +49,85 @@ public class StorageJeiPlugin implements IModPlugin {
     public Identifier getPluginUid() {
         // JEI asks for this while mods are still loading; touching ModContent here would build the blocks too early.
         return Identifier.fromNamespaceAndPath("barelystorage", "jei");
+    }
+
+    private static final IRecipeType<Etching.Entry> ETCHING = IRecipeType.create(EtchingPage.ID, Etching.Entry.class);
+
+    /** BEI has the page itself and reads JEI's too, so with BEI there would be two. */
+    private static boolean pages() {
+        return !BarelyCoreMods.isLoaded("bei");
+    }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration) {
+        if (pages()) {
+            registration.addRecipeCategories(new EtchingCategory(registration.getJeiHelpers().getGuiHelper().createDrawableItemLike(ModContent.item("etcher"))));
+        }
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        if (pages()) {
+            registration.addRecipes(ETCHING, Etching.known());
+        }
+    }
+
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        if (pages()) {
+            registration.addCraftingStation(ETCHING, ModContent.item("etcher"));
+        }
+    }
+
+    private record EtchingCategory(IDrawable icon) implements IRecipeCategory<Etching.Entry> {
+        @Override
+        public IRecipeType<Etching.Entry> getRecipeType() {
+            return ETCHING;
+        }
+
+        @Override
+        public Component getTitle() {
+            return EtchingPage.title();
+        }
+
+        @Override
+        public int getWidth() {
+            return EtchingPage.WIDTH;
+        }
+
+        @Override
+        public int getHeight() {
+            return EtchingPage.HEIGHT;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return icon;
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, Etching.Entry entry, IFocusGroup focuses) {
+            int count = entry.inputs().size();
+            for (int i = 0; i < count; i++) {
+                builder.addInputSlot(EtchingPage.in(i, count) + 1, EtchingPage.TOP + 1).setStandardSlotBackground().addItemStacks(entry.inputs().get(i));
+            }
+            builder.addOutputSlot(EtchingPage.OUT + 1, EtchingPage.TOP + 1).setStandardSlotBackground().add(entry.output());
+        }
+
+        @Override
+        public void createRecipeExtras(IRecipeExtrasBuilder builder, Etching.Entry entry, IFocusGroup focuses) {
+            builder.addRecipeArrowWidget().setPosition(EtchingPage.ARROW, EtchingPage.TOP);
+        }
+
+        @Override
+        public void draw(Etching.Entry entry, IRecipeSlotsView view, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+            graphics.text(Minecraft.getInstance().font, EtchingPage.line(entry).getString(), 8, EtchingPage.LINE, 0xFF404040, false);
+        }
+
+        @Override
+        public Identifier getIdentifier(Etching.Entry entry) {
+            return entry.id();
+        }
     }
 
     @Override
