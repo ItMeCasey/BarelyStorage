@@ -19,6 +19,7 @@ import com.itmecasey.barelystorage.menu.TerminalPackets.Act;
 import com.itmecasey.barelystorage.menu.TerminalPackets.Tone;
 import com.itmecasey.barelystorage.menu.TerminalTab;
 import com.itmecasey.barelystorage.version.ItemListScreen;
+import com.itmecasey.barelystorage.version.Screens;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -89,7 +90,7 @@ public class TerminalScreen extends ItemListScreen<TerminalMenu> {
 
     private void again() {
         view.scrolled = grid == null ? 0 : grid.scrolled();
-        minecraft.gui.setScreen(new TerminalScreen(menu, inventory, menu.tab().title(), view, rows()));
+        Screens.open(new TerminalScreen(menu, inventory, menu.tab().title(), view, rows()));
     }
 
     @Override

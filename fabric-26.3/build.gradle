@@ -39,6 +39,7 @@ sourceSets {
 // the release jars never contain them.
 if (project.hasProperty('devTools')) {
     sourceSets.main.java.srcDir '../version-26/src/dev/java'
+    sourceSets.main.java.srcDir "../version-${minecraft_version}/src/dev/java"
     sourceSets.main.resources.srcDir "../version-${minecraft_version}/src/dev/resources"
 }
 

@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "GRG",
-    "RPR",
-    "GRG"
+    "XRX",
+    "RLR",
+    "XRX"
   ],
   "key": {
-    "G": "minecraft:gold_ingot",
+    "X": "minecraft:gold_ingot",
     "R": "minecraft:redstone",
-    "P": "barelystorage:blank_pattern"
+    "L": "barelystorage:logic_chip"
   },
   "result": {
     "id": "barelystorage:upgrade_speed",

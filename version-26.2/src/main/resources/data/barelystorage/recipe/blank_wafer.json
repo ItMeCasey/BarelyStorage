@@ -1,0 +1,13 @@
+{
+  "type": "barelystorage:etching",
+  "ingredients": [
+    "minecraft:glass",
+    "barelystorage:mnemite_dust"
+  ],
+  "result": {
+    "id": "barelystorage:blank_wafer",
+    "count": 1
+  },
+  "energy": 1600,
+  "time": 80
+}
