@@ -117,5 +117,5 @@ Spend: none
 - [x] Released on GitHub (Latest) and CurseForge (18 files marked Release), on Barely Core 2026.12.26 (w:1)
 - [x] Wiki and CurseForge description live (w:1)
 - [x] All 18 files approved by CurseForge (w:1)
-- [ ] Barely Pipes 2026.12.3 released, which this version needs when both are installed (w:1)
+- [x] Barely Pipes 2026.12.3 released, which this version needs when both are installed (w:1)
 - [ ] Icon and banner show the new look (w:1)
