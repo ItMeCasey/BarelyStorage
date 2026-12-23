@@ -126,6 +126,7 @@ public final class Stock implements WorldlyContainer {
                 slot.putInt("count", held[i].getCount());
             }
         }
+        output.put("stock", slots);
     }
 
     void load(CompoundTag input, HolderLookup.Provider registries, java.util.function.UnaryOperator<ItemKey> update) {
