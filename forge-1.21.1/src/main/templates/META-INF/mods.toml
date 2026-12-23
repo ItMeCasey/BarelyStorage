@@ -31,11 +31,3 @@ mandatory = true
 versionRange = "[${barelycore_version},)"
 ordering = "AFTER"
 side = "BOTH"
-
-# Optional: older versions of it do not know this one.
-[[dependencies.${mod_id}]]
-modId = "barelypipes"
-mandatory = false
-versionRange = "[2026.12.3,)"
-ordering = "NONE"
-side = "BOTH"

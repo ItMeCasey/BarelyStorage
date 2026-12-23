@@ -1,6 +1,5 @@
 package com.itmecasey.barelystorage;
 
-import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.pipe.NetworkPipe;
 import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelycore.api.pipe.SidePartType;
@@ -131,10 +130,8 @@ public final class ModContent {
         item("processing_pattern", p -> new PatternItem(PatternItem.Type.PROCESSING, p));
         BarelyCoreTabs.register(MODID, "main", Component.translatable("itemGroup.barelystorage"), ITEMS.get("server_rack"),
                 output -> ITEMS.forEach((name, item) -> {
-                    // Barely Pipes has the same pipe, and bundles take our parts, so only one of the two is shown.
-                    boolean replaced = name.equals(PIPE) && BarelyCoreMods.isLoaded("barelypipes")
-                            || name.endsWith("_terminal") && !name.equals(TERMINAL) || name.equals("infinity_drive");
-                    if (!replaced) {
+                    boolean hidden = name.endsWith("_terminal") && !name.equals(TERMINAL) || name.equals("infinity_drive");
+                    if (!hidden) {
                         output.accept(item.get());
                     }
                 }));

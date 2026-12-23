@@ -244,7 +244,11 @@ def data_1(version):
     """Recipes, loot and world generation for 1.21.1. Old blocks were never there, so only blocks that can be placed have loot."""
     base = os.path.join(ROOT, f"version-{version}", "src", "main", "resources", "data", MOD)
     shutil.rmtree(base, ignore_errors=True)
-    for name, r in recipes().items():
+    made = recipes()
+    # Barely Pipes does not carry our network on 1.x, so our own pipe is always the one to craft.
+    del made["barely_pipes_storage_pipe"]
+    made["rack_bus_cable"] = {k: v for k, v in made["rack_bus_cable"].items() if "condition" not in k}
+    for name, r in made.items():
         write(os.path.join(base, "recipe", name + ".json"), recipe_1(r))
     placed = [b for b in BLOCKS if b not in PARTS]
     for b in placed:
