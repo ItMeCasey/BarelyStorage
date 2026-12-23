@@ -28,7 +28,7 @@ Optional integrations: JEI, REI and BEI plus buttons and search sync, a BEI stor
 
 ## Build
 
-One module per loader and Minecraft version (`neoforge-26.2`, `forge-26.2`, and so on), sharing `common/` (Minecraft-free logic and unit tests) and the master code in `version-26.2`. Never edit the copies in `version-26.1.2` and `version-26.3`; run `python scripts/sync_versions.py` after changing `version-26.2`.
+One module per loader and Minecraft version (`neoforge-26.2`, `forge-26.2`, and so on), sharing `common/` (Minecraft-free logic and unit tests) and the Minecraft code in `version-26`. A `version-<mc>` folder holds only what differs in that version: the data files, written by `python scripts/make_assets.py`, and a few small helper classes with the same names in every version.
 
 ```
 cd neoforge-26.2
