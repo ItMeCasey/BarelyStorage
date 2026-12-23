@@ -1,15 +1,15 @@
 package com.itmecasey.barelystorage.menu;
 
 import com.itmecasey.barelystorage.version.MenuSlot;
+import com.itmecasey.barelystorage.version.ModMenu;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /** Base of the mod's menus: the player's slots, and shift-clicks. */
-public abstract class StorageMenu extends AbstractContainerMenu {
+public abstract class StorageMenu extends ModMenu {
     protected StorageMenu(@Nullable MenuType<?> type, int id) {
         super(type, id);
     }

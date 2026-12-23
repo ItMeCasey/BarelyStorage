@@ -1,0 +1,149 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.91'
+}
+
+base.archivesName = "${mod_id}-neoforge-mc${minecraft_version}"
+version = mod_version
+group = mod_group
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Shared code lives in ../common and is compiled into this loader layer and the combined jar.
+sourceSets {
+    test {
+        java.srcDir '../common/src/test/java'
+        resources.srcDir '../common/src/test/resources'
+    }
+    main {
+        java.srcDir '../version-1/src/main/java'
+        java.srcDir '../version-1.20.1/src/main/java'
+        // Recipe viewer and Jade plugins, compiled where those mods exist.
+        java.srcDir '../version-1/src/jei/java'
+        java.srcDir '../version-1.20.1/src/jei/java'
+        java.srcDir '../version-1/src/rei/java'
+        java.srcDir '../version-1/src/emi/java'
+        java.srcDir '../version-1/src/jade/java'
+        java.srcDir '../common/src/main/java'
+        // The first folder that has a file wins: common has the pictures and the models without this version's glow.
+        resources.srcDir '../version-1.20.1/src/main/resources'
+        resources.srcDir '../version-1/src/main/resources'
+        resources.srcDir '../common/src/main/resources'
+        // Tags of the later versions; 1.20.1 has other folder names.
+        resources.exclude 'data/*/tags/block/**', 'data/*/tags/item/**'
+    }
+}
+
+legacyForge {
+    // NeoForge for this version is a fork of Forge 47 and keeps the net.minecraftforge packages.
+    enable {
+        neoForgeVersion = "${minecraft_version}-${neo_version}"
+    }
+
+    runs {
+        configureEach {
+            gameDirectory = layout.projectDirectory.dir('run')
+            if (project.hasProperty('devTools')) { systemProperty 'barelystorage.dev', 'true' }
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Fills in mods.toml from gradle.properties, the same way the other layers fill in their metadata.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version: minecraft_version, forge_version_range: forge_version_range, minecraft_version_range: minecraft_version_range,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, barelycore_version: barelycore_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// Barely Core, required: registration, config, storage, menus, screens and widgets. From our Maven, which needs no login for it.
+repositories {
+    maven {
+        name = 'ItMeCasey Maven'
+        url = 'https://itmecasey.com/maven'
+        content { includeGroup 'com.itmecasey' }
+    }
+}
+dependencies {
+    // Not among what this plugin gives the compiler.
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+    modImplementation "com.itmecasey:barelycore:1.20.1-neoforge-${barelycore_version}"
+}
+
+// Unit tests for the shared logic (planning, storage, config); they need no running game.
+dependencies {
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+// Development tools (generator self test, test energy sink, screenshot tour) live in src/dev folders and only build with
+// -PdevTools, so a normal build and the release jars never contain them.
+if (project.hasProperty('devTools')) {
+    sourceSets.main.java.srcDirs '../version-1/src/dev/java', '../version-1.20.1/src/dev/java'
+}
+
+// Optional mods, compiled against only. Nothing here ships, and each plugin loads only when the other mod is installed.
+// -Pviewers=jade,jei,rei,emi adds those mods to the dev client.
+repositories {
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey mirror'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'curse.maven'; includeGroup 'com.itmecasey'; includeGroup 'me.shedaniel.cloth' }
+        }
+    }
+    maven { name = 'Cursemaven (fallback)'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { name = 'Shedaniel'; url = 'https://maven.shedaniel.me'; content { includeGroup 'me.shedaniel.cloth' } }
+    maven { name = 'BlameJared (JEI API)'; url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+}
+def viewerFiles = [jade: 'jade-324717:8479276', jei: 'jei-238222:9394360', rei: 'roughly-enough-items-310111:5846923', emi: 'emi-580555:8081375', architectury: 'architectury-api-419699:5137938', cloth: 'cloth-config-348521:5729105']
+dependencies {
+    modCompileOnly 'com.itmecasey:bei-api:1.20.1-neoforge-2026.11.7'
+    modCompileOnly 'com.itmecasey:smwti-api:1.20.1-neoforge-2026.11.2'
+    compileOnly('mezz.jei:jei-1.20.1-common-api:15.75.0.244') { transitive = false }
+    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
+    ['jade', 'rei', 'emi', 'architectury'].each { name -> modCompileOnly "curse.maven:${viewerFiles[name]}" }
+    if (project.hasProperty('viewers')) {
+        project.property('viewers').split(',').each { name -> modRuntimeOnly "curse.maven:${viewerFiles[name.trim()]}" }
+    }
+}
