@@ -360,7 +360,7 @@ public final class ShotTour {
         });
         shoot("gui_interface_block", 20);
         then(2, () -> close());
-        then(2, () -> moveTo(new Vec3(19.4, y + 1.4, 0.9), new Vec3(18.5, y + 0.6, 3.0)));
+        then(2, () -> moveTo(new Vec3(19.4, y + 1.4, 1.35), new Vec3(18.5, y + 0.6, 3.0)));
         shoot("crafting_core", 20);
         then(2, () -> open(new BlockPos(18, y, 3)));
         shoot("gui_crafting_core", 30);
