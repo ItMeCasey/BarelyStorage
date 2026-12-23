@@ -81,8 +81,11 @@ def serve(work, log, **env):
     slot = (Path.home()/".claude/tools/gradle-slot.sh").as_posix()
     with open(log, "w", encoding="utf-8") as f:
         proc = subprocess.Popen([BASH, slot, "./gradlew", "runServer", "--no-daemon"], cwd=work, env=dict(os.environ, BSWM_SETTINGS=",".join(SETTINGS), **env), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
-        try: proc.wait(timeout=280)
-        except subprocess.TimeoutExpired: subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True); return f"no end after 280 s, see {log}"
+        left = 280
+        while proc.poll() is None and left > 0:
+            time.sleep(1); lines = Path(log).read_text(encoding="utf-8", errors="replace").splitlines()
+            left -= not (lines and "slots busy" in lines[-1])  # the wait for a free build slot does not count
+        if proc.poll() is None: subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True); return f"no end after 280 s, see {log}"
 def project(layer, work, jar, source="WorldMaker"):
     """The helper mod's project in the scratch folder, with a clean server folder that has the given BarelyStorage jar."""
     loader = layer.split("-")[0]; run = work/"run"
